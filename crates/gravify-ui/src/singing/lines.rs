@@ -45,7 +45,7 @@ struct Row {
 #[derive(Default)]
 struct Follow {
     song: Option<(Uri, usize, usize, u64)>,
-    place: (u32, u32, bool, bool),
+    place: (u32, u32, bool, bool, f32),
     score: Rc<Score>,
     sizes: Heights,
     now: Option<usize>,
@@ -205,7 +205,8 @@ pub(super) fn draw(
 
     let song = (track.uri.clone(), lyrics.lines.as_ptr() as usize, lyrics.lines.len(), track.duration_ms);
     let latin = v.app.settings.lyrics_latin;
-    let place = (area.width().to_bits(), area.height().to_bits(), translations.is_some(), latin);
+    let size = host.size(area.size(), v.app.lyrics_scale());
+    let place = (area.width().to_bits(), area.height().to_bits(), translations.is_some(), latin, size);
     let fresh = state.song.as_ref() != Some(&song);
     if fresh {
         // The first song is there at once, the next one comes in.
@@ -218,7 +219,6 @@ pub(super) fn draw(
     }
     let score = state.score.clone();
     let count = score.moments.len();
-    let size = host.size(area.size());
     let look = Look { lyrics, translations, latin, size, width: area.width() / (1. + GROW) };
     let stride = size * (theme::VERSE_LINE + GAP);
     // A card is small. The first line starts at its top and the last one ends at its bottom, without an empty half.

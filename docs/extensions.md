@@ -16,6 +16,7 @@ There are two kinds, and the Extensions page (profile menu, or Settings → grav
 | Loop a part | A button in the player: the first click is where the part begins, the second where it ends, the third plays the whole song again. Both ends can be moved on the progress line, and a right click on the line sets them too. Only for what plays on this PC. With a crossfade or a mix the part ends before the next song would come in |
 | Marks in songs | Named places on the progress line, kept for every song. The flag in the player adds, names and removes them |
 | Volume percentage | The volume as a number |
+| Lyrics and full screen extras | Lyrics from 70 % to 150 % of their usual size, in steps of 10 %. It counts for the large view, full screen, the card in the panel and the miniplayer, not for the classic lyrics. The closed card grows with larger lyrics, so that the next line is still seen |
 | Queue time | How long the songs in the queue still play |
 | Save the queue | Makes a private playlist of the song that plays and of what the queue lists, 80 songs at most. If Spotify stops taking songs in between, a message says that not all are in it. It stays private when the account makes new playlists public. Files of this PC are left out |
 | Fair shuffle | A die beside the shuffle button of a playlist, an album or Liked Songs. It loads the rest of the list and plays it in an order where every one is as likely as any other. If a part of the list does not come, it says so and plays nothing. The usual shuffle brings late what was heard lately |

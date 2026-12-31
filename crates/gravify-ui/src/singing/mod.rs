@@ -31,14 +31,21 @@ impl Host {
     const CLOSED_TOP: f32 = 12.;
     const CLOSED_END: f32 = 16.;
     /// High enough for a line of two rows and the one after it.
-    pub(crate) const CLOSED: f32 = 216.;
-    fn size(self, area: Vec2) -> f32 {
-        match self {
+    const CLOSED: f32 = 216.;
+    /// What of that is around the lines.
+    pub(crate) const AROUND: f32 = 54.;
+    /// How high a closed card is. Larger lines need more rows too.
+    pub(crate) fn closed(scale: f32) -> f32 {
+        Self::AROUND + ((Self::CLOSED - Self::AROUND) * scale.max(1.).powi(2)).round()
+    }
+    /// It follows the place. `scale` is what the user wants on top of that.
+    fn size(self, area: Vec2, scale: f32) -> f32 {
+        let size = match self {
             Host::Stage => (area.x * 0.055).min(area.y * 0.075).clamp(20., 60.),
             Host::Card { .. } => (area.x * 0.08).clamp(18., 26.),
             Host::Mini => (area.x * 0.07).min(area.y * 0.1).clamp(15., 26.),
-        }
-        .round()
+        };
+        (size * scale).round()
     }
     fn scrolls(self) -> bool {
         self != Host::Card { open: false }

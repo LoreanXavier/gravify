@@ -1558,6 +1558,11 @@ Shows at the top of the queue for how long the songs in it still play.	A váról
 {0} of music in the queue	Zene a várólistán: {0}
 Volume percentage	Hangerő százalékban
 The volume as a number beside its slider.	A hangerő számmal a csúszka mellett.
+Lyrics and full screen extras	Extrák a dalszöveghez és a teljes képernyőhöz
+Lyrics in the size you like, everywhere gravify shows them.	Dalszöveg a neked tetsző méretben, mindenhol, ahol a gravify mutatja.
+Size of the lyrics	A dalszöveg mérete
+Smaller lyrics	Kisebb dalszöveg
+Larger lyrics	Nagyobb dalszöveg
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

@@ -51,6 +51,7 @@ fn icon(one: BuiltIn) -> Icon {
         BuiltIn::LoopPart => Icon::LoopPart,
         BuiltIn::SongMarks => Icon::Flag,
         BuiltIn::VolumeNumber => Icon::VolumeHigh,
+        BuiltIn::StageExtras => Icon::Desktop,
         BuiltIn::SaveQueue => Icon::NewPlaylist,
         BuiltIn::FairShuffle => Icon::Die,
         BuiltIn::FullDate => Icon::Album,
@@ -115,6 +116,9 @@ pub(super) fn cards(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
         }
         if found.contains(&BuiltIn::SkipSongs) && v.app.has(BuiltIn::SkipSongs) {
             rules(ui, v, x, w);
+        }
+        if found.contains(&BuiltIn::StageExtras) && v.app.has(BuiltIn::StageExtras) {
+            super::stage::choice(ui, v, x, w);
         }
     }
     if none {

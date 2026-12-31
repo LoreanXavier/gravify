@@ -636,3 +636,26 @@ fn the_keys_stand_below_the_cards() {
         assert!(cards > 100. && (cards - keys).abs() < 1., "{width}: {cards} {keys}");
     }
 }
+
+#[test]
+fn the_size_of_the_lyrics_is_chosen_below_the_cards() {
+    let mut l = page("/extensions");
+    click(&mut l, "extension-find");
+    l.step(&Step::Type("full screen extras".into())).unwrap();
+    l.wait(50);
+    assert!(has(&l, "built-in:stage-extras") && !has(&l, "lyrics-size"));
+    click(&mut l, "built-in:stage-extras");
+    let size = |l: &Lab| l.app().settings.built_in.stage.size();
+    assert_eq!(size(&l), 100);
+    click(&mut l, "lyrics-size-more");
+    assert_eq!(size(&l), 110);
+    assert!(l.effects().contains(&Effect::SaveSettings));
+    for (button, end) in [("lyrics-size-more", 150), ("lyrics-size-less", 70)] {
+        for _ in 0..10 {
+            click(&mut l, button);
+        }
+        assert_eq!(size(&l), end);
+    }
+    click(&mut l, "built-in:stage-extras");
+    assert!(!has(&l, "lyrics-size"));
+}
