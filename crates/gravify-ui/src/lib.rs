@@ -434,6 +434,7 @@ impl Interface {
     pub fn finish_jobs(&mut self) {
         self.local.music.finish_jobs();
         self.local.look.backdrop.finish();
+        self.local.stage.room.finish();
         self.local.overlay.finish_jobs();
     }
 
@@ -491,6 +492,7 @@ impl Interface {
     pub fn forget_pictures(&mut self) {
         self.pictures.forget_all();
         self.local.look.backdrop.forget();
+        self.local.stage.room.forget();
     }
 
     /// The pictures of Home, the library and of pages that were fetched in advance go to the disk before anybody sees

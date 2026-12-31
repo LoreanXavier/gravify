@@ -55,6 +55,8 @@ pub struct Cinema {
     wanted: Option<Shows>,
     /// What it showed before the options changed that, and what they made of it.
     instead: Option<(Mode, Mode)>,
+    /// A song was there, or gravify began without its window. From then on it does not open by itself.
+    started: bool,
 }
 
 /// The way between the small cover and the whole view.
@@ -182,6 +184,16 @@ impl Cinema {
             (self.was, self.rise) = (false, None);
         }
     }
+    /// gravify began in the tray. Whoever opens the window later wants to see the window.
+    pub fn starts_hidden(&mut self) {
+        self.started = true;
+    }
+    /// The first song is there.
+    fn start(&mut self, open: bool) {
+        if !std::mem::replace(&mut self.started, true) && open && !self.active {
+            self.switch();
+        }
+    }
     fn switch(&mut self) {
         if self.fullscreen {
             self.active = self.return_inline;
@@ -286,6 +298,10 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let areas = Areas::of(ctx.screen.size(), v.app);
     let ours = !v.app.settings.classic_lyrics;
     let wanted = v.app.stage().map_or(Shows::AsOpened, |s| s.lyrics);
+    if v.app.player.playing.is_some() {
+        let open = v.app.stage().is_some_and(|s| s.start);
+        v.local.cinema.start(open);
+    }
     v.local.cinema.follow(wanted);
     let mode = shown(v);
     let active = v.local.cinema.active();
@@ -675,5 +691,24 @@ fn enlarged(ctx: &mut Context, v: &mut View) {
     v.mark(ui, "close-artwork", close);
     if r.clicked || backdrop.clicked {
         v.local.cinema.zoom = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_opens_by_itself_once_and_not_from_the_tray() {
+        for (open, hidden) in [(true, false), (false, false), (true, true)] {
+            let mut cinema = Cinema::default();
+            if hidden {
+                cinema.starts_hidden();
+            }
+            cinema.start(open);
+            assert_eq!(cinema.active(), open && !hidden, "{open} {hidden}");
+            cinema.start(true);
+            assert_eq!(cinema.active(), open && !hidden, "only with the first song");
+        }
     }
 }

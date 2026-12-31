@@ -1,9 +1,11 @@
 //! The options of "Lyrics and full screen extras": the panel, and what each of them does. That nothing changes while the
 //! extension is off or its options are as they were is looked at pixel by pixel. All lyrics here are invented.
 use gravify_lab::{fake, Lab, Setup, Step, Target};
-use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, Uri};
-use gravify_state::builtin::{Album, Align, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Stage, StageSet as Set};
-use gravify_state::{Action, Answer, Command, Effect, Event, Repeat, Setting};
+use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, PlaylistItemContent, RgbColor, Uri};
+use gravify_state::builtin::{
+    Album, Align, Background, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Stage, StageSet as Set,
+};
+use gravify_state::{Action, Answer, Command, Effect, Event, Query, Repeat, Setting};
 
 fn name(s: &str) -> Target {
     Target::Name(s.into())
@@ -589,6 +591,115 @@ fn the_next_song_comes_when_it_is_told() {
 }
 
 /// Pictures to look at: `GRAVIFY_PICTURES=folder cargo test --test stage_extras pictures -- --ignored`.
+/// Beside the lines, where nothing but the background is.
+fn ground(l: &mut Lab) -> Vec<[u8; 3]> {
+    let pixels = l.pixels();
+    let at = |x: usize, y: usize| <[u8; 3]>::try_from(&pixels[(y * 1440 + x) * 4..][..3]).unwrap();
+    (0..12).map(|i| at(1300 + i * 8, 200 + i * 45)).collect()
+}
+
+#[test]
+fn the_background_is_the_chosen_one_in_full_screen_only() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    set(&mut l, Set::Background(Background::Solid));
+    set(&mut l, Set::Color(RgbColor::new(20, 40, 60)));
+    player(&mut l, false, false);
+    assert!(!has(&l, "lyrics-color"), "not in the window");
+    click(&mut l, "cinema-fullscreen");
+    l.wait(1500);
+    let near = |a: [u8; 3], b: [u8; 3]| (0..3).all(|i| a[i].abs_diff(b[i]) <= 2);
+    let seen = ground(&mut l);
+    assert!(seen.iter().all(|c| near(*c, [20, 40, 60])), "{seen:?}");
+    set(&mut l, Set::Color(RgbColor::new(255, 255, 255)));
+    let seen = ground(&mut l);
+    assert!(seen.iter().all(|c| c[0] < 125), "white lines could not be read: {seen:?}");
+
+    set(&mut l, Set::Background(Background::Colors));
+    let usual = ground(&mut l);
+    set(&mut l, Set::Background(Background::Cover));
+    l.wait(2500);
+    assert!(has(&l, "lyrics-picture"));
+    let cover = ground(&mut l);
+    assert_ne!(cover, usual);
+    set(&mut l, Set::Brightness(20));
+    l.wait(300);
+    let sum = |of: &[[u8; 3]]| of.iter().flatten().map(|b| u32::from(*b)).sum::<u32>();
+    let dark = ground(&mut l);
+    assert!(sum(&dark) * 2 < sum(&cover), "{dark:?} {cover:?}");
+
+    set(&mut l, Set::Background(Background::Artist));
+    l.wait(2500);
+    assert!(has(&l, "lyrics-picture"), "gravify loads the artist of the song by itself");
+    assert_ne!(ground(&mut l), dark);
+    let mut report = fake::playing();
+    let now = std::sync::Arc::make_mut(report.playing.as_mut().unwrap());
+    let PlaylistItemContent::Track(track) = &mut now.item else { panic!("a song plays") };
+    track.artists = Vec::new().into();
+    (report.position_ms, report.is_playing) = (10_500, false);
+    l.event(Event::Player(Box::new(report)));
+    l.wait(1500);
+    assert!(!has(&l, "lyrics-picture") && ground(&mut l) == usual, "a song without a picture of its artist");
+    set(&mut l, Set::Background(Background::Colors));
+    l.wait(100);
+    assert_eq!(ground(&mut l), usual);
+}
+
+#[test]
+fn a_color_is_picked_or_typed_and_a_reset_brings_everything_back() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    let first = stage(&l).clone();
+    player(&mut l, false, true);
+    set(&mut l, Set::Offset(song(), 300));
+    set(&mut l, Set::Size(120));
+    click(&mut l, "cinema-options");
+    l.wait(600);
+    choose(&mut l, "stage-background:solid");
+    choose(&mut l, "stage-color:4a1f2d");
+    assert_eq!(stage(&l).color.0.to_u32(), 0x4a1f2d);
+    choose(&mut l, "stage-hex");
+    l.step(&Step::Key("ctrl+a".into())).unwrap();
+    l.step(&Step::Type("#10305".into())).unwrap();
+    l.wait(50);
+    assert_eq!(stage(&l).color.0.to_u32(), 0x4a1f2d, "not a color yet");
+    l.step(&Step::Type("0".into())).unwrap();
+    l.wait(50);
+    assert_eq!(stage(&l).color.0.to_u32(), 0x103050);
+    choose(&mut l, "stage-background:cover");
+    choose(&mut l, "stage-blur-less");
+    choose(&mut l, "stage-brightness-more");
+    assert_eq!((stage(&l).blur(), stage(&l).brightness()), (first.blur() - 10, first.brightness() + 10));
+    choose(&mut l, "stage-start");
+    assert!(stage(&l).start);
+    choose(&mut l, "stage-reset");
+    assert_eq!(l.app().lyrics_offset(&song()), 300, "what was set for a song stays");
+    set(&mut l, Set::Offset(song(), 0));
+    assert_eq!(*stage(&l), first);
+}
+
+#[test]
+fn full_screen_opens_by_itself_with_the_first_song_only_when_it_is_told() {
+    for (on, start) in [(true, true), (true, false), (false, true)] {
+        let mut l = Lab::new(&Setup { playing: false, ..Default::default() }).unwrap();
+        turn(&mut l, true);
+        set(&mut l, Set::Start(start));
+        turn(&mut l, on);
+        l.wait(300);
+        assert!(!has(&l, "fullscreen-player"), "there is nothing to show");
+        play_at(&mut l, 0, false);
+        l.wait(1500);
+        assert_eq!(has(&l, "fullscreen-player"), on && start, "{on} {start}");
+        if on && start {
+            l.step(&Step::Key("Escape".into())).unwrap();
+            l.wait(1500);
+            play_at(&mut l, 1000, false);
+            l.wait(1500);
+            assert!(!has(&l, "fullscreen-player"), "once is enough");
+        }
+    }
+}
+
 #[test]
 #[ignore = "writes pictures"]
 fn pictures() {
@@ -643,4 +754,20 @@ fn pictures() {
         l.wait(2500);
         save(&mut l, name);
     }
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    let track = fake::playing().playing.unwrap().item.as_track().cloned().unwrap();
+    l.act(Action::Want(Query::Artist(track.artists[0].uri.clone())));
+    player(&mut l, true, true);
+    for (name, one) in [("ground-cover", Background::Cover), ("ground-artist", Background::Artist)] {
+        set(&mut l, Set::Background(one));
+        l.wait(2500);
+        save(&mut l, name);
+    }
+    set(&mut l, Set::Background(Background::Solid));
+    click(&mut l, "cinema-options");
+    l.wait(600);
+    show(&mut l, "stage-reset");
+    show(&mut l, "stage-background:solid");
+    save(&mut l, "ground-solid");
 }

@@ -1605,6 +1605,22 @@ Near the end	Vers la fin
 Before the end	Avant la fin
 Show it later	Afficher plus tard
 Show it earlier	Afficher plus tôt
+Start	Démarrage
+Open full screen when gravify starts	Ouvrir le plein écran au démarrage de gravify
+Reset to defaults	Rétablir les valeurs
+The timing of your songs stays.	Le calage de vos titres est conservé.
+Behind the song	Derrière le titre
+Colors of the cover	Couleurs de la pochette
+Cover	Pochette
+Picture of the artist	Image de l'artiste
+One color	Une couleur
+Songs without a wide picture of their artist show the colors of the cover.	Les titres sans image large de l'artiste montrent les couleurs de la pochette.
+Less blur	Moins de flou
+More blur	Plus de flou
+Darker	Plus sombre
+Brighter	Plus clair
+A bright picture is darkened so that the text stays readable.	Une image claire est assombrie pour que le texte reste lisible.
+A light color is darkened so that the text stays readable.	Une couleur claire est assombrie pour que le texte reste lisible.
 Full release date	Date de sortie complète
 The day an album came out instead of only the year.	Le jour de sortie d’un album au lieu de l’année seule.
 Copy song info	Copier les infos du titre

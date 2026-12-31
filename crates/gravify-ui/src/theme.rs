@@ -2,7 +2,7 @@
 //! color or a font size by hand.
 
 mod apply;
-mod backdrop;
+pub(crate) mod backdrop;
 mod slot;
 
 pub(crate) use apply::Engine;
@@ -318,7 +318,7 @@ macro_rules! singles {
 
 const BLACK: RgbColor = RgbColor::new(0, 0, 0);
 
-fn c(c: RgbColor) -> Color {
+pub(crate) fn c(c: RgbColor) -> Color {
     rgb(c.to_u32())
 }
 

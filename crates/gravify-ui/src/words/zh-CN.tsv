@@ -1605,6 +1605,22 @@ Near the end	接近结尾时
 Before the end	结束前
 Show it later	晚些显示
 Show it earlier	早些显示
+Start	启动
+Open full screen when gravify starts	gravify 启动时打开全屏
+Reset to defaults	恢复默认设置
+The timing of your songs stays.	歌曲的时间设置会保留。
+Behind the song	歌曲背后
+Colors of the cover	封面的颜色
+Cover	封面
+Picture of the artist	艺人图片
+One color	单一颜色
+Songs without a wide picture of their artist show the colors of the cover.	没有艺人宽幅图片的歌曲会显示封面的颜色。
+Less blur	减少模糊
+More blur	增加模糊
+Darker	更暗
+Brighter	更亮
+A bright picture is darkened so that the text stays readable.	明亮的图片会变暗，以便文字清晰可读。
+A light color is darkened so that the text stays readable.	浅色会变暗，以便文字清晰可读。
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息

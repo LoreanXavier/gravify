@@ -1605,6 +1605,22 @@ Near the end	끝날 무렵
 Before the end	끝나기 전
 Show it later	더 늦게 표시
 Show it earlier	더 일찍 표시
+Start	시작
+Open full screen when gravify starts	gravify 시작 시 전체 화면 열기
+Reset to defaults	기본값으로 재설정
+The timing of your songs stays.	곡별 타이밍은 그대로 남습니다.
+Behind the song	곡 뒤 배경
+Colors of the cover	커버 색상
+Cover	커버
+Picture of the artist	아티스트 사진
+One color	단색
+Songs without a wide picture of their artist show the colors of the cover.	아티스트의 넓은 사진이 없는 곡은 커버 색상을 표시합니다.
+Less blur	흐림 줄이기
+More blur	흐림 늘리기
+Darker	더 어둡게
+Brighter	더 밝게
+A bright picture is darkened so that the text stays readable.	밝은 사진은 글자를 읽을 수 있도록 어두워집니다.
+A light color is darkened so that the text stays readable.	밝은 색은 글자를 읽을 수 있도록 어두워집니다.
 Full release date	전체 발매일
 The day an album came out instead of only the year.	앨범이 나온 날짜를 연도만이 아니라 월일까지 표시해요.
 Copy song info	곡 정보 복사

@@ -7,7 +7,9 @@ use crate::theme::{self, Text, DARK};
 use crate::view::View;
 use crate::widgets::{self, Byline, Shape};
 use crate::words::t;
-use gravify_state::builtin::{shortened, Album, Next, Short};
+use gravify_model::RgbColor;
+use gravify_state::builtin::{shortened, Album, Background, Next, Short, Stage};
+use gravify_state::theme::readable;
 use rust_glass::context::Cursor;
 use rust_glass::geometry::smoothstep;
 use rust_glass::prelude::*;
@@ -187,10 +189,72 @@ fn cover_color(v: &View) -> Color {
 
 /// The darkest color of the room.
 pub(crate) fn shade(v: &View) -> Color {
-    theme::room(cover_color(v), 0.)[0]
+    chosen(v).unwrap_or_else(|| theme::room(cover_color(v), 0.)[0])
+}
+
+/// About what is behind the lines where the options want something else than the colors of the cover.
+fn chosen(v: &View) -> Option<Color> {
+    let stage = stage::full(v)?;
+    match stage.background {
+        Background::Colors => None,
+        Background::Solid => Some(theme::c(solid(stage.color.0))),
+        _ => picture(v, stage).and_then(|_| v.local.stage.room.color(f32::from(stage.brightness()) / 100.)),
+    }
+}
+
+/// The color that was chosen, or a darker one that white text can stand on.
+fn solid(color: RgbColor) -> RgbColor {
+    readable(color, &[RgbColor::new(255, 255, 255)], 4.5)
+}
+
+/// The address of the picture that the options want behind the song. The one of the artist is there only if something
+/// else has loaded it.
+fn picture<'a>(v: &View<'a>, stage: &Stage) -> Option<&'a str> {
+    let item = &v.app.player.playing.as_ref()?.item;
+    let images = match stage.background {
+        Background::Cover => song(item).images,
+        Background::Artist => {
+            let artist = song(item).artists.first()?;
+            &v.app.store.artists.view(&artist.uri).ready()?.header_image
+        }
+        _ => return None,
+    };
+    images.pick(if stage.background == Background::Cover { 640 } else { 1920 }).filter(|url| !url.is_empty())
+}
+
+pub(crate) fn has_picture(v: &View) -> bool {
+    stage::full(v).is_some_and(|s| picture(v, s).is_some())
+}
+
+/// A picture or a color of its own behind the song. False when the colors of the cover are seen.
+fn other(ui: &mut Ui, v: &mut View, a: Rect) -> bool {
+    let stage = stage::full(v);
+    if let Some(color) = stage.filter(|s| s.background == Background::Solid).map(|s| theme::c(solid(s.color.0))) {
+        ui.painter().fill(a, 0., color);
+        v.mark(ui, "lyrics-color", a);
+        return true;
+    }
+    let Some((stage, url)) = stage.and_then(|s| Some((s, picture(v, s)?))) else {
+        v.local.stage.room.clear(ui.ctx);
+        return false;
+    };
+    let busy = v.local.look.backdrop.waits();
+    let room = &mut v.local.stage.room;
+    room.begin(ui.ctx, v.pictures, url, stage.blur().into(), busy);
+    let light = f32::from(stage.brightness()) / 100.;
+    if room.color(light).is_none() {
+        return false;
+    }
+    ui.painter().fill(a, 0., Color::BLACK);
+    room.draw(&mut ui.painter(), a, light);
+    v.mark(ui, "lyrics-picture", a);
+    true
 }
 
 pub(crate) fn background(ui: &mut Ui, v: &mut View, a: Rect) {
+    if other(ui, v, a) {
+        return;
+    }
     let cover = cover_color(v);
     let id = ui.make_id("room");
     let mut channel =
@@ -247,7 +311,7 @@ pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) 
     let lines = lines.translate(vec2((1. - shown) * 32., 0.));
     if ui.opacity > 0.01 {
         let [dark, _, light] = theme::room(cover_color(v), 0.);
-        let colors = [dark.lerp(light, 0.4), Color::WHITE];
+        let colors = [chosen(v).unwrap_or_else(|| dark.lerp(light, 0.4)), Color::WHITE];
         ui.in_rect("lyrics", lines, |ui| super::page(ui, v, Host::Stage, colors));
     }
     ui.opacity = before;
@@ -342,6 +406,16 @@ mod tests {
             assert!(l.lines.min.x >= a.min.x && l.lines.max.x <= a.max.x, "{w}x{h}");
             assert!(l.lines.height() > h * 0.35, "{w}x{h}: {:?}", l.lines);
         }
+    }
+
+    #[test]
+    fn white_text_can_be_read_on_every_color() {
+        use gravify_state::theme::contrast;
+        for n in [0xffffff, 0xffff00, 0x00ff00, 0x1ed760, 0x808080, 0xff0000, 0x000000, 0x1f2a44] {
+            let seen = solid(RgbColor::from_u32(n));
+            assert!(contrast(RgbColor::new(255, 255, 255), seen) >= 4.5, "{n:06x}: {seen:?}");
+        }
+        assert_eq!(solid(RgbColor::from_u32(0x1f2a44)).to_u32(), 0x1f2a44, "a dark one stays as it is");
     }
 
     #[test]

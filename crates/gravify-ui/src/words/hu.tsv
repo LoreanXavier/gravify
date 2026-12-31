@@ -1605,6 +1605,22 @@ Near the end	A vége felé
 Before the end	A vége előtt
 Show it later	Később jelenjen meg
 Show it earlier	Korábban jelenjen meg
+Start	Indítás
+Open full screen when gravify starts	Teljes képernyő a gravify indításakor
+Reset to defaults	Alapértékek visszaállítása
+The timing of your songs stays.	A dalaid időzítése megmarad.
+Behind the song	A dal mögött
+Colors of the cover	A borító színei
+Cover	Borító
+Picture of the artist	Az előadó képe
+One color	Egy szín
+Songs without a wide picture of their artist show the colors of the cover.	Ha nincs széles kép az előadóról, a borító színei látszanak.
+Less blur	Kisebb elmosás
+More blur	Nagyobb elmosás
+Darker	Sötétebb
+Brighter	Világosabb
+A bright picture is darkened so that the text stays readable.	A világos kép sötétebb lesz, hogy a szöveg olvasható maradjon.
+A light color is darkened so that the text stays readable.	A világos szín sötétebb lesz, hogy a szöveg olvasható maradjon.
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

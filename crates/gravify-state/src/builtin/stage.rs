@@ -1,8 +1,9 @@
 //! What [`BuiltIn::StageExtras`] remembers about the lyrics and the full screen.
 
 use super::BuiltIn;
+use crate::theme::Hex;
 use crate::App;
-use gravify_model::Uri;
+use gravify_model::{RgbColor, Uri};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,6 +28,26 @@ pub struct Stage {
     pub next: Next,
     /// Before the end, for [`Next::Smart`].
     seconds: u8,
+    pub background: Background,
+    /// For [`Background::Solid`].
+    pub color: Hex,
+    /// In percent, for the two pictures.
+    blur: u8,
+    brightness: u8,
+    /// The full screen opens when gravify starts.
+    pub start: bool,
+}
+
+/// What is behind the song.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Background {
+    /// The colors of the cover.
+    #[default]
+    Colors,
+    Cover,
+    Artist,
+    Solid,
 }
 
 /// When something around the lyrics is there.
@@ -119,6 +140,14 @@ pub enum Set {
     Next(Next),
     /// How long before the end the next song is shown.
     Seconds(u8),
+    Background(Background),
+    Color(RgbColor),
+    /// In percent.
+    Blur(u8),
+    Brightness(u8),
+    Start(bool),
+    /// Everything as it was at first, except for the offsets of songs.
+    Reset,
 }
 
 impl Default for Stage {
@@ -138,6 +167,11 @@ impl Default for Stage {
             clock: false,
             next: Next::default(),
             seconds: 30,
+            background: Background::default(),
+            color: Hex::new(0x1f2a44),
+            blur: 60,
+            brightness: 60,
+            start: false,
         }
     }
 }
@@ -175,6 +209,18 @@ impl Stage {
                 self.seconds = seconds;
                 self.seconds = self.seconds();
             }
+            Set::Background(background) => self.background = background,
+            Set::Color(color) => self.color = Hex(color),
+            Set::Blur(percent) => {
+                self.blur = percent;
+                self.blur = self.blur();
+            }
+            Set::Brightness(percent) => {
+                self.brightness = percent;
+                self.brightness = self.brightness();
+            }
+            Set::Start(on) => self.start = on,
+            Set::Reset => *self = Self { offsets: std::mem::take(&mut self.offsets), ..Self::default() },
         }
     }
 
@@ -185,6 +231,17 @@ impl Stage {
     /// How long before the end the next song is shown.
     pub fn seconds(&self) -> u8 {
         self.seconds.clamp(Self::LATEST, Self::SOONEST) / Self::SECONDS * Self::SECONDS
+    }
+
+    pub const DARKEST: u8 = 20;
+
+    /// From a sharp picture, 0, to colors without a shape, 100.
+    pub fn blur(&self) -> u8 {
+        self.blur.min(100) / Self::STEP * Self::STEP
+    }
+
+    pub fn brightness(&self) -> u8 {
+        self.brightness.clamp(Self::DARKEST, 100) / Self::STEP * Self::STEP
     }
 
     /// The extension takes the place of "Word by word". It starts with what that was.
@@ -306,6 +363,38 @@ mod tests {
         assert_eq!(read(r#"{"stage":{}}"#), 100);
         assert_eq!(read(r#"{"stage":{"size":3}}"#), 70);
         assert_eq!(read(r#"{"stage":{"size":120}}"#), 120);
+    }
+
+    #[test]
+    fn a_reset_keeps_only_the_offsets_and_starts_with_word_by_word() {
+        let mut a = app();
+        a.settings.lyrics_words = true;
+        turn(&mut a, Change::Turn(BuiltIn::StageExtras, true));
+        let first = a.settings.built_in.stage.clone();
+        let song = Uri::track("0000000000000000000001");
+        for one in [
+            Set::Size(130),
+            Set::Offset(song.clone(), 500),
+            Set::Mode(Mode::Synced),
+            Set::Lyrics(Shows::Off),
+            Set::Player(Seen::Never),
+            Set::Background(Background::Solid),
+            Set::Color(RgbColor::new(1, 2, 3)),
+            Set::Blur(255),
+            Set::Brightness(0),
+            Set::Start(true),
+        ] {
+            set(&mut a, one);
+        }
+        let stage = &a.settings.built_in.stage;
+        assert_eq!((stage.blur(), stage.brightness(), stage.start), (100, 20, true));
+        let text = serde_json::to_string(&a.settings.built_in).unwrap();
+        assert_eq!(serde_json::from_str::<BuiltIns>(&text).unwrap(), a.settings.built_in);
+        set(&mut a, Set::Reset);
+        assert_eq!(a.lyrics_offset(&song), 500);
+        set(&mut a, Set::Offset(song, 0));
+        assert_eq!(a.settings.built_in.stage, first);
+        assert_eq!(a.lyrics_mode(), Mode::Karaoke);
     }
 
     #[test]

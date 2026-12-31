@@ -7,8 +7,10 @@ use crate::theme::{radius, Text, DARK, ELEVATED};
 use crate::widgets::{self, Fill, Size};
 use crate::words::{fraction, percent, put, t};
 use crate::{Icon, View};
-use gravify_model::{Lyrics, LyricsSyncType, Track, Uri};
-use gravify_state::builtin::{shortened, Album, Align, BuiltIn, Change, Mode, Next, Offsets, Seen, Short, Shows};
+use gravify_model::{Lyrics, LyricsSyncType, RgbColor, Track, Uri};
+use gravify_state::builtin::{
+    shortened, Album, Align, Background, BuiltIn, Change, Mode, Next, Offsets, Seen, Short, Shows,
+};
 use gravify_state::builtin::{Stage, StageSet as Set};
 use gravify_state::{Action, PlayingKind, Repeat, Route, Setting};
 use rust_glass::input::Key;
@@ -38,6 +40,12 @@ const ALBUMS: [(Album, &str, &str); 3] =
     [(Album::Off, "off", "Off"), (Album::Name, "name", "Name"), (Album::Date, "date", "Name and release date")];
 const NEXTS: [(Next, &str, &str); 3] =
     [(Next::Smart, "smart", "Near the end"), (Next::Always, "always", "Always"), (Next::Never, "never", "Never")];
+const BACKGROUNDS: [(Background, &str, &str); 4] = [
+    (Background::Colors, "colors", "Colors of the cover"),
+    (Background::Cover, "cover", "Cover"),
+    (Background::Artist, "artist", "Picture of the artist"),
+    (Background::Solid, "solid", "One color"),
+];
 /// How long things stay after the mouse has moved, in seconds.
 const REST: f64 = 3.;
 
@@ -50,6 +58,10 @@ pub(crate) struct State {
     moved: f64,
     full: bool,
     pub shown: Shown,
+    /// The picture behind the song.
+    pub room: crate::theme::backdrop::Room,
+    /// What is being typed as a color.
+    hex: Option<String>,
 }
 
 /// How much is there of what the options can hide, from 0 to 1.
@@ -112,6 +124,7 @@ pub(crate) fn full<'a>(v: &View<'a>) -> Option<&'a Stage> {
 pub(crate) fn watch(ctx: &mut Context, v: &mut View, bar: Rect) {
     let Some(&Stage { player, buttons, context, clock, .. }) = full(v) else {
         (v.local.stage.shown, v.local.stage.full) = (Shown::default(), false);
+        v.local.stage.room.clear(ctx);
         return;
     };
     let input = &ctx.input;
@@ -338,8 +351,7 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     heading(ui, v, x, w, t("Full screen"));
     let Some(stage) = v.app.stage() else {
         note(ui, v, x, w, t("These options don't change the classic lyrics."));
-        ui.space(PAD - 8.);
-        return;
+        return reset(ui, v, x, w);
     };
     let Stage { lyrics, align, below, .. } = *stage;
     if let Some(shows) = choices(ui, v, x, w, ("stage-lyrics", t("Lyrics in full screen")), &SHOWS, lyrics) {
@@ -355,7 +367,104 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
 
     heading(ui, v, x, w, t("Around the lyrics"));
     around(ui, v, x, w);
-    ui.space(PAD);
+    heading(ui, v, x, w, t("Background"));
+    background(ui, v, x, w);
+    heading(ui, v, x, w, t("Start"));
+    let start = v.app.settings.built_in.stage.start;
+    if switch(ui, v, x, w, ("stage-start", t("Open full screen when gravify starts")), start) {
+        set(v, Set::Start(!start));
+    }
+    reset(ui, v, x, w);
+}
+
+fn reset(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
+    ui.space(8.);
+    if button(ui, v, x, "stage-reset", t("Reset to defaults")) {
+        set(v, Set::Reset);
+        v.local.stage.hex = None;
+    }
+    note(ui, v, x, w, t("The timing of your songs stays."));
+    ui.space(PAD - 8.);
+}
+
+const COLORS: [u32; 8] = [0x000000, 0x1f1f24, 0x1f2a44, 0x123a3a, 0x1d3b26, 0x4a1f2d, 0x43245c, 0x4a3218];
+
+fn background(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
+    let stage = &v.app.settings.built_in.stage;
+    let (background, color, blur, bright) = (stage.background, stage.color.0, stage.blur(), stage.brightness());
+    if let Some(one) = choices(ui, v, x, w, ("stage-background", t("Behind the song")), &BACKGROUNDS, background) {
+        set(v, Set::Background(one));
+    }
+    match background {
+        Background::Colors => {}
+        Background::Solid => {
+            let y = ui.next_pos().y + 16.;
+            for (i, one) in COLORS.into_iter().enumerate() {
+                let one = RgbColor::from_u32(one);
+                let ink = crate::theme::c(one);
+                let name = format!("#{:06x}", one.to_u32());
+                let at = vec2(x + 12. + i as f32 * 34., y);
+                let r = widgets::swatch(ui, ("stage-color", i), at, ink, one == color, &name);
+                v.mark(ui, format!("stage-color:{}", &name[1..]), r.rect);
+                if r.clicked {
+                    set(v, Set::Color(one));
+                    v.local.stage.hex = None;
+                }
+            }
+            ui.space(ROW);
+            typed_color(ui, v, x, w, color);
+        }
+        Background::Cover | Background::Artist => {
+            if background == Background::Artist {
+                note(ui, v, x, w, t("Songs without a wide picture of their artist show the colors of the cover."));
+            }
+            let steps = [
+                ("stage-blur", t("Blur"), blur, 0, [t("Less blur"), t("More blur")], Set::Blur as fn(u8) -> Set),
+                (
+                    "stage-brightness",
+                    t("Brightness"),
+                    bright,
+                    Stage::DARKEST,
+                    [t("Darker"), t("Brighter")],
+                    Set::Brightness,
+                ),
+            ];
+            for (mark, label, now, least, [less, more], to) in steps {
+                let step =
+                    Number { mark, label, value: percent(now), less: (now > least, less), more: (now < 100, more) };
+                match step.draw(ui, v, x, w) {
+                    Some(false) => set(v, to(now - Stage::STEP)),
+                    Some(true) => set(v, to(now + Stage::STEP)),
+                    None => {}
+                }
+            }
+            note(ui, v, x, w, t("A bright picture is darkened so that the text stays readable."));
+        }
+    }
+}
+
+fn typed_color(ui: &mut Ui, v: &mut View, x: f32, w: f32, color: RgbColor) {
+    let row = rect(x, ui.next_pos().y, w, ROW + 4.);
+    line(ui, v, Rect { max: vec2(row.max.x - 128., row.max.y), ..row }, t("Color code"), Text::Small, DARK.subdued);
+    let area = rect(row.max.x - 120., row.min.y + 4., 120., 36.);
+    let shown = format!("#{:06x}", color.to_u32());
+    let mut hex = v.local.stage.hex.take().unwrap_or(shown);
+    let before = hex.clone();
+    let r = widgets::field(ui, v, "stage-hex", area, &mut hex, "#1f2a44", widgets::Field::Text);
+    v.mark(ui, "stage-hex", area);
+    ui.space(ROW + 8.);
+    let typed = hex.trim().trim_start_matches('#');
+    let fits = typed.len() == 6 && typed.bytes().all(|b| b.is_ascii_hexdigit());
+    if let Some(color) = RgbColor::from_hex(typed).filter(|_| fits && hex != before) {
+        set(v, Set::Color(color));
+    }
+    let words = if fits {
+        t("A light color is darkened so that the text stays readable.")
+    } else {
+        t("Six digits from 0 to f.")
+    };
+    note(ui, v, x, w, words);
+    v.local.stage.hex = ui.ctx.has_focus(r.id).then_some(hex);
 }
 
 fn around(ui: &mut Ui, v: &mut View, x: f32, w: f32) {

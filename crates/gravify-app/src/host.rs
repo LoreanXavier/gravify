@@ -151,6 +151,9 @@ impl Host {
         let mut ui = Interface::new(app);
         ui.local.utc_offset = crate::platform::utc_offset();
         ui.local.extensions.root = Some(extensions);
+        if !program.shows_window() {
+            ui.local.cinema.starts_hidden();
+        }
         let native = Native::new(program, &runtime, shell, waker(&wake));
         Ok(Self {
             ui,

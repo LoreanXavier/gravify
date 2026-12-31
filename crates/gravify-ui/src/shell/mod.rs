@@ -251,7 +251,8 @@ pub fn draw(ctx: &mut Context, v: &mut View) {
             let one = areas.player_panel.as_ref().map(std::slice::from_ref);
             let grounds = areas.player_cards.as_ref().map(|c| &c[..]).or(one).unwrap_or_default();
             if fills && shown > 0. {
-                glass(ui, grounds, areas.player, corner, crate::fullscreen::has_room(v));
+                let plain = crate::fullscreen::has_room(v) && !crate::singing::place::has_picture(v);
+                glass(ui, grounds, areas.player, corner, plain);
             } else if !fills {
                 grounds.iter().for_each(|ground| panel_ground(ui, v, *ground, corner));
             }

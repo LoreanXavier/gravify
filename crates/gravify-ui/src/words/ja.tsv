@@ -1605,6 +1605,22 @@ Near the end	終わり近く
 Before the end	終わる前
 Show it later	遅く表示
 Show it earlier	早く表示
+Start	起動
+Open full screen when gravify starts	gravifyの起動時に全画面表示にする
+Reset to defaults	初期設定に戻す
+The timing of your songs stays.	曲ごとのタイミングは残ります。
+Behind the song	曲の背景
+Colors of the cover	カバーの色
+Cover	カバー
+Picture of the artist	アーティストの画像
+One color	単色
+Songs without a wide picture of their artist show the colors of the cover.	アーティストの横長の画像がない曲では、カバーの色が表示されます。
+Less blur	ぼかしを弱く
+More blur	ぼかしを強く
+Darker	暗く
+Brighter	明るく
+A bright picture is darkened so that the text stays readable.	明るい画像は、文字が読めるように暗くなります。
+A light color is darkened so that the text stays readable.	明るい色は、文字が読めるように暗くなります。
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー
