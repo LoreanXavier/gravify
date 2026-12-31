@@ -1584,6 +1584,27 @@ Center	中央
 Right	右
 Lyrics below the cover when the window is taller than wide	ウィンドウが縦長のときは歌詞をカバーの下に表示
 These options don't change the classic lyrics.	これらのオプションはクラシック歌詞には影響しません。
+Around the lyrics	歌詞のまわり
+Player bar	プレイヤーバー
+Always	常に
+When the mouse moves	マウスを動かしたとき
+Never	表示しない
+Buttons at the top	上部のボタン
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escキーでいつでも全画面表示を終了できます。ボタンは拡張機能ページで元に戻せます。
+Name at the top left	左上の名前
+Album below the title	タイトルの下にアルバム
+Name and release date	名前とリリース日
+The date is there if gravify has loaded it already.	gravifyがすでに読み込んでいれば日付が表示されます。
+Short title	短いタイトル
+Short album name	短いアルバム名
+Short title of the next song	次の曲の短いタイトル
+Leaves out additions such as “(feat. …)” and “- Remastered”.	「(feat. …)」や「- Remastered」などの付記を省きます。
+Clock	時計
+Next song	次の曲
+Near the end	終わり近く
+Before the end	終わる前
+Show it later	遅く表示
+Show it earlier	早く表示
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー

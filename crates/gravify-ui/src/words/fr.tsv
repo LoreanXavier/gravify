@@ -1584,6 +1584,27 @@ Center	Centre
 Right	Droite
 Lyrics below the cover when the window is taller than wide	Paroles sous la pochette quand la fenêtre est plus haute que large
 These options don't change the classic lyrics.	Ces options ne changent pas les paroles classiques.
+Around the lyrics	Autour des paroles
+Player bar	Barre de lecture
+Always	Toujours
+When the mouse moves	Quand la souris bouge
+Never	Jamais
+Buttons at the top	Boutons en haut
+Escape always leaves full screen. The Extensions page brings the buttons back.	Échap quitte toujours le plein écran. La page Extensions fait revenir les boutons.
+Name at the top left	Nom en haut à gauche
+Album below the title	Album sous le titre
+Name and release date	Nom et date de sortie
+The date is there if gravify has loaded it already.	La date s'affiche si gravify l'a déjà chargée.
+Short title	Titre court
+Short album name	Nom d'album court
+Short title of the next song	Titre court du titre suivant
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Omet les ajouts comme « (feat. …) » et « - Remastered ».
+Clock	Horloge
+Next song	Titre suivant
+Near the end	Vers la fin
+Before the end	Avant la fin
+Show it later	Afficher plus tard
+Show it earlier	Afficher plus tôt
 Full release date	Date de sortie complète
 The day an album came out instead of only the year.	Le jour de sortie d’un album au lieu de l’année seule.
 Copy song info	Copier les infos du titre

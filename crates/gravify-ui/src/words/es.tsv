@@ -1584,6 +1584,27 @@ Center	Centro
 Right	Derecha
 Lyrics below the cover when the window is taller than wide	Letra debajo de la portada si la ventana es más alta que ancha
 These options don't change the classic lyrics.	Estas opciones no cambian la letra clásica.
+Around the lyrics	Alrededor de la letra
+Player bar	Barra del reproductor
+Always	Siempre
+When the mouse moves	Al mover el ratón
+Never	Nunca
+Buttons at the top	Botones de arriba
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape siempre sale de la pantalla completa. La página Extensiones recupera los botones.
+Name at the top left	Nombre arriba a la izquierda
+Album below the title	Álbum debajo del título
+Name and release date	Nombre y fecha
+The date is there if gravify has loaded it already.	La fecha aparece si gravify ya la ha cargado.
+Short title	Título corto
+Short album name	Nombre corto del álbum
+Short title of the next song	Título corto de la siguiente canción
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Omite añadidos como «(feat. …)» y «- Remastered».
+Clock	Reloj
+Next song	Siguiente canción
+Near the end	Cerca del final
+Before the end	Antes del final
+Show it later	Mostrar más tarde
+Show it earlier	Mostrar antes
 Full release date	Fecha de lanzamiento completa
 The day an album came out instead of only the year.	El día en que salió un álbum en lugar de solo el año.
 Copy song info	Copiar información de la canción

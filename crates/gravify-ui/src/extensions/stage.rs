@@ -8,8 +8,9 @@ use crate::widgets::{self, Fill, Size};
 use crate::words::{fraction, percent, put, t};
 use crate::{Icon, View};
 use gravify_model::{Lyrics, LyricsSyncType, Track, Uri};
-use gravify_state::builtin::{Align, BuiltIn, Change, Mode, Offsets, Shows, Stage, StageSet as Set};
-use gravify_state::{Action, PlayingKind, Route, Setting};
+use gravify_state::builtin::{shortened, Album, Align, BuiltIn, Change, Mode, Next, Offsets, Seen, Short, Shows};
+use gravify_state::builtin::{Stage, StageSet as Set};
+use gravify_state::{Action, PlayingKind, Repeat, Route, Setting};
 use rust_glass::input::Key;
 use rust_glass::prelude::*;
 use std::time::Duration;
@@ -28,11 +29,42 @@ const SHOWS: [(Shows, &str, &str); 3] =
 const ALIGNS: [(Align, &str, &str); 3] =
     [(Align::Left, "left", "Left"), (Align::Center, "center", "Center"), (Align::Right, "right", "Right")];
 
+const SEEN: [(Seen, &str, &str); 3] = [
+    (Seen::Always, "always", "Always"),
+    (Seen::Moving, "moving", "When the mouse moves"),
+    (Seen::Never, "never", "Never"),
+];
+const ALBUMS: [(Album, &str, &str); 3] =
+    [(Album::Off, "off", "Off"), (Album::Name, "name", "Name"), (Album::Date, "date", "Name and release date")];
+const NEXTS: [(Next, &str, &str); 3] =
+    [(Next::Smart, "smart", "Near the end"), (Next::Always, "always", "Always"), (Next::Never, "never", "Never")];
+/// How long things stay after the mouse has moved, in seconds.
+const REST: f64 = 3.;
+
 #[derive(Default)]
 pub(crate) struct State {
     open: Option<Open>,
     /// How high everything in it was in the last frame.
     tall: f32,
+    /// When the mouse moved last in full screen.
+    moved: f64,
+    full: bool,
+    pub shown: Shown,
+}
+
+/// How much is there of what the options can hide, from 0 to 1.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Shown {
+    pub player: f32,
+    pub buttons: f32,
+    pub context: f32,
+    clock: bool,
+}
+
+impl Default for Shown {
+    fn default() -> Self {
+        Self { player: 1., buttons: 1., context: 1., clock: false }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +82,16 @@ impl State {
         self.open.is_some()
     }
 
+    /// How much of the shade behind the upper edge is needed.
+    pub fn top(&self) -> f32 {
+        let s = &self.shown;
+        if s.clock {
+            1.
+        } else {
+            s.buttons.max(s.context)
+        }
+    }
+
     /// The button was clicked, or drawn at another place.
     pub fn button(&mut self, r: &Response, clicked: bool, cinema: bool, now: f64) {
         match &mut self.open {
@@ -59,6 +101,137 @@ impl State {
             _ => {}
         }
     }
+}
+
+/// The options for what fills the screen. `None` in the window, and with the classic lyrics.
+pub(crate) fn full<'a>(v: &View<'a>) -> Option<&'a Stage> {
+    v.app.stage().filter(|_| v.local.cinema.active() && v.local.cinema.fullscreen())
+}
+
+/// Decides before each frame what of the full screen is there. `bar` is where the player stands.
+pub(crate) fn watch(ctx: &mut Context, v: &mut View, bar: Rect) {
+    let Some(&Stage { player, buttons, context, clock, .. }) = full(v) else {
+        (v.local.stage.shown, v.local.stage.full) = (Shown::default(), false);
+        return;
+    };
+    let input = &ctx.input;
+    let moves = input.delta != Vec2::ZERO || input.pressed || input.scroll != Vec2::ZERO;
+    let moves = moves || input.keys.iter().any(|(key, _)| *key == Key::Tab);
+    // Whoever is about to use one of them keeps them, and so does what has been opened from them.
+    let over = input.pointer.is_some_and(|p| bar.contains(p) || p.y < 72.);
+    let open = v.local.menu.is_some() || v.app.dialog.is_some() || v.local.key_tempo.is_open();
+    let stays = over || open || v.local.stage.is_open();
+    let state = &mut v.local.stage;
+    if moves || stays || !std::mem::replace(&mut state.full, true) {
+        state.moved = ctx.time;
+    }
+    let left = state.moved + REST - ctx.time;
+    let id = Id::new("full screen extras");
+    let mut part = |what: &str, seen: Seen| {
+        let on = seen == Seen::Always || seen == Seen::Moving && left > 0.;
+        fade(ctx, id.with(what), on, motion::LYRIC_TRANSLATE_MS, Curve::EASE_OUT)
+    };
+    let shown = Shown {
+        player: part("player", player),
+        buttons: part("buttons", buttons),
+        context: part("context", context),
+        clock,
+    };
+    v.local.stage.shown = shown;
+    if left > 0. && !stays && [player, buttons, context].contains(&Seen::Moving) {
+        ctx.request_repaint_after(Duration::from_secs_f64(left));
+    }
+}
+
+/// What was there before [`fade_in`].
+pub(crate) struct Before {
+    opacity: f32,
+    clip: Rect,
+    ghost: bool,
+}
+
+/// What is drawn from here on is there by `part`. What is gone cannot be pressed.
+pub(crate) fn fade_in(ui: &mut Ui, part: f32) -> Before {
+    let ghost = ui.ctx.draw_only(true);
+    ui.ctx.draw_only(ghost || part < 0.5);
+    let before = Before { opacity: ui.opacity, clip: ui.clip, ghost };
+    ui.opacity *= part;
+    if part <= 0. {
+        ui.clip = Rect::default();
+    }
+    before
+}
+
+impl Before {
+    pub fn back(self, ui: &mut Ui) {
+        (ui.opacity, ui.clip) = (self.opacity, self.clip);
+        ui.ctx.draw_only(self.ghost);
+    }
+}
+
+pub(crate) fn faded<R>(ui: &mut Ui, part: f32, f: impl FnOnce(&mut Ui) -> R) -> R {
+    let before = fade_in(ui, part);
+    let result = f(ui);
+    before.back(ui);
+    result
+}
+
+/// The time at the upper left. Returns how much room it takes there.
+pub(crate) fn clock(ui: &mut Ui, v: &mut View, at: Vec2) -> f32 {
+    if !full(v).is_some_and(|s| s.clock) {
+        return 0.;
+    }
+    let now = v.local.unix_time();
+    let words = v.figures(ui, &crate::words::hour(now.saturating_add(v.local.utc_offset)), Text::BodyBold);
+    ui.painter().text(at, &words, DARK.text);
+    v.mark(ui, "cinema-clock", Rect::from_min_size(at, words.size));
+    ui.ctx.request_repaint_after(Duration::from_secs((60 - now.rem_euclid(60)) as u64));
+    words.size.x + 20.
+}
+
+/// The song after this one. `ground` where a picture can be behind it.
+pub(crate) fn next(ui: &mut Ui, v: &mut View, place: Rect, ground: bool) {
+    let Some(stage) = full(v) else { return };
+    let (when, limit, short) = (stage.next, u64::from(stage.seconds()) * 1000, stage.short.next);
+    if when == Next::Never {
+        return;
+    }
+    let player = &v.app.player;
+    let row = player.upcoming().first().filter(|_| player.repeat.get() != Repeat::Track);
+    let left = player.duration_ms.saturating_sub(player.position_ms(ui.ctx.time));
+    let near = when == Next::Always || left <= limit;
+    let id = ui.make_id("next song");
+    let part = fade(ui.ctx, id, near && row.is_some(), motion::LYRIC_TRANSLATE_MS, Curve::EASE_OUT);
+    if !near && player.is_playing.get() {
+        let wait = (left - limit) as f64 / 1000. / f64::from(player.speed.get().max(0.01));
+        ui.ctx.request_repaint_after(Duration::from_secs_f64(wait));
+    }
+    let Some(row) = row.filter(|_| part > 0. && place.width() >= 160.) else { return };
+    let s = crate::panel::song(&row.item);
+    let title = if short { shortened(s.title) } else { s.title.into() };
+    let by = s.artists.iter().map(|a| &*a.name).collect::<Vec<_>>().join(", ");
+    let room = place.width() - 72.;
+    let lines = [
+        (v.fit(ui, t("Next up"), Text::Marginal, room), Color::white(0.7)),
+        (v.fit(ui, &title, Text::SmallBold, room), Color::WHITE),
+        (v.fit(ui, if by.is_empty() { s.by } else { &by }, Text::Marginal, room), Color::white(0.7)),
+    ];
+    let width = lines.iter().map(|(line, _)| line.size.x).fold(0., f32::max) + 72.;
+    let area = rect(place.min.x, place.min.y, width, place.height());
+    faded(ui, part, |ui| {
+        if ground {
+            ui.painter().fill(area, Corner::Circular(*radius::CARD), DARK.base.alpha(0.5));
+        }
+        // Without a ground the cover stands at the edge.
+        let cover = rect(area.min.x + if ground { 4. } else { 0. }, area.min.y + 4., 48., 48.);
+        widgets::picture(ui, v, cover, s.images, s.uri.kind(), widgets::Shape::Square(*radius::COVER));
+        let mut y = area.min.y + (area.height() - lines.iter().map(|(line, _)| line.size.y).sum::<f32>()) * 0.5;
+        for (line, ink) in &lines {
+            ui.painter().text(vec2(cover.max.x + 12., y), line, *ink);
+            y += line.size.y;
+        }
+        v.mark(ui, "cinema-next", area);
+    });
 }
 
 fn set(v: &mut View, set: Set) {
@@ -179,7 +352,66 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     if switch(ui, v, x, w, ("stage-below", words), below) {
         set(v, Set::Below(!below));
     }
+
+    heading(ui, v, x, w, t("Around the lyrics"));
+    around(ui, v, x, w);
     ui.space(PAD);
+}
+
+fn around(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
+    let stage = &v.app.settings.built_in.stage;
+    let Stage { player, buttons, context, album, short, clock, next, .. } = *stage;
+    let seconds = stage.seconds();
+    if let Some(seen) = choices(ui, v, x, w, ("stage-player", t("Player bar")), &SEEN, player) {
+        set(v, Set::Player(seen));
+    }
+    if let Some(seen) = choices(ui, v, x, w, ("stage-buttons", t("Buttons at the top")), &SEEN, buttons) {
+        set(v, Set::Buttons(seen));
+    }
+    if buttons == Seen::Never {
+        note(ui, v, x, w, t("Escape always leaves full screen. The Extensions page brings the buttons back."));
+    }
+    if let Some(seen) = choices(ui, v, x, w, ("stage-context", t("Name at the top left")), &SEEN, context) {
+        set(v, Set::Context(seen));
+    }
+    if let Some(album) = choices(ui, v, x, w, ("stage-album", t("Album below the title")), &ALBUMS, album) {
+        set(v, Set::Album(album));
+    }
+    if album == Album::Date {
+        note(ui, v, x, w, t("The date is there if gravify has loaded it already."));
+    }
+    let shorts = [
+        ("stage-short-title", t("Short title"), short.title, Short { title: !short.title, ..short }),
+        ("stage-short-album", t("Short album name"), short.album, Short { album: !short.album, ..short }),
+        ("stage-short-next", t("Short title of the next song"), short.next, Short { next: !short.next, ..short }),
+    ];
+    for (mark, label, on, other) in shorts {
+        if switch(ui, v, x, w, (mark, label), on) {
+            set(v, Set::Short(other));
+        }
+    }
+    note(ui, v, x, w, t("Leaves out additions such as “(feat. …)” and “- Remastered”."));
+    if switch(ui, v, x, w, ("stage-clock", t("Clock")), clock) {
+        set(v, Set::Clock(!clock));
+    }
+    if let Some(next) = choices(ui, v, x, w, ("stage-next", t("Next song")), &NEXTS, next) {
+        set(v, Set::Next(next));
+    }
+    if next != Next::Smart {
+        return;
+    }
+    let step = Number {
+        mark: "stage-seconds",
+        label: t("Before the end"),
+        value: put("{0} sec", &seconds.to_string()),
+        less: (seconds > Stage::LATEST, t("Show it later")),
+        more: (seconds < Stage::SOONEST, t("Show it earlier")),
+    };
+    match step.draw(ui, v, x, w) {
+        Some(false) => set(v, Set::Seconds(seconds - Stage::SECONDS)),
+        Some(true) => set(v, Set::Seconds(seconds + Stage::SECONDS)),
+        None => {}
+    }
 }
 
 /// Why the lyrics do not look the way that was chosen.

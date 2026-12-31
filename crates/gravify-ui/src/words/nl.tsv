@@ -1584,6 +1584,27 @@ Center	Midden
 Right	Rechts
 Lyrics below the cover when the window is taller than wide	Songtekst onder de cover als het venster hoger dan breed is
 These options don't change the classic lyrics.	Deze opties veranderen de klassieke songteksten niet.
+Around the lyrics	Rond de songtekst
+Player bar	Spelerbalk
+Always	Altijd
+When the mouse moves	Als de muis beweegt
+Never	Nooit
+Buttons at the top	Knoppen bovenaan
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape sluit altijd het volledige scherm. De pagina Extensies haalt de knoppen terug.
+Name at the top left	Naam linksboven
+Album below the title	Album onder de titel
+Name and release date	Naam en releasedatum
+The date is there if gravify has loaded it already.	De datum staat er als gravify die al heeft geladen.
+Short title	Korte titel
+Short album name	Korte albumnaam
+Short title of the next song	Korte titel van het volgende nummer
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Laat toevoegingen als “(feat. …)” en “- Remastered” weg.
+Clock	Klok
+Next song	Volgend nummer
+Near the end	Tegen het einde
+Before the end	Voor het einde
+Show it later	Later tonen
+Show it earlier	Eerder tonen
 Full release date	Volledige releasedatum
 The day an album came out instead of only the year.	De dag waarop een album uitkwam in plaats van alleen het jaar.
 Copy song info	Nummerinfo kopiëren

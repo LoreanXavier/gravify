@@ -1584,6 +1584,27 @@ Center	Tengah
 Right	Kanan
 Lyrics below the cover when the window is taller than wide	Lirik di bawah sampul saat jendela lebih tinggi daripada lebar
 These options don't change the classic lyrics.	Opsi ini tidak mengubah lirik klasik.
+Around the lyrics	Di sekitar lirik
+Player bar	Bilah pemutar
+Always	Selalu
+When the mouse moves	Saat mouse bergerak
+Never	Tidak pernah
+Buttons at the top	Tombol di atas
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape selalu keluar dari layar penuh. Halaman Ekstensi mengembalikan tombolnya.
+Name at the top left	Nama di kiri atas
+Album below the title	Album di bawah judul
+Name and release date	Nama dan tanggal rilis
+The date is there if gravify has loaded it already.	Tanggal muncul jika gravify sudah memuatnya.
+Short title	Judul singkat
+Short album name	Nama album singkat
+Short title of the next song	Judul singkat lagu berikutnya
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Menghilangkan tambahan seperti “(feat. …)” dan “- Remastered”.
+Clock	Jam
+Next song	Lagu berikutnya
+Near the end	Menjelang akhir
+Before the end	Sebelum akhir
+Show it later	Tampilkan lebih lambat
+Show it earlier	Tampilkan lebih awal
 Full release date	Tanggal rilis lengkap
 The day an album came out instead of only the year.	Hari album dirilis, bukan hanya tahunnya.
 Copy song info	Salin info lagu

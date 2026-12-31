@@ -2,8 +2,8 @@
 //! extension is off or its options are as they were is looked at pixel by pixel. All lyrics here are invented.
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, Uri};
-use gravify_state::builtin::{Align, BuiltIn, Change, Mode, Shows, Stage, StageSet as Set};
-use gravify_state::{Action, Answer, Command, Effect, Event, Setting};
+use gravify_state::builtin::{Album, Align, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Stage, StageSet as Set};
+use gravify_state::{Action, Answer, Command, Effect, Event, Repeat, Setting};
 
 fn name(s: &str) -> Target {
     Target::Name(s.into())
@@ -393,6 +393,201 @@ fn a_tall_full_screen_has_the_lyrics_below_the_cover() {
     }
 }
 
+/// The mouse moves, or lies still for longer than anything stays for it.
+fn mouse(l: &mut Lab, moves: bool) {
+    l.step(&Step::Hover(Target::At(700., if moves { 420. } else { 400. }))).unwrap();
+    l.wait(if moves { 500 } else { 4500 });
+}
+
+#[test]
+fn the_bar_the_buttons_and_the_name_come_and_go_as_they_are_told() {
+    type Part = (&'static str, &'static str, fn(Seen) -> Set);
+    let parts: [Part; 3] = [
+        ("now-playing-bar", "player-controls", Set::Player),
+        ("cinema-options", "cinema-fullscreen", Set::Buttons),
+        ("cinema-context", "cinema-context", Set::Context),
+    ];
+    for lyrics_first in [false, true] {
+        let mut l = lab(1440, 900);
+        turn(&mut l, true);
+        give(&mut l, lyrics(false));
+        play_at(&mut l, 10_500, false);
+        if lyrics_first {
+            click(&mut l, "lyrics-button");
+            l.wait(900);
+        }
+        for (_, _, set_to) in parts {
+            set(&mut l, set_to(Seen::Never));
+        }
+        l.wait(500);
+        assert!(has(&l, "now-playing-bar") && (!lyrics_first || has(&l, "cinema-options")), "the window is as before");
+        click(&mut l, "fullscreen-mode-button");
+        l.wait(1500);
+        for (one, other, set_to) in parts {
+            mouse(&mut l, true);
+            assert!(!has(&l, one) && !has(&l, other), "{one} never");
+            set(&mut l, set_to(Seen::Moving));
+            mouse(&mut l, true);
+            assert!(has(&l, one) && has(&l, other), "{one} with the mouse");
+            for (rest, _, _) in parts.iter().filter(|p| p.0 != one) {
+                assert!(!has(&l, rest), "{rest} beside {one}");
+            }
+            mouse(&mut l, false);
+            assert!(!has(&l, one) && !has(&l, other), "{one} goes again");
+            assert!(l.next_frame().is_none_or(|s| s > 0.4), "nothing is drawn while nothing moves");
+            set(&mut l, set_to(Seen::Always));
+            l.wait(4500);
+            assert!(has(&l, one), "{one} always");
+            set(&mut l, set_to(Seen::Never));
+            l.wait(500);
+        }
+        l.step(&Step::Key("Escape".into())).unwrap();
+        l.wait(1500);
+        assert!(!has(&l, "fullscreen-player") && has(&l, "now-playing-bar"), "Escape always leaves");
+    }
+}
+
+#[test]
+fn what_is_hidden_cannot_be_pressed_and_what_is_used_stays() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    player(&mut l, false, true);
+    let (play, leave) = (at(&l, "play-pause-button"), at(&l, "cinema-fullscreen").unwrap());
+    let middle = |r: [f32; 4]| Target::At(r[0] + r[2] / 2., r[1] + r[3] / 2.);
+    set(&mut l, Set::Player(Seen::Never));
+    set(&mut l, Set::Buttons(Seen::Never));
+    l.wait(500);
+    l.step(&Step::Click(middle(leave))).unwrap();
+    l.wait(500);
+    assert!(has(&l, "fullscreen-player"));
+    if let Some(play) = play {
+        let before = l.app().player.is_playing.get();
+        l.step(&Step::Click(middle(play))).unwrap();
+        assert_eq!(l.app().player.is_playing.get(), before);
+    }
+    set(&mut l, Set::Buttons(Seen::Moving));
+    l.step(&Step::Hover(middle(leave))).unwrap();
+    l.wait(6000);
+    assert!(has(&l, "cinema-fullscreen"), "the mouse is on it");
+    click(&mut l, "cinema-options");
+    l.step(&Step::Hover(Target::At(700., 500.))).unwrap();
+    l.wait(6000);
+    assert!(has(&l, "stage-options") && has(&l, "cinema-options"), "its panel is open");
+}
+
+#[test]
+fn a_hidden_bar_leaves_its_room_and_its_names_to_the_song() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    give(&mut l, lyrics(false));
+    click(&mut l, "fullscreen-mode-button");
+    l.wait(1500);
+    assert!(!has(&l, "lyrics-title"), "the bar has it");
+    let small = at(&l, "fullscreen-player").unwrap();
+    set(&mut l, Set::Player(Seen::Moving));
+    l.wait(500);
+    assert_eq!(at(&l, "fullscreen-player").unwrap(), small, "nothing jumps when the mouse moves");
+    set(&mut l, Set::Player(Seen::Never));
+    l.wait(500);
+    let (whole, cover) = (at(&l, "fullscreen-player").unwrap(), at(&l, "cinema-cover").unwrap());
+    let title = at(&l, "lyrics-title").expect("the title is below the cover");
+    assert!(whole[3] > small[3] + 50. && title[1] > cover[1] + cover[3], "{whole:?}");
+}
+
+#[test]
+fn the_album_and_short_names_stand_below_the_cover_in_full_screen() {
+    let label = |l: &Lab, mark: &str| at(l, mark).map(|r| r[2]);
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    set(&mut l, Set::Album(Album::Name));
+    player(&mut l, false, false);
+    assert!(!has(&l, "lyrics-album"), "not in the window");
+    let long = label(&l, "lyrics-title").unwrap();
+    click(&mut l, "cinema-fullscreen");
+    l.wait(1500);
+    let (title, album) = (at(&l, "lyrics-title").unwrap(), at(&l, "lyrics-album").unwrap());
+    assert!(album[1] >= title[1] + title[3] + 20., "the artists stand between them: {title:?} {album:?}");
+    assert!(!has(&l, "lyrics-album-date"));
+    set(&mut l, Set::Short(Short { title: true, ..Short::default() }));
+    assert!(label(&l, "lyrics-title").unwrap() < long * 0.6, "(feat. The Lanterns) - Remastered is gone");
+    set(&mut l, Set::Album(Album::Date));
+    let asked = l.requests().len();
+    l.wait(500);
+    assert_eq!(l.requests().len(), asked, "nothing is asked for the date");
+}
+
+#[test]
+fn the_clock_stands_beside_the_name() {
+    let mut l = lab(1440, 900);
+    l.set_clock(1_800_000_000);
+    turn(&mut l, true);
+    player(&mut l, false, true);
+    let before = at(&l, "cinema-context").unwrap();
+    assert!(!has(&l, "cinema-clock"));
+    set(&mut l, Set::Clock(true));
+    let (clock, name) = (at(&l, "cinema-clock").unwrap(), at(&l, "cinema-context").unwrap());
+    assert!(clock[0] == before[0] && name[0] >= clock[0] + clock[2] + 8., "{clock:?} {name:?}");
+    set(&mut l, Set::Context(Seen::Never));
+    l.wait(500);
+    assert!(has(&l, "cinema-clock"));
+    assert!(l.next_frame().is_some_and(|s| s > 0.4 && s <= 60.), "it moves on with the next minute");
+}
+
+#[test]
+fn the_next_song_comes_when_it_is_told() {
+    let full = |next: Next, lyrics_first: bool, (width, height): (u32, u32)| {
+        let mut l = lab(width, height);
+        turn(&mut l, true);
+        set(&mut l, Set::Next(next));
+        set(&mut l, Set::Below(true));
+        give(&mut l, lyrics(false));
+        l.event(Event::Queue(fake::queue(0, 3, 0)));
+        play_at(&mut l, 10_500, true);
+        if lyrics_first {
+            click(&mut l, "lyrics-button");
+            l.wait(900);
+        }
+        click(&mut l, "fullscreen-mode-button");
+        l.wait(1500);
+        l
+    };
+    for size in [(1440, 900), (900, 1400), (800, 600)] {
+        for first in [false, true] {
+            assert!(!has(&full(Next::Never, first, size), "cinema-next"));
+            let mut l = full(Next::Always, first, size);
+            let next = at(&l, "cinema-next").unwrap_or_else(|| panic!("{size:?} {first}"));
+            for other in
+                ["cinema-cover", "lyrics-cover", "lyrics-title", "lyrics-album", "now-playing-bar", "cinema-context"]
+            {
+                let apart = at(&l, other).is_none_or(|o| {
+                    next[0] >= o[0] + o[2]
+                        || o[0] >= next[0] + next[2]
+                        || next[1] >= o[1] + o[3]
+                        || o[1] >= next[1] + next[3]
+                });
+                assert!(apart, "{size:?} {first}: {other} {next:?} {:?}", at(&l, other));
+            }
+            l.event(Event::Queue(fake::queue(0, 0, 0)));
+            l.wait(500);
+            assert!(!has(&l, "cinema-next"), "nothing comes after it");
+        }
+    }
+    let mut l = full(Next::Smart, true, (1440, 900));
+    assert!(!has(&l, "cinema-next"));
+    let end = l.app().player.duration_ms;
+    let seconds = u64::from(stage(&l).seconds()) * 1000;
+    play_at(&mut l, end - seconds - 2000, true);
+    l.wait(1000);
+    assert!(!has(&l, "cinema-next"));
+    l.wait(1800);
+    assert!(has(&l, "cinema-next"), "{seconds} ms before the end");
+    let mut report = fake::playing();
+    (report.position_ms, report.is_playing, report.repeat) = (end - 5000, false, Repeat::Track);
+    l.event(Event::Player(Box::new(report)));
+    l.wait(500);
+    assert!(!has(&l, "cinema-next"), "the same song comes again");
+}
+
 /// Pictures to look at: `GRAVIFY_PICTURES=folder cargo test --test stage_extras pictures -- --ignored`.
 #[test]
 #[ignore = "writes pictures"]
@@ -420,4 +615,32 @@ fn pictures() {
     l.step(&Step::Hover(Target::At(450., 1000.))).unwrap();
     l.wait(400);
     save(&mut l, "tall");
+    for (name, lyrics_first, (width, height)) in
+        [("bare", true, (1440, 900)), ("bare-cover", false, (1440, 900)), ("bare-tall", true, (900, 1400))]
+    {
+        let mut l = lab(width, height);
+        turn(&mut l, true);
+        for one in [
+            Set::Below(true),
+            Set::Player(Seen::Never),
+            Set::Buttons(Seen::Never),
+            Set::Album(Album::Date),
+            Set::Short(Short { title: true, album: true, next: true }),
+            Set::Clock(true),
+            Set::Next(Next::Always),
+        ] {
+            set(&mut l, one);
+        }
+        give(&mut l, lyrics(true));
+        l.event(Event::Queue(fake::queue(0, 3, 0)));
+        play_at(&mut l, 10_500, false);
+        if lyrics_first {
+            click(&mut l, "lyrics-button");
+            l.wait(900);
+        }
+        click(&mut l, "fullscreen-mode-button");
+        l.step(&Step::Hover(Target::At(2., 300.))).unwrap();
+        l.wait(2500);
+        save(&mut l, name);
+    }
 }

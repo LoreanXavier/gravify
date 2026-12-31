@@ -1584,6 +1584,27 @@ Center	가운데
 Right	오른쪽
 Lyrics below the cover when the window is taller than wide	창이 세로로 길면 커버 아래에 가사 표시
 These options don't change the classic lyrics.	이 옵션은 클래식 가사를 바꾸지 않습니다.
+Around the lyrics	가사 주변
+Player bar	플레이어 바
+Always	항상
+When the mouse moves	마우스를 움직일 때
+Never	안 함
+Buttons at the top	상단 버튼
+Escape always leaves full screen. The Extensions page brings the buttons back.	Esc 키로 언제든 전체 화면을 나갈 수 있습니다. 버튼은 확장 프로그램 페이지에서 되돌립니다.
+Name at the top left	왼쪽 위 이름
+Album below the title	제목 아래 앨범
+Name and release date	이름과 발매일
+The date is there if gravify has loaded it already.	gravify가 이미 불러온 경우 날짜가 표시됩니다.
+Short title	짧은 제목
+Short album name	짧은 앨범 이름
+Short title of the next song	다음 곡의 짧은 제목
+Leaves out additions such as “(feat. …)” and “- Remastered”.	“(feat. …)”, “- Remastered” 같은 덧붙은 말을 뺍니다.
+Clock	시계
+Next song	다음 곡
+Near the end	끝날 무렵
+Before the end	끝나기 전
+Show it later	더 늦게 표시
+Show it earlier	더 일찍 표시
 Full release date	전체 발매일
 The day an album came out instead of only the year.	앨범이 나온 날짜를 연도만이 아니라 월일까지 표시해요.
 Copy song info	곡 정보 복사

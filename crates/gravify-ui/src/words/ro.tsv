@@ -1584,6 +1584,27 @@ Center	Centru
 Right	Dreapta
 Lyrics below the cover when the window is taller than wide	Versuri sub copertă când fereastra e mai înaltă decât lată
 These options don't change the classic lyrics.	Aceste opțiuni nu schimbă versurile clasice.
+Around the lyrics	În jurul versurilor
+Player bar	Bara playerului
+Always	Mereu
+When the mouse moves	La mișcarea mouse-ului
+Never	Niciodată
+Buttons at the top	Butoanele de sus
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape iese mereu din ecranul complet. Pagina Extensii readuce butoanele.
+Name at the top left	Numele din stânga sus
+Album below the title	Albumul sub titlu
+Name and release date	Nume și data lansării
+The date is there if gravify has loaded it already.	Data apare dacă gravify a încărcat-o deja.
+Short title	Titlu scurt
+Short album name	Nume scurt al albumului
+Short title of the next song	Titlu scurt al piesei următoare
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Omite adăugiri precum „(feat. …)” și „- Remastered”.
+Clock	Ceas
+Next song	Piesa următoare
+Near the end	Spre final
+Before the end	Înainte de final
+Show it later	Afișează mai târziu
+Show it earlier	Afișează mai devreme
 Full release date	Data completă a lansării
 The day an album came out instead of only the year.	Ziua în care a apărut un album, nu doar anul.
 Copy song info	Copiază datele melodiei

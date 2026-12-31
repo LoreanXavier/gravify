@@ -1,6 +1,7 @@
 //! The lines and how they follow the song. All places show the same ones.
 use super::score::{beats, rests, Part, Score, SETTLE};
 use super::Host;
+use crate::extensions::stage;
 use crate::motion::{self, Curve};
 use crate::pages::lyrics::sought;
 use crate::theme::{self, Text};
@@ -241,7 +242,7 @@ pub(super) fn draw(
     let score = state.score.clone();
     let count = score.moments.len();
     // Arabic and Hebrew begin on the right unless another place was chosen.
-    let chosen = v.app.stage().filter(|_| host == Host::Stage && v.local.cinema.fullscreen());
+    let chosen = stage::full(v).filter(|_| host == Host::Stage);
     let align = match chosen.map_or(Align::Left, |s| s.align) {
         Align::Left if lyrics.is_rtl => Align::Right,
         align => align,

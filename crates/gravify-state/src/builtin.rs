@@ -7,6 +7,7 @@ use crate::store::Text;
 use crate::{Action, App, Command, Effect};
 use gravify_model::{PlaylistItem, PlaylistItemContent, Track, Uri};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -19,7 +20,7 @@ pub use keys::{Order, OwnKeys};
 pub use numbers::{AllNumbers, Heard, Listening, Numbers};
 pub use shuffle::shuffle;
 pub use song::{Intent as LoopIntent, Loop, Marks, NAME as MARK_NAME};
-pub use stage::{Align, Mode, Offsets, Set as StageSet, Shows, Stage};
+pub use stage::{Album, Align, Mode, Next, Offsets, Seen, Set as StageSet, Short, Shows, Stage};
 
 /// What the user does with one of them, apart from its settings.
 #[derive(Clone, Debug, PartialEq)]
@@ -245,6 +246,61 @@ fn says(note: &str, words: &[&str]) -> bool {
     words.iter().any(|word| note.contains(&words_of(word)))
 }
 
+/// What a name adds that is not needed to know the song: who else sings, and which edition it is. A live recording or a
+/// remix is another song and keeps its note.
+const ADDED: &[&str] = &[
+    "feat",
+    "ft",
+    "featuring",
+    "remaster",
+    "remastered",
+    "remastering",
+    "radio edit",
+    "single version",
+    "album version",
+    "deluxe",
+    "edition",
+    "expanded",
+    "bonus track",
+    "bonus tracks",
+    "bonus track version",
+    "mono",
+    "stereo",
+    "explicit",
+];
+
+/// A name without "(feat. ...)", "- Remastered 2011" and the like. Only for showing it.
+pub fn shortened(name: &str) -> Cow<'_, str> {
+    let added = |note: &str| says(note, ADDED) || note.trim_start().to_lowercase().starts_with("with ");
+    let mut out = String::with_capacity(name.len());
+    let mut rest = name;
+    while let Some(open) = rest.find(['(', '[']) {
+        let close = if rest[open..].starts_with('(') { ')' } else { ']' };
+        let Some(end) = rest[open..].find(close).map(|i| open + i) else { break };
+        let kept = if added(&rest[open + 1..end]) { rest[..open].trim_end() } else { &rest[..=end] };
+        out.push_str(kept);
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    let mut parts = out.split(" - ");
+    let mut short = parts.next().unwrap_or_default().to_owned();
+    for part in parts.filter(|part| !says(part, ADDED)) {
+        short.push_str(" - ");
+        short.push_str(part);
+    }
+    // "Song feat. Somebody", without brackets.
+    let lower = short.to_ascii_lowercase();
+    if let Some(at) = [" feat. ", " ft. ", " featuring "].iter().filter_map(|word| lower.find(word)).min() {
+        short.truncate(at);
+    }
+    let short = short.trim();
+    if short.is_empty() || short == name {
+        name.into()
+    } else {
+        short.to_owned().into()
+    }
+}
+
 impl Rules {
     pub fn matches(&self, song: &Track) -> bool {
         let note = |words: &[&str]| notes(&song.name).any(|n| says(n, words));
@@ -413,6 +469,28 @@ pub(crate) mod tests {
             artists: [artist].into(),
             duration_ms: 200_000,
             ..Track::default()
+        }
+    }
+
+    #[test]
+    fn a_name_loses_only_what_it_adds() {
+        for (name, short) in [
+            ("Paper Boats (feat. The Lanterns) - Remastered 2011", "Paper Boats"),
+            ("Paper Boats [Deluxe Edition]", "Paper Boats"),
+            ("Paper Boats (with Ida)", "Paper Boats"),
+            ("Paper Boats ft. Ida", "Paper Boats"),
+            ("Paper Boats (feat. Ida) [Night Remix]", "Paper Boats [Night Remix]"),
+            ("Paper Boats - 2009 Remaster - Live", "Paper Boats - Live"),
+            ("Paper Boats (Live) - Mono", "Paper Boats (Live)"),
+            ("(I Fold) Paper Boats", "(I Fold) Paper Boats"),
+            ("Dancing With Ida", "Dancing With Ida"),
+            ("Feature Film", "Feature Film"),
+            ("Paper (Boats", "Paper (Boats"),
+            ("Übermut (feat. Ida)", "Übermut"),
+            ("(Remastered)", "(Remastered)"),
+            ("", ""),
+        ] {
+            assert_eq!(shortened(name), short, "{name}");
         }
     }
 

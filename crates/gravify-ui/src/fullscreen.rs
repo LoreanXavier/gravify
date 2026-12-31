@@ -1,4 +1,5 @@
 //! Cinema keeps the player bar. The host owns the OS fullscreen request.
+use crate::extensions::stage;
 use crate::motion::{FLIGHT, FLIGHT_DIM};
 use crate::pages::lyrics::{self, Format};
 use crate::panel::{playing, song, VideoSource};
@@ -10,7 +11,7 @@ use crate::widgets::{self, Shape};
 use crate::words::{called, t};
 use crate::Icon;
 use gravify_model::UriKind;
-use gravify_state::builtin::{BuiltIn, Shows};
+use gravify_state::builtin::{Album, BuiltIn, Seen, Shows};
 use gravify_state::{Action, PlayingKind, Query, RightPanel};
 use rust_glass::animation::Spring;
 use rust_glass::context::Cursor;
@@ -315,7 +316,10 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     };
     let gap = v.app.panels.gap() as f32;
     let top = if full { gap } else { areas.main.min.y };
-    let a = rect(gap, top, right - gap, areas.main.max.y - top);
+    // Without the player its room belongs to the song too.
+    let end =
+        if stage::full(v).is_some_and(|s| s.player == Seen::Never) { ctx.screen.max.y - gap } else { areas.main.max.y };
+    let a = rect(gap, top, right - gap, end - top);
     // The song fills the screen up to its edges. What is around it stands on it, see `shell::draw`.
     let whole = if v.local.cinema.fills() { ctx.screen } else { a };
     let id = Id::new("cinema");
@@ -369,7 +373,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
         ui.opacity = opacity;
         if beside > 0. {
             place::stage(ui, v, a, (beside * open).clamp(0., 1.), away || beside < 1.);
-            let cover = Layout::of(a, place::below(v, a)).cover;
+            let cover = Layout::of(a, place::form(v, a)).cover;
             if active && !away && place::pressed(ui, v, "lyrics-cover-button", cover, "Show artwork") {
                 v.local.cinema.mode = Mode::Artwork;
             }
@@ -379,6 +383,13 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
         lyrics::page_on(ui, v, Format::Cinema, whole);
     } else {
         artwork(ui, v, a, Some(whole), false);
+    }
+    if !flat || beside <= 0. {
+        // The stage has a place of its own for it.
+        let cover = v.local.cinema.cover.as_ref().map(|c| c.0);
+        let free = cover.filter(|c| c.min.y < a.min.y + 128.).map_or(a.max.x, |c| c.min.x);
+        let place = rect(a.min.x + 24., a.min.y + 64., (free - a.min.x - 48.).min(360.), 56.);
+        stage::next(ui, v, place, true);
     }
     header(ui, v, a, whole, full);
     if let (Some(rise), Some(part)) = (rise, part) {
@@ -401,7 +412,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let growth = &v.local.cinema.growth;
     if let Some(home) = growth.home.filter(|_| ours && away && growth.cover.value > 0.) {
         let way = growth.cover.value;
-        let last = middle(ctx, a).lerp(&Layout::of(a, place::below(v, a)).cover, beside);
+        let last = middle(ctx, a).lerp(&Layout::of(a, place::form(v, a)).cover, beside);
         let small = crate::shell::player::cover_corner(v);
         let corner = small + (COVER_RADIUS - small) * way * (1. - beside * 0.5);
         place::flight(ctx, v, home.lerp(&last, way), corner, last);
@@ -430,33 +441,33 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
     if lyrics || photo {
         // Our room has no black in it.
         let shade = if lyrics && !theme::is_original() && has_room(v) { place::shade(v) } else { *FRAME };
+        let before = ui.opacity;
+        ui.opacity *= v.local.stage.top();
         for (start, end, from, to) in
             [(0., 24., 0.85, 0.7), (24., 64., 0.7, 0.28), (64., 96., 0.28, 0.06), (96., 120., 0.06, 0.)]
         {
             let r = rect(whole.min.x, whole.min.y + start, whole.width(), end - start);
             ui.painter().gradient(r, 0.0, shade.alpha(from), shade.alpha(to), vec2(0., 1.));
         }
+        ui.opacity = before;
     }
+    let shown = v.local.stage.shown;
+    let clock = stage::clock(ui, v, a.min + vec2(24., 23.));
     let modes = p.kind == PlayingKind::Audio && p.item.uri().kind() == UriKind::Track;
     // One more button for the options of the extras, in front of the others.
     let options = v.app.has(BuiltIn::StageExtras);
     let kt_right = end - 252.0 - if options { 40. } else { 0. };
-    let kt_w = crate::key_tempo::cinema_pill(ui, v, kt_right, y, (kt_right - a.min.x - 120.0).max(0.0));
+    let kt_w = stage::faded(ui, shown.buttons, |ui| {
+        crate::key_tempo::cinema_pill(ui, v, kt_right, y, (kt_right - a.min.x - 120.0).max(0.0))
+    });
     let left = if kt_w > 0.0 { kt_right - kt_w } else { kt_right + 26. };
-    if let Some(c) = v.app.player.context.as_ref().filter(|_| left > a.min.x + 84.0) {
-        let at = a.min + vec2(24., 23.);
-        let size = widgets::link(
-            ui,
-            v,
-            "cinema-context",
-            at,
-            called(&c.uri, &c.name),
-            Text::BodyBold,
-            DARK.text,
-            left - at.x - 32.,
-            &c.uri,
-        );
-        v.mark(ui, "cinema-context", Rect::from_min_size(at, size));
+    if let Some(c) = v.app.player.context.as_ref().filter(|_| left > a.min.x + 84.0 + clock) {
+        let at = a.min + vec2(24. + clock, 23.);
+        let (name, width) = (called(&c.uri, &c.name), left - at.x - 32.);
+        stage::faded(ui, shown.context, |ui| {
+            let size = widgets::link(ui, v, "cinema-context", at, name, Text::BodyBold, DARK.text, width, &c.uri);
+            v.mark(ui, "cinema-context", Rect::from_min_size(at, size));
+        });
     }
     let quiet = if lyrics || photo {
         DARK.text
@@ -476,6 +487,7 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
             v.act(Action::Want(Query::Artist(artist.uri.clone())));
         }
     }
+    let hidden = stage::fade_in(ui, shown.buttons);
     let mut button = |mark: &str, offset: f32, icon: Icon, label: &'static str, on: bool, enabled: bool| {
         let center = vec2(end + offset, y);
         let area = Rect::from_center_size(center, Vec2::splat(32.0));
@@ -527,6 +539,7 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         ui.painter().fill(line, 1., crate::theme::HAIR.alpha(if photo { 0.3 } else { 0.1 }));
         v.mark(ui, "cinema-divider", line);
     }
+    hidden.back(ui);
     if more {
         playing::menu(ui, v, &s);
     }
@@ -601,6 +614,14 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
             v.local.cinema.cover = Some((cover, ui.ctx.painted_since(&mark)));
             v.mark(ui, "cinema-cover", cover);
         }
+        // The bar at the bottom says what plays, unless it is hidden.
+        let names = stage::full(v).filter(|s| s.player != Seen::Always && whole.is_none()).map(|s| {
+            let height = if s.album == Album::Off { 64. } else { 90. };
+            rect(cover.min.x, cover.max.y + 20., cover.width(), height)
+        });
+        if let Some(names) = names {
+            place::names(ui, v, names, cover.width() > 280., true);
+        }
         let id = ui.make_id("cover");
         ui.focusable(id);
         let r = ui.interact(id, cover, Sense::Click);
@@ -610,10 +631,10 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
         if r.clicked {
             v.local.cinema.zoom = true;
         }
-        let mut bottom = cover.max.y + 16.;
+        let mut bottom = names.map_or(cover.max.y, |n| n.max.y) + 16.;
         if !related.is_empty() {
             let x = (a.center().x - 580.).max(a.min.x + 40.);
-            let y = top + height - 168.;
+            let y = (top + height - 168.).max(names.map_or(0., |n| n.max.y + 12.));
             let title = "Related music videos";
             v.write(ui, vec2(x, y), t(title), Text::TitleSmall, DARK.text);
             let area = rect(x - 6., y + 45., a.max.x - x + 6., 223.);

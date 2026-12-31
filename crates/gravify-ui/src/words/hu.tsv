@@ -1584,6 +1584,27 @@ Center	Középre
 Right	Jobbra
 Lyrics below the cover when the window is taller than wide	Dalszöveg a borító alatt, ha az ablak magasabb, mint széles
 These options don't change the classic lyrics.	Ezek a beállítások nem változtatják meg a klasszikus dalszöveget.
+Around the lyrics	A dalszöveg körül
+Player bar	Lejátszósáv
+Always	Mindig
+When the mouse moves	Az egér mozgásakor
+Never	Soha
+Buttons at the top	Gombok felül
+Escape always leaves full screen. The Extensions page brings the buttons back.	Az Escape mindig kilép a teljes képernyőből. A gombokat a Bővítmények oldal hozza vissza.
+Name at the top left	Név a bal felső sarokban
+Album below the title	Album a cím alatt
+Name and release date	Név és megjelenés
+The date is there if gravify has loaded it already.	A dátum akkor látszik, ha a gravify már betöltötte.
+Short title	Rövid cím
+Short album name	Rövid albumnév
+Short title of the next song	A következő dal rövid címe
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Elhagyja az olyan kiegészítéseket, mint a „(feat. …)” és a „- Remastered”.
+Clock	Óra
+Next song	Következő dal
+Near the end	A vége felé
+Before the end	A vége előtt
+Show it later	Később jelenjen meg
+Show it earlier	Korábban jelenjen meg
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

@@ -1584,6 +1584,27 @@ Center	По центру
 Right	Справа
 Lyrics below the cover when the window is taller than wide	Текст под обложкой, если окно выше своей ширины
 These options don't change the classic lyrics.	Эти параметры не меняют классический вид текстов.
+Around the lyrics	Вокруг текста
+Player bar	Панель плеера
+Always	Всегда
+When the mouse moves	При движении мыши
+Never	Никогда
+Buttons at the top	Кнопки вверху
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape всегда закрывает полный экран. Вернуть кнопки можно на странице расширений.
+Name at the top left	Название вверху слева
+Album below the title	Альбом под названием
+Name and release date	Название и дата выхода
+The date is there if gravify has loaded it already.	Дата видна, если gravify её уже загрузил.
+Short title	Короткое название
+Short album name	Короткое название альбома
+Short title of the next song	Короткое название следующего трека
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Убирает дополнения вроде «(feat. …)» и «- Remastered».
+Clock	Часы
+Next song	Следующий трек
+Near the end	Ближе к концу
+Before the end	До конца
+Show it later	Показывать позже
+Show it earlier	Показывать раньше
 Full release date	Полная дата выхода
 The day an album came out instead of only the year.	День выхода альбома, а не только год.
 Copy song info	Копирование сведений о треке

@@ -1584,6 +1584,27 @@ Center	Midten
 Right	Høyre
 Lyrics below the cover when the window is taller than wide	Sangtekst under coveret når vinduet er høyere enn bredt
 These options don't change the classic lyrics.	Disse valgene endrer ikke de klassiske sangtekstene.
+Around the lyrics	Rundt sangteksten
+Player bar	Avspillerlinje
+Always	Alltid
+When the mouse moves	Når musen beveges
+Never	Aldri
+Buttons at the top	Knapper øverst
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape lukker alltid fullskjerm. Siden Utvidelser henter knappene tilbake.
+Name at the top left	Navn øverst til venstre
+Album below the title	Album under tittelen
+Name and release date	Navn og utgivelsesdato
+The date is there if gravify has loaded it already.	Datoen vises hvis gravify allerede har hentet den.
+Short title	Kort tittel
+Short album name	Kort albumnavn
+Short title of the next song	Kort tittel på neste låt
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Utelater tillegg som «(feat. …)» og «- Remastered».
+Clock	Klokke
+Next song	Neste låt
+Near the end	Mot slutten
+Before the end	Før slutten
+Show it later	Vis senere
+Show it earlier	Vis tidligere
 Full release date	Hele utgivelsesdatoen
 The day an album came out instead of only the year.	Dagen et album kom ut, i stedet for bare året.
 Copy song info	Kopier sanginfo

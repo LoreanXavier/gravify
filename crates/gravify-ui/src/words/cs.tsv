@@ -1584,6 +1584,27 @@ Center	Na střed
 Right	Vpravo
 Lyrics below the cover when the window is taller than wide	Text pod obalem, když je okno vyšší než širší
 These options don't change the classic lyrics.	Tyto možnosti nemění klasický text.
+Around the lyrics	Okolo textu
+Player bar	Lišta přehrávače
+Always	Vždy
+When the mouse moves	Při pohybu myši
+Never	Nikdy
+Buttons at the top	Tlačítka nahoře
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape vždy ukončí celou obrazovku. Tlačítka vrátíte na stránce Rozšíření.
+Name at the top left	Název vlevo nahoře
+Album below the title	Album pod názvem
+Name and release date	Název a datum vydání
+The date is there if gravify has loaded it already.	Datum se zobrazí, pokud ho gravify už načetl.
+Short title	Krátký název
+Short album name	Krátký název alba
+Short title of the next song	Krátký název další skladby
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Vynechá dodatky jako „(feat. …)“ a „- Remastered“.
+Clock	Hodiny
+Next song	Další skladba
+Near the end	Ke konci
+Before the end	Před koncem
+Show it later	Zobrazit později
+Show it earlier	Zobrazit dříve
 Full release date	Celé datum vydání
 The day an album came out instead of only the year.	Den, kdy album vyšlo, a ne jen rok.
 Copy song info	Kopírování údajů o skladbě

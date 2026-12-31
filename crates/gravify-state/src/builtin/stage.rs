@@ -17,6 +17,58 @@ pub struct Stage {
     pub align: Align,
     /// The lyrics stand below the cover while the full screen is taller than wide.
     pub below: bool,
+    pub player: Seen,
+    pub buttons: Seen,
+    /// The name of what is played, at the top left.
+    pub context: Seen,
+    pub album: Album,
+    pub short: Short,
+    pub clock: bool,
+    pub next: Next,
+    /// Before the end, for [`Next::Smart`].
+    seconds: u8,
+}
+
+/// When something around the lyrics is there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Seen {
+    #[default]
+    Always,
+    /// While the mouse moves, and a little longer.
+    Moving,
+    Never,
+}
+
+/// The line below the title and the artists.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Album {
+    #[default]
+    Off,
+    Name,
+    /// With the day it came out, if something else has loaded that already.
+    Date,
+}
+
+/// The song after this one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Next {
+    /// In the last seconds.
+    Smart,
+    Always,
+    #[default]
+    Never,
+}
+
+/// Which names are shown without what they add in brackets, see [`super::shortened`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Short {
+    pub title: bool,
+    pub album: bool,
+    pub next: bool,
 }
 
 /// How a line lights up.
@@ -58,6 +110,15 @@ pub enum Set {
     Lyrics(Shows),
     Align(Align),
     Below(bool),
+    Player(Seen),
+    Buttons(Seen),
+    Context(Seen),
+    Album(Album),
+    Short(Short),
+    Clock(bool),
+    Next(Next),
+    /// How long before the end the next song is shown.
+    Seconds(u8),
 }
 
 impl Default for Stage {
@@ -69,6 +130,14 @@ impl Default for Stage {
             lyrics: Shows::default(),
             align: Align::default(),
             below: false,
+            player: Seen::default(),
+            buttons: Seen::default(),
+            context: Seen::default(),
+            album: Album::default(),
+            short: Short::default(),
+            clock: false,
+            next: Next::default(),
+            seconds: 30,
         }
     }
 }
@@ -95,7 +164,27 @@ impl Stage {
             Set::Lyrics(shows) => self.lyrics = shows,
             Set::Align(align) => self.align = align,
             Set::Below(on) => self.below = on,
+            Set::Player(seen) => self.player = seen,
+            Set::Buttons(seen) => self.buttons = seen,
+            Set::Context(seen) => self.context = seen,
+            Set::Album(album) => self.album = album,
+            Set::Short(short) => self.short = short,
+            Set::Clock(on) => self.clock = on,
+            Set::Next(next) => self.next = next,
+            Set::Seconds(seconds) => {
+                self.seconds = seconds;
+                self.seconds = self.seconds();
+            }
         }
+    }
+
+    pub const SOONEST: u8 = 60;
+    pub const LATEST: u8 = 10;
+    pub const SECONDS: u8 = 5;
+
+    /// How long before the end the next song is shown.
+    pub fn seconds(&self) -> u8 {
+        self.seconds.clamp(Self::LATEST, Self::SOONEST) / Self::SECONDS * Self::SECONDS
     }
 
     /// The extension takes the place of "Word by word". It starts with what that was.
@@ -217,6 +306,16 @@ mod tests {
         assert_eq!(read(r#"{"stage":{}}"#), 100);
         assert_eq!(read(r#"{"stage":{"size":3}}"#), 70);
         assert_eq!(read(r#"{"stage":{"size":120}}"#), 120);
+    }
+
+    #[test]
+    fn the_seconds_before_the_end_have_steps_and_ends() {
+        let mut a = app();
+        assert_eq!(a.settings.built_in.stage.seconds(), 30);
+        for (asked, seconds) in [(0, 10), (12, 10), (35, 35), (255, 60)] {
+            set(&mut a, Set::Seconds(asked));
+            assert_eq!(a.settings.built_in.stage.seconds(), seconds, "{asked}");
+        }
     }
 
     #[test]

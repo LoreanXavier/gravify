@@ -366,6 +366,12 @@ fn hour_of(hour: u8, minute: u8) -> String {
     }
 }
 
+/// The time on a clock on the wall, from the seconds since 1970 there.
+pub fn hour(local: i64) -> String {
+    let minutes = local.rem_euclid(86_400) / 60;
+    hour_of((minutes / 60) as u8, (minutes % 60) as u8)
+}
+
 /// `2030-04-23` and `14:00` as "Apr", "23" and "Tue 2:00 PM". Whatever cannot be read stays empty.
 pub fn event(date: &str, time: &str) -> [String; 3] {
     let Some(at) = moment(date, time) else { return Default::default() };

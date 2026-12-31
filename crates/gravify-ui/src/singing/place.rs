@@ -1,11 +1,13 @@
 //! The surface: how it grows, where the cover and the lines stand on it, and the light behind them.
 use super::Host;
+use crate::extensions::stage;
 use crate::motion::{self, Curve};
 use crate::panel::{playing, song};
 use crate::theme::{self, Text, DARK};
 use crate::view::View;
 use crate::widgets::{self, Byline, Shape};
 use crate::words::t;
+use gravify_state::builtin::{shortened, Album, Next, Short};
 use rust_glass::context::Cursor;
 use rust_glass::geometry::smoothstep;
 use rust_glass::prelude::*;
@@ -79,35 +81,58 @@ pub(crate) struct Layout {
     pub cover: Rect,
     title: Rect,
     lines: Rect,
+    /// For the song after this one, where the options want it.
+    pub next: Rect,
     wide: bool,
 }
 
+/// What the options of the extras change about it.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Form {
+    /// The lyrics stand below the cover.
+    below: bool,
+    /// The album has a line too.
+    album: bool,
+    /// The next song needs a place below the lines.
+    next: bool,
+}
+
+const ALBUM: f32 = 26.;
+const NEXT: f32 = 56.;
+
 impl Layout {
-    /// `below` has the lyrics below the cover, as wide as the view.
-    pub fn of(a: Rect, below: bool) -> Self {
+    pub fn of(a: Rect, form: Form) -> Self {
+        let album = if form.album { ALBUM } else { 0. };
+        let mut lowest = a.max.y;
+        if form.next {
+            lowest -= NEXT + 16.;
+        }
+        let under = |lines: Rect| rect(lines.min.x, a.max.y - NEXT - 8., lines.width(), NEXT);
         let side = (a.width() - 48.).min(a.height() * 0.36);
-        if below && side >= 160. {
+        if form.below && side >= 160. && a.height() >= 560. {
             let pad = (a.width() * 0.06).clamp(24., 96.);
             // Below the shade under the buttons.
             let cover = rect(a.center().x - side * 0.5, a.min.y + HEAD + 24., side, side);
-            let title = rect(cover.min.x, cover.max.y + 20., side, 64.);
-            let lines = rect(a.min.x + pad, title.max.y, a.width() - 2. * pad, a.max.y - title.max.y);
-            return Self { cover, title, lines, wide: true };
+            let title = rect(cover.min.x, cover.max.y + 20., side, 64. + album);
+            let lines = rect(a.min.x + pad, title.max.y, a.width() - 2. * pad, lowest - title.max.y);
+            return Self { cover, title, lines, next: under(lines), wide: true };
         }
         if a.width() < WIDE.x || a.height() < WIDE.y {
             let cover = rect(a.min.x + 24., a.min.y + HEAD - 4., 56., 56.);
             let x = cover.max.x + 12.;
             let top = cover.max.y + 4.;
+            let lines = rect(a.min.x + 24., top, (a.width() - 48.).max(1.), (lowest - top).max(1.));
             return Self {
                 cover,
                 title: rect(x, cover.min.y + 5., (a.max.x - 24. - x).max(1.), 46.),
-                lines: rect(a.min.x + 24., top, (a.width() - 48.).max(1.), (a.max.y - top).max(1.)),
+                lines,
+                next: under(lines),
                 wide: false,
             };
         }
         let pad = (a.width() * 0.045).clamp(24., 96.);
         let column = a.width() * 0.36 - pad;
-        let below = 84.;
+        let below = 84. + album;
         let side = column.min(a.height() - 2. * HEAD - below).min(a.height() * 0.56).max(1.);
         let top = a.min.y + ((a.height() - side - below) * 0.5).max(HEAD);
         let cover = rect(a.min.x + pad + (column - side) * 0.5, top, side, side);
@@ -115,15 +140,19 @@ impl Layout {
         Self {
             cover,
             title: rect(cover.min.x, cover.max.y + 20., side, below - 20.),
+            next: rect(a.min.x + pad, (a.max.y - NEXT - 24.).max(top + side + below), column, NEXT),
             lines: rect(x, a.min.y, (a.max.x - pad - x).min(1240.), a.height()),
             wide: true,
         }
     }
 }
 
-/// Whether the lyrics stand below the cover.
-pub(crate) fn below(v: &View, a: Rect) -> bool {
-    v.local.cinema.fullscreen() && a.height() > a.width() && v.app.stage().is_some_and(|s| s.below)
+pub(crate) fn form(v: &View, a: Rect) -> Form {
+    stage::full(v).map_or(Form::default(), |s| Form {
+        below: s.below && a.height() > a.width(),
+        album: s.album != Album::Off,
+        next: s.next != Next::Never,
+    })
 }
 
 /// The light behind the lines. It stands still unless it hears the song.
@@ -196,7 +225,7 @@ pub(crate) fn background(ui: &mut Ui, v: &mut View, a: Rect) {
 
 /// The cover with its title, and the lyrics. `lone` when the cover is drawn elsewhere, on its way.
 pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) {
-    let layout = Layout::of(a, below(v, a));
+    let layout = Layout::of(a, form(v, a));
     let before = ui.opacity;
     v.mark(ui, "lyrics-page", a);
     if let Some(now) = &v.app.player.playing {
@@ -208,15 +237,9 @@ pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) 
         }
         // It is gone before the cover passes over its place.
         ui.opacity = before * smoothstep(0.4, 1., shown);
-        let (style, small) =
-            if layout.cover.width() > 280. { (Text::TitleSmall, Text::Body) } else { (Text::BodyBold, Text::Small) };
-        let r = layout.title;
-        let to = playing::destination(&now.item, now.kind);
-        let size = widgets::link(ui, v, "lyrics-title", r.min, s.title, style, Color::WHITE, r.width(), to);
-        v.mark(ui, "lyrics-title", Rect::from_min_size(r.min, size));
-        let at = vec2(r.min.x, r.min.y + size.y + 2.);
-        Byline::new(at, r.width(), small, Color::white(0.7)).links(ui, v, s.artists, |i| ("lyrics-artist", i), None);
+        names(ui, v, layout.title, layout.cover.width() > 280., layout.wide);
     }
+    stage::next(ui, v, layout.next, false);
     // The lines come in from the side after the cover has made room for them.
     ui.opacity = before * smoothstep(0.35, 1., shown);
     // Without a song there is no cover that needs room.
@@ -228,6 +251,39 @@ pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) 
         ui.in_rect("lyrics", lines, |ui| super::page(ui, v, Host::Stage, colors));
     }
     ui.opacity = before;
+}
+
+/// The title, the artists and what the options add to them. A small place has no line for the album.
+pub(crate) fn names(ui: &mut Ui, v: &mut View, r: Rect, large: bool, album: bool) {
+    let Some(now) = &v.app.player.playing else { return };
+    let s = song(&now.item);
+    let options = stage::full(v);
+    let short = options.map_or(Short::default(), |s| s.short);
+    let (style, small) = if large { (Text::TitleSmall, Text::Body) } else { (Text::BodyBold, Text::Small) };
+    let to = playing::destination(&now.item, now.kind);
+    let title = if short.title { shortened(s.title) } else { s.title.into() };
+    let size = widgets::link(ui, v, "lyrics-title", r.min, &title, style, Color::WHITE, r.width(), to);
+    v.mark(ui, "lyrics-title", Rect::from_min_size(r.min, size));
+    let mut at = vec2(r.min.x, r.min.y + size.y + 2.);
+    let ink = Color::white(0.7);
+    Byline::new(at, r.width(), small, ink).links(ui, v, s.artists, |i| ("lyrics-artist", i), None);
+    let wanted = options.map_or(Album::Off, |s| s.album);
+    let Some(of) = s.album.filter(|of| album && wanted != Album::Off && !of.name.is_empty()) else { return };
+    at.y += if large { ALBUM } else { 21. };
+    let name = if short.album { shortened(&of.name) } else { (&*of.name).into() };
+    let size = widgets::link(ui, v, "lyrics-album", at, &name, small, ink, r.width(), &of.uri);
+    v.mark(ui, "lyrics-album", Rect::from_min_size(at, size));
+    // Nothing is loaded for it.
+    let date = v.app.store.albums.view(&of.uri).ready().map(|a| a.info.album.release_date.clone());
+    let date = date.or_else(|| v.app.store.track_details.view(s.uri).ready().map(|d| d.release_date.clone()));
+    if let Some(date) = date.filter(|d| wanted == Album::Date && d.year.is_some()) {
+        let words = v.text(ui, &format!(" • {}", crate::pages::release_day(&date)), small);
+        if size.x + words.size.x <= r.width() {
+            let at = vec2(at.x + size.x, at.y);
+            ui.painter().text(at, &words, ink);
+            v.mark(ui, "lyrics-album-date", Rect::from_min_size(at, words.size));
+        }
+    }
 }
 
 /// The cover between two places. The picture for the last one is asked for on the way.
@@ -266,7 +322,7 @@ mod tests {
             [(784., 440.), (1424., 748.), (2544., 1288.), (2544., 1432.), (620., 330.), (500., 400.), (300., 200.)]
         {
             let a = rect(8., 64., w, h);
-            let l = Layout::of(a, false);
+            let l = Layout::of(a, Form::default());
             let inside = |r: Rect| r.min.x >= a.min.x && r.max.x <= a.max.x && r.max.y <= a.max.y && r.is_positive();
             assert!(inside(l.cover) && inside(l.lines), "{w}x{h}");
             assert!(l.cover.min.y >= a.min.y + HEAD - 4., "{w}x{h}: below the buttons");
@@ -280,11 +336,28 @@ mod tests {
     fn lyrics_below_the_cover_have_room_in_every_tall_window() {
         for (w, h) in [(1080., 1900.), (1000., 1010.), (700., 900.), (400., 800.), (300., 330.)] {
             let a = rect(8., 8., w, h);
-            let l = Layout::of(a, true);
+            let l = Layout::of(a, Form { below: true, ..Form::default() });
             assert!(l.cover.min.y >= a.min.y + HEAD - 4. && l.title.min.y >= l.cover.min.y, "{w}x{h}");
             assert!(l.lines.min.y >= l.cover.max.y && l.lines.max.y <= a.max.y, "{w}x{h}");
             assert!(l.lines.min.x >= a.min.x && l.lines.max.x <= a.max.x, "{w}x{h}");
             assert!(l.lines.height() > h * 0.35, "{w}x{h}: {:?}", l.lines);
+        }
+    }
+
+    #[test]
+    fn the_album_and_the_next_song_stand_on_nothing_else() {
+        for (w, h) in
+            [(784., 440.), (784., 512.), (1424., 748.), (2544., 1432.), (620., 460.), (500., 400.), (900., 1400.)]
+        {
+            for below in [false, true] {
+                let a = rect(8., 8., w, h);
+                let l = Layout::of(a, Form { below, album: true, next: true });
+                let place = format!("{w}x{h} {below}");
+                assert!(l.next.max.y <= a.max.y && l.next.min.y >= l.title.max.y.min(l.lines.max.y), "{place}");
+                assert!(!l.next.intersects(&l.cover), "{place}");
+                assert!(l.lines.min.x > l.next.max.x || l.lines.max.y <= l.next.min.y, "{place}");
+                assert!(l.title.min.y >= l.cover.min.y && l.lines.height() > 60., "{place}");
+            }
         }
     }
 
