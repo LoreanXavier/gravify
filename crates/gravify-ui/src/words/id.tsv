@@ -1621,6 +1621,16 @@ Darker	Lebih gelap
 Brighter	Lebih terang
 A bright picture is darkened so that the text stays readable.	Gambar yang terang digelapkan agar teks tetap terbaca.
 A light color is darkened so that the text stays readable.	Warna terang digelapkan agar teks tetap terbaca.
+Source	Sumber
+Source of the lyrics	Sumber lirik
+The lyrics that Spotify has. Nobody else is asked.	Lirik dari Spotify. Tidak ada pihak lain yang ditanya.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB menerima judul, artis, album, dan durasi lagu.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red menerima kode rekaman (ISRC). gravify memintanya dulu dari Spotify.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music di Tiongkok menerima judul dan artis. Sering ada terjemahan bahasa Mandarin.
+Genius receives the title and the artist. Its lyrics have no times.	Genius menerima judul dan artis. Liriknya tidak memiliki waktu.
+They are asked for the song that plays and the next one, and they see your internet address.	Mereka ditanya tentang lagu yang diputar dan berikutnya, dan melihat alamat internet Anda.
+{0} has no matching lyrics for this song. These are from Spotify.	{0} tidak punya lirik yang cocok untuk lagu ini. Ini dari Spotify.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Selama ekstensi lirik dan layar penuh aktif, ekstensi itu yang memilih sumbernya.
 Full release date	Tanggal rilis lengkap
 The day an album came out instead of only the year.	Hari album dirilis, bukan hanya tahunnya.
 Copy song info	Salin info lagu

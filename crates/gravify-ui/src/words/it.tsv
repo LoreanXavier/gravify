@@ -1621,6 +1621,16 @@ Darker	Più scuro
 Brighter	Più chiaro
 A bright picture is darkened so that the text stays readable.	Un'immagine chiara viene scurita perché il testo resti leggibile.
 A light color is darkened so that the text stays readable.	Un colore chiaro viene scurito perché il testo resti leggibile.
+Source	Fonte
+Source of the lyrics	Fonte del testo
+The lyrics that Spotify has. Nobody else is asked.	Il testo di Spotify. Non viene chiesto a nessun altro.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB riceve titolo, artista, album e durata del brano.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red riceve il codice della registrazione (ISRC). gravify lo chiede prima a Spotify.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music, in Cina, riceve titolo e artista. Spesso ha traduzioni in cinese.
+Genius receives the title and the artist. Its lyrics have no times.	Genius riceve titolo e artista. I suoi testi non hanno tempi.
+They are asked for the song that plays and the next one, and they see your internet address.	Viene chiesto loro il brano in riproduzione e il successivo, e vedono il tuo indirizzo internet.
+{0} has no matching lyrics for this song. These are from Spotify.	{0} non ha un testo adatto a questo brano. Questo è di Spotify.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Finché l'estensione per testi e schermo intero è attiva, è lei a scegliere la fonte.
 Full release date	Data di uscita completa
 The day an album came out instead of only the year.	Il giorno in cui è uscito un album invece del solo anno.
 Copy song info	Copia info del brano

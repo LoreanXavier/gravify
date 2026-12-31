@@ -292,4 +292,17 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
 
 Otherwise the lyrics of Spotify stay. The name of the source stands below the last line.
 
+**A chosen source.** With *Lyrics and full screen extras* on, *Word by word* rests and the user chooses who is asked besides Spotify. Lyrics of that one then come before those of Spotify, even if their times are no better, also when Spotify could not be reached. The lyrics of another song are worse than none, so each has to name the same recording:
+
+| Source | Receives | Accepted when | Has |
+| --- | --- | --- | --- |
+| LRCLIB | title, first artist, album, length | as above, without the rule about better times | lines, words |
+| lrc.red (`/s/<ISRC>.lyricsfile.yaml`) | the ISRC. gravify asks Spotify for it, only for this source. `X-Client-ID` and `User-Agent` name gravify | the length in the file is within 2 s | lines, words |
+| NetEase (`music.163.com/api/search/get`, `/api/song/lyric`) | title and first artist, then the number of the song found | same title and an artist in common, length within 2 s, half of the lines where Spotify has them | lines, words (`yrc`), Chinese translations, which the button for translations uses |
+| Genius (`genius.com/api/search/song`, then the page) | title and first artist, then the address of the page found | same title and an artist in common. It does not say how long a song is | plain lines |
+
+Titles are compared without additions such as "(feat. …)" and "- Remastered", and without signs. "Live" and "Remix" count. Credits between the lines of NetEase and headings such as "[Chorus]" of Genius are left out. Each answer has 8 s and at most 1 MiB (a page of Genius 4 MiB), nothing is followed to another address, there are no cookies, and `Retry-After` counts for each source alone. Whatever fails leaves the lyrics of Spotify. All four answered without a key on 1 January 2027. NetEase and Genius have no documentation for these addresses, so they can stop at any time.
+
+Without lyrics from the chosen source the view says that these are from Spotify. While another source than Spotify is chosen, the name of whoever gave the lyrics stays in the corner.
+
 **Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records.

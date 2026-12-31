@@ -20,7 +20,7 @@ pub use keys::{Order, OwnKeys};
 pub use numbers::{AllNumbers, Heard, Listening, Numbers};
 pub use shuffle::shuffle;
 pub use song::{Intent as LoopIntent, Loop, Marks, NAME as MARK_NAME};
-pub use stage::{Album, Align, Background, Mode, Next, Offsets, Seen, Set as StageSet, Short, Shows, Stage};
+pub use stage::{Album, Align, Background, Mode, Next, Offsets, Seen, Set as StageSet, Short, Shows, Source, Stage};
 
 /// What the user does with one of them, apart from its settings.
 #[derive(Clone, Debug, PartialEq)]

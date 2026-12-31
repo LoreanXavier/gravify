@@ -11,7 +11,7 @@ use gravify_model::{Lyrics, LyricsSyncType, RgbColor, Track, Uri};
 use gravify_state::builtin::{
     shortened, Album, Align, Background, BuiltIn, Change, Mode, Next, Offsets, Seen, Short, Shows,
 };
-use gravify_state::builtin::{Stage, StageSet as Set};
+use gravify_state::builtin::{Source, Stage, StageSet as Set};
 use gravify_state::{Action, PlayingKind, Repeat, Route, Setting};
 use rust_glass::input::Key;
 use rust_glass::prelude::*;
@@ -79,10 +79,20 @@ impl Default for Shown {
     }
 }
 
+/// What was opened, and from where.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Place {
+    /// The options, from the card of the extension.
+    Page,
+    /// The options, from the big player.
+    Player,
+    /// The sources, from the lyrics.
+    Lyrics,
+}
+
 #[derive(Clone, Copy)]
 struct Open {
-    /// It was opened from the big player, not from the page.
-    cinema: bool,
+    place: Place,
     /// The button it hangs on.
     from: Rect,
     since: f64,
@@ -105,11 +115,14 @@ impl State {
     }
 
     /// The button was clicked, or drawn at another place.
-    pub fn button(&mut self, r: &Response, clicked: bool, cinema: bool, now: f64) {
+    pub fn button(&mut self, r: &Response, clicked: bool, place: Place, now: f64) {
         match &mut self.open {
-            Some(open) if open.cinema == cinema && clicked => self.open = None,
-            Some(open) if open.cinema == cinema => open.from = r.rect,
-            _ if clicked => self.open = Some(Open { cinema, from: r.rect, since: now, opener: Some(r.id) }),
+            Some(open) if open.place == place && clicked => self.open = None,
+            Some(open) if open.place == place => open.from = r.rect,
+            _ if clicked => {
+                self.open = Some(Open { place, from: r.rect, since: now, opener: Some(r.id) });
+                self.tall = 0.;
+            }
             _ => {}
         }
     }
@@ -253,7 +266,8 @@ fn set(v: &mut View, set: Set) {
 
 pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
     let Some(open) = v.local.stage.open else { return };
-    let there = v.local.cinema.active() == open.cinema && (open.cinema || v.app.page().route == Route::Extensions);
+    let page = open.place == Place::Page;
+    let there = v.local.cinema.active() != page && (!page || v.app.page().route == Route::Extensions);
     if !there || !v.app.has(BuiltIn::StageExtras) {
         v.local.stage.open = None;
         return;
@@ -263,10 +277,13 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
     let first_frame = v.local.stage.tall <= 0.;
     let below = open.from.max.y + 8.;
     // Below its button if there is room enough, or as high as it needs.
-    let room = (screen.max.y - below).max(screen.height().min(420.));
+    let above = open.from.min.y - 8.;
+    let sources = open.place == Place::Lyrics;
+    let room = if sources { above - screen.min.y } else { screen.max.y - below }.max(screen.height().min(420.));
     let tall = if first_frame { room } else { v.local.stage.tall.min(room) };
     let width = WIDTH.min(screen.width());
-    let area = rect(open.from.max.x - width, below, width, tall).clamp_inside(screen);
+    let top = if sources { above - tall } else { below };
+    let area = rect(open.from.max.x - width, top, width, tall).clamp_inside(screen);
 
     let first = ctx.focus_mark();
     let escape = ctx.input.take_key(Key::Escape);
@@ -288,7 +305,14 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
         ui.spacing = 0.;
         ScrollArea::new().id("stage-options").show(ui, |ui| {
             let top = ui.next_pos().y;
-            options(ui, v, area.min.x + PAD, width - 2. * PAD);
+            let (x, w) = (area.min.x + PAD, width - 2. * PAD);
+            if sources {
+                ui.space(PAD - 12.);
+                sources_of_lyrics(ui, v, x, w);
+                ui.space(PAD - 8.);
+            } else {
+                options(ui, v, x, w);
+            }
             content = ui.next_pos().y - top;
         });
     });
@@ -333,6 +357,7 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     if let Some(track) = timed(v) {
         timing(ui, v, x, w, &track);
     }
+    sources_of_lyrics(ui, v, x, w);
     let mode = v.app.lyrics_mode();
     if let Some(mode) = choices(ui, v, x, w, ("lyrics-mode", t("Mode")), &MODES, mode) {
         set(v, Set::Mode(mode));
@@ -343,9 +368,9 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     };
     note(ui, v, x, w, what);
     let playing = v.app.player.playing.as_ref().map(|p| p.item.uri());
-    let lyrics = playing.and_then(|uri| v.app.store.lyrics.view(uri).ready());
-    if let Some(words) = lyrics.and_then(|l| differs(v, l)) {
-        note(ui, v, x, w, words);
+    let lyrics = playing.and_then(|uri| Some((uri, v.app.store.lyrics.view(uri).ready()?)));
+    if let Some(words) = lyrics.and_then(|(uri, l)| differs(v, uri, l)) {
+        note(ui, v, x, w, &words);
     }
 
     heading(ui, v, x, w, t("Full screen"));
@@ -523,17 +548,75 @@ fn around(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     }
 }
 
-/// Why the lyrics do not look the way that was chosen.
-fn differs(v: &View, lyrics: &Lyrics) -> Option<&'static str> {
+/// Who can be asked for lyrics, and what each of them learns.
+fn sources_of_lyrics(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
+    heading(ui, v, x, w, t("Source of the lyrics"));
+    let chosen = v.app.lyrics_source();
+    for source in Source::ALL {
+        let (key, learns) = match source {
+            Source::Spotify => ("spotify", t("The lyrics that Spotify has. Nobody else is asked.")),
+            Source::Lrclib => ("lrclib", t("LRCLIB receives the title, artist, album and length of the song.")),
+            Source::LrcRed => {
+                ("lrc-red", t("lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first."))
+            }
+            Source::Netease => {
+                let words = "NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.";
+                ("netease", t(words))
+            }
+            Source::Genius => ("genius", t("Genius receives the title and the artist. Its lyrics have no times.")),
+        };
+        let words = v.wrapped(ui, learns, Text::Marginal, w - 28., 4);
+        let row = rect(x - 8., ui.next_pos().y, w + 16., words.size.y + 36.);
+        ui.space(row.height());
+        let id = ui.make_id(("lyrics-source", key));
+        ui.focusable(id);
+        let hit = ui.interact(id, row, Sense::Click);
+        if hit.hovered {
+            ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
+            ui.painter().fill(row, Corner::Circular(*radius::CARD), ELEVATED.highlight);
+        }
+        ui.focus_ring(id, row, *radius::CARD);
+        let name = rect(x + 28., row.min.y + 6., w - 28., 22.);
+        if source == chosen {
+            ui.painter().icon(vec2(x + 8., name.center().y), 16., Icon::Check, DARK.text);
+        }
+        line(ui, v, name, source.name(), if source == chosen { Text::SmallBold } else { Text::Small }, DARK.text);
+        ui.painter().text(vec2(name.min.x, name.max.y), &words, DARK.subdued);
+        if let Some(node) = ui.ctx.access_edit(id) {
+            node.label(format!("{}. {learns}", source.name()));
+            node.toggled(source == chosen);
+        }
+        v.mark(ui, format!("lyrics-source:{key}"), row);
+        if hit.clicked && source != chosen {
+            set(v, Set::Source(source));
+        }
+    }
+    ui.space(8.);
+    note(
+        ui,
+        v,
+        x,
+        w,
+        t("They are asked for the song that plays and the next one, and they see your internet address."),
+    );
+}
+
+/// Why the lyrics are not what was chosen.
+fn differs(v: &View, song: &Uri, lyrics: &Lyrics) -> Option<String> {
+    if v.app.lyrics_from_elsewhere(song, lyrics) {
+        let words = "{0} has no matching lyrics for this song. These are from Spotify.";
+        return Some(put(words, v.app.lyrics_source().name()));
+    }
     let timed = lyrics.sync_type != LyricsSyncType::Unsynced;
     let words = lyrics.lines.iter().any(|l| !l.syllables.is_empty());
     (v.app.lyrics_mode() == Mode::Karaoke && timed && !words)
-        .then(|| t("This song has no word times, so whole lines light up."))
+        .then(|| t("This song has no word times, so whole lines light up.").to_owned())
 }
 
-/// What stands on the lyrics themselves: how they light up, and why they do not. It comes with the pointer, like the
-/// button for the translation in the other corner.
-pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: &Lyrics) {
+/// What stands on the lyrics themselves: where they come from, how they light up, and why they do not. It comes with
+/// the pointer, like the button for the translation in the other corner. Who gave them stays there if somebody else than
+/// Spotify was chosen.
+pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: Option<&Lyrics>) {
     if !v.app.has(BuiltIn::StageExtras) || v.app.settings.classic_lyrics {
         return;
     }
@@ -541,19 +624,20 @@ pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: &Lyrics
     let now = ui.ctx.time;
     let id = ui.make_id("lyrics-controls");
     let over = ui.ctx.input.pointer.is_some_and(|p| area.contains(p));
-    let keys = [id.with("mode")];
+    let keys = [id.with("mode"), id.with("source")];
+    let rtl = lyrics.is_some_and(|l| l.is_rtl);
     let near = over || v.local.stage.is_open() || keys.iter().any(|k| ui.ctx.shows_focus(*k));
     let shown = fade(ui.ctx, id.with("visibility"), near, motion::LYRIC_TRANSLATE_MS, Curve::EASE_OUT);
 
-    let why = differs(v, lyrics);
-    // A new song says it for a while.
-    let mut noted: Option<(Uri, f64)> = ui.ctx.take(id);
-    match (&noted, why) {
+    let why = lyrics.and_then(|l| differs(v, &track.uri, l));
+    // A new song says it for a while, and so does another reason.
+    let mut noted: Option<(Uri, String, f64)> = ui.ctx.take(id);
+    match (&noted, &why) {
         (_, None) => noted = None,
-        (Some((song, _)), Some(_)) if *song == track.uri => {}
-        _ => noted = Some((track.uri.clone(), now)),
+        (Some((song, before, _)), Some(why)) if *song == track.uri && before == why => {}
+        (_, Some(why)) => noted = Some((track.uri.clone(), why.clone(), now)),
     }
-    let left = noted.as_ref().map_or(0., |(_, since)| since + NOTED - now);
+    let left = noted.as_ref().map_or(0., |(.., since)| since + NOTED - now);
     let says = fade(ui.ctx, id.with("note"), left > 0. || near, motion::LYRIC_TRANSLATE_MS, Curve::EASE_OUT);
     if left > 0. {
         ui.ctx.request_repaint_after(Duration::from_secs_f64(left));
@@ -565,29 +649,42 @@ pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: &Lyrics
     let mut bar = Ui::new(ui.ctx, layer, id, area);
     (bar.clip, bar.enabled) = (bar.clip.intersect(clip), enabled);
     // The other corner belongs to the translation.
-    let mut edge = if lyrics.is_rtl { area.min.x + 32. } else { area.max.x - 32. };
+    let mut edge = if rtl { area.min.x + 32. } else { area.max.x - 32. };
     let mut next = |width: f32| {
-        let x = if lyrics.is_rtl { edge } else { edge - width };
-        edge = if lyrics.is_rtl { edge + width + 8. } else { x - 8. };
+        let x = if rtl { edge } else { edge - width };
+        edge = if rtl { edge + width + 8. } else { x - 8. };
         x
     };
-    if lyrics.sync_type != LyricsSyncType::Unsynced {
-        bar.opacity = opacity * shown;
+    // In a small place the translation has the lower row for itself.
+    let y = area.max.y - if area.width() < 480. { 104. } else { 64. };
+    bar.opacity = opacity * shown;
+    let r = pill(&mut bar, v, keys[1], "lyrics-source", &mut next, y, v.app.lyrics_source().name(), t("Source"));
+    v.local.stage.button(&r, r.clicked, Place::Lyrics, now);
+    if lyrics.is_some_and(|l| l.sync_type != LyricsSyncType::Unsynced) {
         let mode = v.app.lyrics_mode();
         let label = MODES.iter().find(|m| m.0 == mode).map_or("", |m| t(m.2));
-        if pill(&mut bar, v, keys[0], "lyrics-mode", &mut next, area.max.y - 64., label, t("Mode")) {
+        if pill(&mut bar, v, keys[0], "lyrics-mode", &mut next, y, label, t("Mode")).clicked {
             set(v, Set::Mode(if mode == Mode::Karaoke { Mode::Synced } else { Mode::Karaoke }));
         }
     }
     if let Some(words) = why.filter(|_| says > 0.) {
         bar.opacity = opacity * says;
-        let words = v.wrapped(&mut bar, words, Text::Small, (area.width() - 96.).min(420.), 3);
+        let words = v.wrapped(&mut bar, &words, Text::Small, (area.width() - 96.).min(420.), 3);
         let size = words.size + vec2(32., 14.);
-        let x = if lyrics.is_rtl { area.min.x + 32. } else { area.max.x - 32. - size.x };
-        let back = rect(x, area.max.y - 72. - size.y, size.x, size.y);
+        let x = if rtl { area.min.x + 32. } else { area.max.x - 32. - size.x };
+        let back = rect(x, y - 8. - size.y, size.x, size.y);
         bar.painter().fill(back, Corner::Circular(16.), DARK.press.alpha(0.6));
         bar.painter().text(back.min + vec2(16., 7.), &words, DARK.text);
         v.mark(&bar, "lyrics-note", back);
+    }
+    if let Some(lyrics) = lyrics.filter(|_| v.app.lyrics_source() != Source::Spotify) {
+        bar.opacity = opacity;
+        let words = put("Lyrics provided by {0}", Source::of(lyrics).name());
+        let words = v.fit(&mut bar, &words, Text::Marginal, area.width() - 64.);
+        let x = if rtl { area.min.x + 32. } else { area.max.x - 32. - words.size.x };
+        let at = vec2(x, area.max.y - 26.);
+        bar.painter().text(at, &words, Color::white(0.7));
+        v.mark(&bar, "lyrics-from", Rect::from_min_size(at, words.size));
     }
 }
 
@@ -601,7 +698,7 @@ fn pill(
     y: f32,
     label: &str,
     tip: &str,
-) -> bool {
+) -> Response {
     let text = v.text(ui, label, Text::SmallBold);
     let width = text.size.x + 32.;
     let r = rect(place(width), y, width, 32.);
@@ -618,7 +715,7 @@ fn pill(
     }
     v.mark(ui, mark, r);
     v.tip(ui, &hit, tip);
-    hit.clicked
+    hit
 }
 
 fn timing(ui: &mut Ui, v: &mut View, x: f32, w: f32, track: &Track) {

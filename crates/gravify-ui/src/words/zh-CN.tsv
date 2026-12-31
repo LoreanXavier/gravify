@@ -1621,6 +1621,16 @@ Darker	更暗
 Brighter	更亮
 A bright picture is darkened so that the text stays readable.	明亮的图片会变暗，以便文字清晰可读。
 A light color is darkened so that the text stays readable.	浅色会变暗，以便文字清晰可读。
+Source	来源
+Source of the lyrics	歌词来源
+The lyrics that Spotify has. Nobody else is asked.	Spotify 提供的歌词。不会询问其他服务。
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB 会收到歌曲的标题、艺人、专辑和时长。
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red 会收到录音代码 (ISRC)。gravify 会先向 Spotify 查询该代码。
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	中国的网易云音乐会收到标题和艺人。它通常有中文翻译。
+Genius receives the title and the artist. Its lyrics have no times.	Genius 会收到标题和艺人。它的歌词没有时间信息。
+They are asked for the song that plays and the next one, and they see your internet address.	会向它们查询正在播放和下一首歌曲，它们能看到你的网络地址。
+{0} has no matching lyrics for this song. These are from Spotify.	{0} 没有与这首歌匹配的歌词。当前歌词来自 Spotify。
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌词和全屏扩展开启时，由它选择歌词来源。
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息

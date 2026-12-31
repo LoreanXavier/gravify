@@ -13,6 +13,7 @@ use gravify_model::{
     Album, ArtistSaved, Audiobook, EntityCard, LibraryQuery, Page, PageCursor, PlaylistItemContent, SearchTab, Show,
     Uri, UriKind,
 };
+use gravify_state::builtin::Source;
 use gravify_state::feeds::Collection;
 use gravify_state::music::Tag;
 use gravify_state::player::Context;
@@ -232,11 +233,23 @@ pub struct Memory {
     /// Duplicated playlists whose rootlist/mix-state steps have not finished yet.
     pub(crate) pending_duplicates: RwLock<Vec<(DuplicateKey, PendingDuplicate)>>,
     pub(crate) lrclib: crate::lrclib::Lrclib,
+    pub(crate) lyrics_sources: crate::lyrics_sources::Sources,
+    /// Another one than Spotify and LRCLIB, if the user chose it.
+    pub(crate) lyrics_source: Mutex<Option<Source>>,
     /// Questions that failed the last time. The next try of each sends every request once, see [`Self::failed_before`].
     pub(crate) failed: Mutex<HashSet<Query>>,
 }
 
 impl Memory {
+    /// The settings were read or changed.
+    pub(crate) fn follow_lyrics(&self, settings: &gravify_state::Settings) {
+        let (source, first) = settings.asks_for_lyrics();
+        self.lrclib.on.store(source == Source::Lrclib, Relaxed);
+        self.lrclib.first.store(first, Relaxed);
+        let other = Some(source).filter(|s| !matches!(s, Source::Spotify | Source::Lrclib));
+        *self.lyrics_source.lock().unwrap_or_else(|e| e.into_inner()) = other;
+    }
+
     /// Another session begins.
     pub fn clear(&self) {
         self.destinations.clear();
@@ -576,7 +589,16 @@ pub async fn fetch(
             let known = client.lyrics_with_options(uri, cover, false, Some("all")).await;
             // Without an answer from Spotify nobody knows whether there is something better.
             let missing = matches!(&known, Err(e) if failure_from_api(e) == Failure::NotFound);
-            match track.filter(|_| known.is_ok() || missing) {
+            let source = *memory.lyrics_source.lock().unwrap_or_else(|e| e.into_inner());
+            if let (Some(source), Some(track)) = (source, track) {
+                // Only lrc.red needs the code of the recording, so nobody else makes this request.
+                let about = if source == Source::LrcRed { client.track_metadata(uri).await.ok() } else { None };
+                let isrc = about.as_ref().and_then(|a| a.isrc.as_deref());
+                let found = memory.lyrics_sources.ask(source, track, isrc, known.as_ref().ok()).await;
+                return found.map_or_else(|| known.map(Answer::Lyrics), |found| Ok(Answer::Lyrics(found)));
+            }
+            let first = memory.lrclib.first.load(Relaxed);
+            match track.filter(|_| known.is_ok() || missing || first) {
                 Some(track) => match memory.lrclib.better(track, known.as_ref().ok()).await {
                     Some(found) => Ok(Answer::Lyrics(found)),
                     None => known.map(Answer::Lyrics),

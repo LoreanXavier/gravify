@@ -1621,6 +1621,16 @@ Darker	Темніше
 Brighter	Світліше
 A bright picture is darkened so that the text stays readable.	Світле зображення затемнюється, щоб текст читався.
 A light color is darkened so that the text stays readable.	Світлий колір затемнюється, щоб текст читався.
+Source	Джерело
+Source of the lyrics	Джерело тексту
+The lyrics that Spotify has. Nobody else is asked.	Текст від Spotify. Більше ніхто не запитується.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB отримує назву, виконавця, альбом і тривалість треку.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red отримує код запису (ISRC). Спершу gravify запитує його у Spotify.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music у Китаї отримує назву й виконавця. Там часто є переклад китайською.
+Genius receives the title and the artist. Its lyrics have no times.	Genius отримує назву й виконавця. Його тексти не мають міток часу.
+They are asked for the song that plays and the next one, and they see your internet address.	У них запитують поточний і наступний треки, і вони бачать вашу інтернет-адресу.
+{0} has no matching lyrics for this song. These are from Spotify.	{0} не має відповідного тексту цього треку. Цей текст від Spotify.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Поки розширення для текстів і повного екрана ввімкнене, джерело вибирається в ньому.
 Full release date	Повна дата виходу
 The day an album came out instead of only the year.	День виходу альбому, а не лише рік.
 Copy song info	Копіювання даних пісні

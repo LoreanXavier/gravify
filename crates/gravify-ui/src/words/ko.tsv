@@ -1621,6 +1621,16 @@ Darker	더 어둡게
 Brighter	더 밝게
 A bright picture is darkened so that the text stays readable.	밝은 사진은 글자를 읽을 수 있도록 어두워집니다.
 A light color is darkened so that the text stays readable.	밝은 색은 글자를 읽을 수 있도록 어두워집니다.
+Source	출처
+Source of the lyrics	가사 출처
+The lyrics that Spotify has. Nobody else is asked.	Spotify의 가사입니다. 다른 곳에는 묻지 않습니다.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB은 곡의 제목, 아티스트, 앨범, 길이를 받습니다.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red는 녹음 코드(ISRC)를 받습니다. gravify가 먼저 Spotify에 코드를 요청합니다.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	중국의 NetEase Cloud Music은 제목과 아티스트를 받습니다. 중국어 번역이 있는 경우가 많습니다.
+Genius receives the title and the artist. Its lyrics have no times.	Genius는 제목과 아티스트를 받습니다. 가사에 시간 정보가 없습니다.
+They are asked for the song that plays and the next one, and they see your internet address.	재생 중인 곡과 다음 곡을 요청하며, 상대는 사용자의 인터넷 주소를 봅니다.
+{0} has no matching lyrics for this song. These are from Spotify.	{0}에 이 곡과 맞는 가사가 없습니다. 이 가사는 Spotify에서 가져왔습니다.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	가사 및 전체 화면 확장 기능이 켜져 있는 동안에는 그곳에서 출처를 선택합니다.
 Full release date	전체 발매일
 The day an album came out instead of only the year.	앨범이 나온 날짜를 연도만이 아니라 월일까지 표시해요.
 Copy song info	곡 정보 복사

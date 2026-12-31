@@ -111,6 +111,9 @@ impl Control {
             Audience if !s.publish_listening_activity => {
                 "Turn on Listening activity to choose who can view your activity."
             }
+            Toggle(WordByWord) if app.has(crate::builtin::BuiltIn::StageExtras) => {
+                "“Lyrics and full screen extras” chooses the source of the lyrics while it is on."
+            }
             Toggle(Explicit) if info.explicit_locked => "Your plan manager has turned off explicit content.",
             Toggle(Canvas | OtherVideos) if info.video_locked => "Your plan manager controls this setting.",
             Level if !s.normalize_volume => "Turn on Volume normalization to change your volume level.",

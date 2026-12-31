@@ -13,6 +13,7 @@ pub mod liked;
 mod local;
 mod local_watch;
 mod lrclib;
+mod lyrics_sources;
 mod mp4;
 mod numbers;
 pub mod pictures;

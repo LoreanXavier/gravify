@@ -1621,6 +1621,16 @@ Darker	Mørkere
 Brighter	Lysere
 A bright picture is darkened so that the text stays readable.	Et lyst billede gøres mørkere, så teksten kan læses.
 A light color is darkened so that the text stays readable.	En lys farve gøres mørkere, så teksten kan læses.
+Source	Kilde
+Source of the lyrics	Kilde til sangteksten
+The lyrics that Spotify has. Nobody else is asked.	Teksten, som Spotify har. Ingen andre bliver spurgt.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB modtager sangens titel, kunstner, album og længde.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red modtager optagelsens kode (ISRC). gravify spørger først Spotify om den.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music i Kina modtager titel og kunstner. Den har ofte kinesiske oversættelser.
+Genius receives the title and the artist. Its lyrics have no times.	Genius modtager titel og kunstner. Teksterne har ingen tider.
+They are asked for the song that plays and the next one, and they see your internet address.	De bliver spurgt om sangen, der spiller, og den næste, og de ser din internetadresse.
+{0} has no matching lyrics for this song. These are from Spotify.	{0} har ingen passende tekst til denne sang. Denne er fra Spotify.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Udvidelsen til sangtekster og fuld skærm vælger kilden, mens den er slået til.
 Full release date	Hele udgivelsesdatoen
 The day an album came out instead of only the year.	Den dag, et album udkom, i stedet for kun året.
 Copy song info	Kopier sanginfo

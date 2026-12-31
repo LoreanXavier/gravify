@@ -182,7 +182,7 @@ fn card(ui: &mut Ui, v: &mut View, area: Rect, one: BuiltIn, words: &Words) {
         let at = vec2(right.x - 28. - OPTIONS * 0.5 - 4., right.y);
         let r = widgets::icon_button(ui, v, "stage-options-button", at, Icon::Settings, 16., false, true, t("Options"));
         v.mark(ui, "stage-options-button", r.rect);
-        v.local.stage.button(&r, r.clicked, false, ui.ctx.time);
+        v.local.stage.button(&r, r.clicked, super::stage::Place::Page, ui.ctx.time);
         if r.clicked {
             return;
         }

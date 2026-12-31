@@ -115,6 +115,11 @@ impl<K: Eq + Hash + Clone, V> Cache<K, V> {
         })
     }
 
+    /// Something has changed since it was read, and the new answer is not there yet.
+    pub fn is_outdated(&self, key: &K) -> bool {
+        self.entries.get(key).is_some_and(|e| e.loaded_at == f64::NEG_INFINITY)
+    }
+
     pub fn contains(&self, key: &K) -> bool {
         self.entries.contains_key(key)
     }

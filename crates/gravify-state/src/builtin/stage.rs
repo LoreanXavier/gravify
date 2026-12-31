@@ -2,8 +2,8 @@
 
 use super::BuiltIn;
 use crate::theme::Hex;
-use crate::App;
-use gravify_model::{RgbColor, Uri};
+use crate::{App, Settings};
+use gravify_model::{Lyrics, RgbColor, Uri};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -13,6 +13,7 @@ pub struct Stage {
     size: u8,
     pub offsets: Offsets,
     /// Nobody has chosen one yet. [`Stage::begin`] does it when the extension is turned on.
+    source: Option<Source>,
     mode: Option<Mode>,
     pub lyrics: Shows,
     pub align: Align,
@@ -48,6 +49,40 @@ pub enum Background {
     Cover,
     Artist,
     Solid,
+}
+
+/// Who is asked for lyrics besides Spotify.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Source {
+    /// Nobody.
+    #[default]
+    Spotify,
+    Lrclib,
+    LrcRed,
+    Netease,
+    Genius,
+}
+
+impl Source {
+    pub const ALL: [Self; 5] = [Self::Spotify, Self::Lrclib, Self::LrcRed, Self::Netease, Self::Genius];
+
+    /// Its own name, the same in every language. The lyrics that it gave carry it as their provider.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Spotify => "Spotify",
+            Self::Lrclib => "LRCLIB",
+            Self::LrcRed => "lrc.red",
+            Self::Netease => "NetEase",
+            Self::Genius => "Genius",
+        }
+    }
+
+    /// Who gave these lyrics. Spotify names the services that it has them from.
+    pub fn of(lyrics: &Lyrics) -> Self {
+        let from = |s: &Self| *s != Self::Spotify && lyrics.provider.as_deref() == Some(s.name());
+        Self::ALL.into_iter().find(from).unwrap_or_default()
+    }
 }
 
 /// When something around the lyrics is there.
@@ -127,6 +162,7 @@ pub enum Set {
     Size(u8),
     /// How much earlier the lyrics of this song are shown, in milliseconds.
     Offset(Uri, i32),
+    Source(Source),
     Mode(Mode),
     Lyrics(Shows),
     Align(Align),
@@ -155,6 +191,7 @@ impl Default for Stage {
         Self {
             size: Self::USUAL,
             offsets: Offsets::default(),
+            source: None,
             mode: None,
             lyrics: Shows::default(),
             align: Align::default(),
@@ -194,6 +231,7 @@ impl Stage {
                 self.size = self.size();
             }
             Set::Offset(song, ms) => self.offsets.set(song, ms),
+            Set::Source(source) => self.source = Some(source),
             Set::Mode(mode) => self.mode = Some(mode),
             Set::Lyrics(shows) => self.lyrics = shows,
             Set::Align(align) => self.align = align,
@@ -247,6 +285,7 @@ impl Stage {
     /// The extension takes the place of "Word by word". It starts with what that was.
     pub(crate) fn begin(&mut self, word_by_word: bool) {
         self.mode.get_or_insert(if word_by_word { Mode::Karaoke } else { Mode::Synced });
+        self.source.get_or_insert(if word_by_word { Source::Lrclib } else { Source::Spotify });
     }
 }
 
@@ -286,6 +325,17 @@ impl App {
     pub fn stage(&self) -> Option<&Stage> {
         let on = self.has(BuiltIn::StageExtras) && !self.settings.classic_lyrics;
         on.then_some(&self.settings.built_in.stage)
+    }
+
+    /// Who is asked besides Spotify while the extension is on.
+    pub fn lyrics_source(&self) -> Source {
+        self.settings.built_in.stage.source.unwrap_or_default()
+    }
+
+    /// These are not from the source that was chosen, and it has been asked.
+    pub fn lyrics_from_elsewhere(&self, song: &Uri, lyrics: &Lyrics) -> bool {
+        let source = self.lyrics_source();
+        self.has(BuiltIn::StageExtras) && source != Source::of(lyrics) && !self.store.lyrics.is_outdated(song)
     }
 
     pub fn lyrics_mode(&self) -> Mode {
@@ -333,6 +383,19 @@ impl App {
     }
 }
 
+impl Settings {
+    /// Who is asked for lyrics besides Spotify, and whether that one comes first. Without the extension LRCLIB is asked
+    /// only for better times.
+    pub fn asks_for_lyrics(&self) -> (Source, bool) {
+        if self.built_in.has(BuiltIn::StageExtras) {
+            let source = self.built_in.stage.source.unwrap_or_default();
+            (source, source != Source::Spotify)
+        } else {
+            (if self.lyrics_words { Source::Lrclib } else { Source::Spotify }, false)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::tests::{app, turn};
@@ -376,6 +439,7 @@ mod tests {
             Set::Size(130),
             Set::Offset(song.clone(), 500),
             Set::Mode(Mode::Synced),
+            Set::Source(Source::Genius),
             Set::Lyrics(Shows::Off),
             Set::Player(Seen::Never),
             Set::Background(Background::Solid),
@@ -394,7 +458,27 @@ mod tests {
         assert_eq!(a.lyrics_offset(&song), 500);
         set(&mut a, Set::Offset(song, 0));
         assert_eq!(a.settings.built_in.stage, first);
-        assert_eq!(a.lyrics_mode(), Mode::Karaoke);
+        assert_eq!((a.lyrics_mode(), a.lyrics_source()), (Mode::Karaoke, Source::Lrclib));
+    }
+
+    #[test]
+    fn a_source_is_asked_only_while_it_is_chosen_and_the_extension_is_on() {
+        use Source::*;
+        let mut a = app();
+        assert_eq!(a.settings.asks_for_lyrics(), (Spotify, false));
+        turn(&mut a, Change::Turn(BuiltIn::StageExtras, true));
+        assert_eq!(a.settings.asks_for_lyrics(), (Spotify, false), "turning it on asks nobody");
+        for source in Source::ALL {
+            set(&mut a, Set::Source(source));
+            assert_eq!(a.settings.asks_for_lyrics(), (source, source != Spotify));
+            let provider = Some(source.name().into());
+            assert_eq!(Source::of(&Lyrics { provider, ..Default::default() }), source);
+        }
+        turn(&mut a, Change::Turn(BuiltIn::StageExtras, false));
+        assert_eq!(a.settings.asks_for_lyrics(), (Spotify, false));
+        a.settings.lyrics_words = true;
+        assert_eq!(a.settings.asks_for_lyrics(), (Lrclib, false), "the setting works as before");
+        assert_eq!(Source::of(&Lyrics { provider: Some("musixmatch".into()), ..Default::default() }), Spotify);
     }
 
     #[test]

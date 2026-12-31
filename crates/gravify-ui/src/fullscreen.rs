@@ -560,7 +560,7 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         playing::menu(ui, v, &s);
     }
     if let Some((clicked, r)) = options {
-        v.local.stage.button(&r, clicked, true, ui.ctx.time);
+        v.local.stage.button(&r, clicked, crate::extensions::stage::Place::Player, ui.ctx.time);
     }
     if let Some(m) = mode {
         v.local.cinema.mode = m;

@@ -3,7 +3,7 @@
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, PlaylistItemContent, RgbColor, Uri};
 use gravify_state::builtin::{
-    Album, Align, Background, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Stage, StageSet as Set,
+    Album, Align, Background, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Source, Stage, StageSet as Set,
 };
 use gravify_state::{Action, Answer, Command, Effect, Event, Query, Repeat, Setting};
 
@@ -591,6 +591,105 @@ fn the_next_song_comes_when_it_is_told() {
 }
 
 /// Pictures to look at: `GRAVIFY_PICTURES=folder cargo test --test stage_extras pictures -- --ignored`.
+/// Lyrics as this source gives them.
+fn from(source: Source, words: bool) -> Lyrics {
+    let name = Some(source.name().into());
+    Lyrics { provider: name.clone(), provider_display_name: name, ..lyrics(words) }
+}
+fn over_the_lines(l: &mut Lab) {
+    let page = at(l, "lyrics-page").unwrap();
+    l.step(&Step::Hover(Target::At(page[0] + page[2] * 0.7, page[1] + page[3] * 0.4))).unwrap();
+    l.wait(400);
+}
+
+#[test]
+fn the_source_is_chosen_on_the_lyrics_and_in_the_panel() {
+    for full in [false, true] {
+        let mut l = lab(1440, 900);
+        player(&mut l, false, full);
+        over_the_lines(&mut l);
+        assert!(!has(&l, "lyrics-source"), "not while the extension is off");
+        turn(&mut l, true);
+        over_the_lines(&mut l);
+        assert_eq!(l.app().lyrics_source(), Source::Spotify);
+        assert!(!has(&l, "lyrics-from") && !has(&l, "lyrics-note"));
+        let asked = |l: &Lab| l.requests().iter().filter(|q| **q == Query::Lyrics(song())).count();
+        let before = asked(&l);
+        click(&mut l, "lyrics-source");
+        l.wait(400);
+        let (panel, button) = (at(&l, "stage-options").unwrap(), at(&l, "lyrics-source").unwrap());
+        assert!(panel[1] >= 0. && panel[1] + panel[3] <= button[1], "it is above its button: {panel:?} {button:?}");
+        for source in ["spotify", "lrclib", "lrc-red", "netease", "genius"] {
+            assert!(has(&l, &format!("lyrics-source:{source}")), "{source}");
+        }
+        assert!(!has(&l, "lyrics-size"), "only the sources");
+        click(&mut l, "lyrics-source:netease");
+        l.wait(400);
+        assert_eq!(l.app().lyrics_source(), Source::Netease);
+        assert!(l.effects().contains(&Effect::SaveSettings) && asked(&l) > before, "it is asked at once");
+        click(&mut l, "lyrics-source");
+        l.wait(300);
+        assert!(!has(&l, "stage-options"), "a second click closes it");
+
+        give(&mut l, from(Source::Netease, true));
+        l.wait(400);
+        assert!(has(&l, "lyrics-from") && !has(&l, "lyrics-note"));
+        give(&mut l, lyrics(false));
+        l.wait(400);
+        assert!(has(&l, "lyrics-from") && has(&l, "lyrics-note"), "these are from Spotify, and it says so");
+        l.step(&Step::Hover(Target::At(10., 890.))).unwrap();
+        l.wait(7000);
+        assert!(has(&l, "lyrics-from") && !has(&l, "lyrics-note"), "the name stays");
+        click(&mut l, "cinema-options");
+        l.wait(400);
+        choose(&mut l, "lyrics-source:spotify");
+        assert_eq!(l.app().lyrics_source(), Source::Spotify);
+        l.wait(400);
+        assert!(!has(&l, "lyrics-from"));
+        l.step(&Step::Key("Escape".into())).unwrap();
+        l.wait(300);
+        over_the_lines(&mut l);
+        click(&mut l, "lyrics-source");
+        l.wait(300);
+        l.step(&Step::Key("Escape".into())).unwrap();
+        l.wait(300);
+        assert!(!has(&l, "stage-options") && has(&l, "lyrics-page"), "Escape closes only the sources");
+    }
+}
+
+#[test]
+fn a_source_can_be_changed_when_there_are_no_lyrics() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    player(&mut l, false, false);
+    l.seed_lyrics(song(), Err(gravify_state::Failure::NotFound));
+    l.wait(1000);
+    if has(&l, "lyrics-page") {
+        over_the_lines(&mut l);
+        assert!(has(&l, "lyrics-source") && !has(&l, "lyrics-mode"));
+    }
+    click(&mut l, "cinema-options");
+    l.wait(400);
+    choose(&mut l, "lyrics-source:genius");
+    assert_eq!(l.app().lyrics_source(), Source::Genius);
+}
+
+#[test]
+fn word_by_word_starts_with_lrclib_and_rests_while_the_extension_is_on() {
+    let mut l = lab(1440, 900);
+    let word_by_word = |on| Action::Set(Setting::Switch(gravify_state::settings::Switch::WordByWord, on));
+    l.act(word_by_word(true));
+    turn(&mut l, true);
+    assert_eq!((l.app().lyrics_source(), l.app().lyrics_mode()), (Source::Lrclib, Mode::Karaoke));
+    l.act(word_by_word(false));
+    assert!(l.app().settings.lyrics_words, "the extension decides now");
+    turn(&mut l, false);
+    l.act(word_by_word(false));
+    assert!(!l.app().settings.lyrics_words);
+    turn(&mut l, true);
+    assert_eq!(l.app().lyrics_source(), Source::Lrclib, "what was chosen stays");
+}
+
 /// Beside the lines, where nothing but the background is.
 fn ground(l: &mut Lab) -> Vec<[u8; 3]> {
     let pixels = l.pixels();
@@ -764,6 +863,14 @@ fn pictures() {
         l.wait(2500);
         save(&mut l, name);
     }
+    set(&mut l, Set::Source(Source::LrcRed));
+    give(&mut l, lyrics(false));
+    over_the_lines(&mut l);
+    save(&mut l, "source-note");
+    click(&mut l, "lyrics-source");
+    l.wait(600);
+    save(&mut l, "source");
+    l.step(&Step::Key("Escape".into())).unwrap();
     set(&mut l, Set::Background(Background::Solid));
     click(&mut l, "cinema-options");
     l.wait(600);

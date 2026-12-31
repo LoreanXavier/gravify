@@ -93,16 +93,20 @@ pub(crate) fn page(ui: &mut Ui, v: &mut View, host: Host, colors: [Color; 2]) {
         }
         gravify_state::View::Ready(words) if !words.lines.is_empty() => {
             if words.lines.iter().all(|l| score::is_pause(&l.words)) {
-                return say(ui, v, "Instrumental", "lyrics-instrumental", ink);
-            }
-            // The button below stands on the lines, not after them.
-            ui.in_rect("lines", area, |ui| lines(ui, v, track, words, host, colors));
-            if host == Host::Stage {
-                translation::pill(ui, v, track, words);
-                stage::controls(ui, v, track, words);
+                say(ui, v, "Instrumental", "lyrics-instrumental", ink);
+            } else {
+                // The button below stands on the lines, not after them.
+                ui.in_rect("lines", area, |ui| lines(ui, v, track, words, host, colors));
+                if host == Host::Stage {
+                    translation::pill(ui, v, track, words);
+                }
             }
         }
         _ => say(ui, v, "Looks like we don't have the lyrics for this song.", "lyrics-unavailable", ink),
+    }
+    if host == Host::Stage {
+        // Without lyrics too: another source may have them.
+        stage::controls(ui, v, track, v.app.store.lyrics.view(&track.uri).ready());
     }
 }
 

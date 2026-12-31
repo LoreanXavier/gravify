@@ -1621,6 +1621,16 @@ Darker	Mai întunecat
 Brighter	Mai luminos
 A bright picture is darkened so that the text stays readable.	O imagine luminoasă este întunecată ca textul să rămână lizibil.
 A light color is darkened so that the text stays readable.	O culoare deschisă este întunecată ca textul să rămână lizibil.
+Source	Sursă
+Source of the lyrics	Sursa versurilor
+The lyrics that Spotify has. Nobody else is asked.	Versurile de la Spotify. Nimeni altcineva nu este întrebat.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB primește titlul, artistul, albumul și durata piesei.
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red primește codul înregistrării (ISRC). gravify îl cere mai întâi de la Spotify.
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music din China primește titlul și artistul. Are adesea traduceri în chineză.
+Genius receives the title and the artist. Its lyrics have no times.	Genius primește titlul și artistul. Versurile sale nu au timpi.
+They are asked for the song that plays and the next one, and they see your internet address.	Sunt întrebate despre piesa redată și următoarea și îți văd adresa de internet.
+{0} has no matching lyrics for this song. These are from Spotify.	{0} nu are versuri potrivite pentru această piesă. Acestea sunt de la Spotify.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Cât timp extensia pentru versuri și ecran complet este activă, ea alege sursa.
 Full release date	Data completă a lansării
 The day an album came out instead of only the year.	Ziua în care a apărut un album, nu doar anul.
 Copy song info	Copiază datele melodiei

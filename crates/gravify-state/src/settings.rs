@@ -884,8 +884,13 @@ impl App {
         let icon = matches!(setting, Setting::Icon(_));
         let language = matches!(setting, Setting::Language(_));
         let save = matches!(setting, Setting::SavePreset(_));
+        let asked = self.settings.asks_for_lyrics();
         if !self.settings.apply(setting) {
             return;
+        }
+        if self.settings.asks_for_lyrics() != asked {
+            // The next answer may come from the other source.
+            self.store.lyrics.outdate_all();
         }
         if folders {
             self.store.collections.outdate(&crate::feeds::Collection::Local);
@@ -906,8 +911,6 @@ impl App {
             }
             Control::Toggle(Switch::NowPlaying) => self.open_now_playing = s.open_now_playing_on_play,
             Control::Toggle(Switch::Canvas) => self.show_canvas = s.canvas,
-            // The next answer may come from the other source.
-            Control::Toggle(Switch::WordByWord) => self.store.lyrics.outdate_all(),
             Control::Toggle(Switch::Friends) => {
                 self.panels.with_right(|r| {
                     if s.show_friend_activity && r.open() != Some(RightPanel::FriendActivity) {

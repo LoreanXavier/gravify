@@ -1621,6 +1621,16 @@ Darker	暗く
 Brighter	明るく
 A bright picture is darkened so that the text stays readable.	明るい画像は、文字が読めるように暗くなります。
 A light color is darkened so that the text stays readable.	明るい色は、文字が読めるように暗くなります。
+Source	提供元
+Source of the lyrics	歌詞の提供元
+The lyrics that Spotify has. Nobody else is asked.	Spotifyの歌詞です。ほかには問い合わせません。
+LRCLIB receives the title, artist, album and length of the song.	LRCLIBには曲名、アーティスト、アルバム、長さが送られます。
+lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.redには録音のコード（ISRC）が送られます。gravifyは先にSpotifyからコードを取得します。
+NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	中国のNetEase Cloud Musicには曲名とアーティストが送られます。中国語訳がよくあります。
+Genius receives the title and the artist. Its lyrics have no times.	Geniusには曲名とアーティストが送られます。歌詞に時間情報はありません。
+They are asked for the song that plays and the next one, and they see your internet address.	再生中の曲と次の曲について問い合わせ、相手にはあなたのIPアドレスが見えます。
+{0} has no matching lyrics for this song. These are from Spotify.	{0}にはこの曲に合う歌詞がありません。これはSpotifyの歌詞です。
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌詞と全画面表示の拡張機能がオンの間は、そちらで提供元を選びます。
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー
