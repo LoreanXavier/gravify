@@ -1569,6 +1569,21 @@ Show the lyrics later	Показувати текст пізніше
 Show the lyrics earlier	Показувати текст раніше
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Якщо більше 0, текст з’являється раніше. gravify запам’ятовує це для треку.
 Back to the usual timing	Повернути звичайну синхронізацію
+Full screen	Повний екран
+Mode	Режим
+Synced	По рядках
+Karaoke	Караоке
+One whole line at a time.	Рядок цілком.
+Each word lights up when it is sung, if the lyrics have word times.	Кожне слово засвічується, коли його співають, якщо текст має час слів.
+This song has no word times, so whole lines light up.	Трек не має часу слів, тому засвічуються цілі рядки.
+Lyrics in full screen	Текст на повному екрані
+As opened	Як відкрито
+Alignment	Вирівнювання
+Left	Ліворуч
+Center	По центру
+Right	Праворуч
+Lyrics below the cover when the window is taller than wide	Текст під обкладинкою, якщо вікно вище за свою ширину
+These options don't change the classic lyrics.	Ці параметри не змінюють класичний вигляд текстів.
 Full release date	Повна дата виходу
 The day an album came out instead of only the year.	День виходу альбому, а не лише рік.
 Copy song info	Копіювання даних пісні

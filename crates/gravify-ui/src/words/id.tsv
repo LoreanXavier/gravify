@@ -1569,6 +1569,21 @@ Show the lyrics later	Tampilkan lirik lebih lambat
 Show the lyrics earlier	Tampilkan lirik lebih awal
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Di atas 0, lirik muncul lebih awal. gravify mengingatnya untuk lagu ini.
 Back to the usual timing	Kembali ke waktu biasa
+Full screen	Layar penuh
+Mode	Mode
+Synced	Tersinkron
+Karaoke	Karaoke
+One whole line at a time.	Satu baris penuh setiap kali.
+Each word lights up when it is sung, if the lyrics have word times.	Setiap kata menyala saat dinyanyikan, jika lirik memiliki waktu per kata.
+This song has no word times, so whole lines light up.	Lagu ini tidak memiliki waktu per kata, jadi seluruh baris menyala.
+Lyrics in full screen	Lirik di layar penuh
+As opened	Seperti saat dibuka
+Alignment	Perataan
+Left	Kiri
+Center	Tengah
+Right	Kanan
+Lyrics below the cover when the window is taller than wide	Lirik di bawah sampul saat jendela lebih tinggi daripada lebar
+These options don't change the classic lyrics.	Opsi ini tidak mengubah lirik klasik.
 Full release date	Tanggal rilis lengkap
 The day an album came out instead of only the year.	Hari album dirilis, bukan hanya tahunnya.
 Copy song info	Salin info lagu

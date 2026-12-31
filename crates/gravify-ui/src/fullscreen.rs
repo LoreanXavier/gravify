@@ -10,7 +10,7 @@ use crate::widgets::{self, Shape};
 use crate::words::{called, t};
 use crate::Icon;
 use gravify_model::UriKind;
-use gravify_state::builtin::BuiltIn;
+use gravify_state::builtin::{BuiltIn, Shows};
 use gravify_state::{Action, PlayingKind, Query, RightPanel};
 use rust_glass::animation::Spring;
 use rust_glass::context::Cursor;
@@ -50,6 +50,10 @@ pub struct Cinema {
     /// Its own cover, and what was painted for it.
     cover: Option<(Rect, Span)>,
     rise: Option<Rise>,
+    /// What the options say about lyrics, as long as it fills the screen.
+    wanted: Option<Shows>,
+    /// What it showed before the options changed that, and what they made of it.
+    instead: Option<(Mode, Mode)>,
 }
 
 /// The way between the small cover and the whole view.
@@ -199,6 +203,29 @@ impl Cinema {
         self.active = false;
         self.zoom = false;
     }
+    /// Shows or hides the lyrics as the options want it when the full screen opens. The buttons still change it. The
+    /// view in the window goes on with what it had.
+    fn follow(&mut self, wanted: Shows) {
+        if !self.active {
+            (self.wanted, self.instead) = (None, None);
+            return;
+        }
+        let wanted = self.fullscreen.then_some(wanted);
+        if std::mem::replace(&mut self.wanted, wanted) == wanted {
+            return;
+        }
+        if let Some((before, _)) = self.instead.take().filter(|(_, made)| *made == self.mode) {
+            self.mode = before;
+        }
+        let mode = match wanted {
+            Some(Shows::On) => Mode::Lyrics,
+            Some(Shows::Off) if self.mode == Mode::Lyrics => Mode::Artwork,
+            _ => return,
+        };
+        if mode != self.mode {
+            self.instead = Some((std::mem::replace(&mut self.mode, mode), mode));
+        }
+    }
     pub fn active(&self) -> bool {
         self.active
     }
@@ -257,6 +284,8 @@ fn rise(ctx: &mut Context, v: &mut View, areas: &Areas, active: bool) {
 pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let areas = Areas::of(ctx.screen.size(), v.app);
     let ours = !v.app.settings.classic_lyrics;
+    let wanted = v.app.stage().map_or(Shows::AsOpened, |s| s.lyrics);
+    v.local.cinema.follow(wanted);
     let mode = shown(v);
     let active = v.local.cinema.active();
     let flat = has_room(v);
@@ -340,7 +369,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
         ui.opacity = opacity;
         if beside > 0. {
             place::stage(ui, v, a, (beside * open).clamp(0., 1.), away || beside < 1.);
-            let cover = Layout::of(a).cover;
+            let cover = Layout::of(a, place::below(v, a)).cover;
             if active && !away && place::pressed(ui, v, "lyrics-cover-button", cover, "Show artwork") {
                 v.local.cinema.mode = Mode::Artwork;
             }
@@ -372,7 +401,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let growth = &v.local.cinema.growth;
     if let Some(home) = growth.home.filter(|_| ours && away && growth.cover.value > 0.) {
         let way = growth.cover.value;
-        let last = middle(ctx, a).lerp(&Layout::of(a).cover, beside);
+        let last = middle(ctx, a).lerp(&Layout::of(a, place::below(v, a)).cover, beside);
         let small = crate::shell::player::cover_corner(v);
         let corner = small + (COVER_RADIUS - small) * way * (1. - beside * 0.5);
         place::flight(ctx, v, home.lerp(&last, way), corner, last);

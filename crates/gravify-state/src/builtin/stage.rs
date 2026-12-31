@@ -11,6 +11,40 @@ pub struct Stage {
     /// In percent, on top of the size that follows the window.
     size: u8,
     pub offsets: Offsets,
+    /// Nobody has chosen one yet. [`Stage::begin`] does it when the extension is turned on.
+    mode: Option<Mode>,
+    pub lyrics: Shows,
+    pub align: Align,
+    /// The lyrics stand below the cover while the full screen is taller than wide.
+    pub below: bool,
+}
+
+/// How a line lights up.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Mode {
+    Synced,
+    Karaoke,
+}
+
+/// Whether the full screen shows the lyrics.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Shows {
+    /// The button that opened it decides.
+    #[default]
+    AsOpened,
+    On,
+    Off,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Align {
+    #[default]
+    Left,
+    Center,
+    Right,
 }
 
 /// One option that the user changed.
@@ -20,11 +54,22 @@ pub enum Set {
     Size(u8),
     /// How much earlier the lyrics of this song are shown, in milliseconds.
     Offset(Uri, i32),
+    Mode(Mode),
+    Lyrics(Shows),
+    Align(Align),
+    Below(bool),
 }
 
 impl Default for Stage {
     fn default() -> Self {
-        Self { size: Self::USUAL, offsets: Offsets::default() }
+        Self {
+            size: Self::USUAL,
+            offsets: Offsets::default(),
+            mode: None,
+            lyrics: Shows::default(),
+            align: Align::default(),
+            below: false,
+        }
     }
 }
 
@@ -46,7 +91,16 @@ impl Stage {
                 self.size = self.size();
             }
             Set::Offset(song, ms) => self.offsets.set(song, ms),
+            Set::Mode(mode) => self.mode = Some(mode),
+            Set::Lyrics(shows) => self.lyrics = shows,
+            Set::Align(align) => self.align = align,
+            Set::Below(on) => self.below = on,
         }
+    }
+
+    /// The extension takes the place of "Word by word". It starts with what that was.
+    pub(crate) fn begin(&mut self, word_by_word: bool) {
+        self.mode.get_or_insert(if word_by_word { Mode::Karaoke } else { Mode::Synced });
     }
 }
 
@@ -82,6 +136,21 @@ impl Offsets {
 }
 
 impl App {
+    /// The options for the full screen. The classic lyrics keep their own look.
+    pub fn stage(&self) -> Option<&Stage> {
+        let on = self.has(BuiltIn::StageExtras) && !self.settings.classic_lyrics;
+        on.then_some(&self.settings.built_in.stage)
+    }
+
+    pub fn lyrics_mode(&self) -> Mode {
+        self.settings.built_in.stage.mode.unwrap_or(Mode::Synced)
+    }
+
+    /// Whether words light up one by one where their times are known. Always while the extension is off.
+    pub fn lights_words(&self) -> bool {
+        !self.has(BuiltIn::StageExtras) || self.lyrics_mode() == Mode::Karaoke
+    }
+
     /// How much larger than usual our lyrics are. Exactly 1 while the extension is off.
     pub fn lyrics_scale(&self) -> f32 {
         if self.has(BuiltIn::StageExtras) {
@@ -148,6 +217,26 @@ mod tests {
         assert_eq!(read(r#"{"stage":{}}"#), 100);
         assert_eq!(read(r#"{"stage":{"size":3}}"#), 70);
         assert_eq!(read(r#"{"stage":{"size":120}}"#), 120);
+    }
+
+    #[test]
+    fn the_mode_starts_with_word_by_word_and_is_kept() {
+        for (words, first) in [(false, Mode::Synced), (true, Mode::Karaoke)] {
+            let mut a = app();
+            a.settings.lyrics_words = words;
+            assert!(a.lights_words() && a.stage().is_none(), "it is off");
+            turn(&mut a, Change::Turn(BuiltIn::StageExtras, true));
+            assert_eq!((a.lyrics_mode(), a.lights_words()), (first, words));
+            let other = if words { Mode::Synced } else { Mode::Karaoke };
+            set(&mut a, Set::Mode(other));
+            turn(&mut a, Change::Turn(BuiltIn::StageExtras, false));
+            assert!(a.lights_words());
+            turn(&mut a, Change::Turn(BuiltIn::StageExtras, true));
+            assert_eq!(a.lyrics_mode(), other, "the choice is kept");
+            assert!(a.stage().is_some());
+            a.settings.classic_lyrics = true;
+            assert!(a.stage().is_none(), "the classic lyrics keep their look");
+        }
     }
 
     #[test]

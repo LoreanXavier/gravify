@@ -83,7 +83,17 @@ pub(crate) struct Layout {
 }
 
 impl Layout {
-    pub fn of(a: Rect) -> Self {
+    /// `below` has the lyrics below the cover, as wide as the view.
+    pub fn of(a: Rect, below: bool) -> Self {
+        let side = (a.width() - 48.).min(a.height() * 0.36);
+        if below && side >= 160. {
+            let pad = (a.width() * 0.06).clamp(24., 96.);
+            // Below the shade under the buttons.
+            let cover = rect(a.center().x - side * 0.5, a.min.y + HEAD + 24., side, side);
+            let title = rect(cover.min.x, cover.max.y + 20., side, 64.);
+            let lines = rect(a.min.x + pad, title.max.y, a.width() - 2. * pad, a.max.y - title.max.y);
+            return Self { cover, title, lines, wide: true };
+        }
         if a.width() < WIDE.x || a.height() < WIDE.y {
             let cover = rect(a.min.x + 24., a.min.y + HEAD - 4., 56., 56.);
             let x = cover.max.x + 12.;
@@ -109,6 +119,11 @@ impl Layout {
             wide: true,
         }
     }
+}
+
+/// Whether the lyrics stand below the cover.
+pub(crate) fn below(v: &View, a: Rect) -> bool {
+    v.local.cinema.fullscreen() && a.height() > a.width() && v.app.stage().is_some_and(|s| s.below)
 }
 
 /// The light behind the lines. It stands still unless it hears the song.
@@ -181,7 +196,7 @@ pub(crate) fn background(ui: &mut Ui, v: &mut View, a: Rect) {
 
 /// The cover with its title, and the lyrics. `lone` when the cover is drawn elsewhere, on its way.
 pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) {
-    let layout = Layout::of(a);
+    let layout = Layout::of(a, below(v, a));
     let before = ui.opacity;
     v.mark(ui, "lyrics-page", a);
     if let Some(now) = &v.app.player.playing {
@@ -251,13 +266,25 @@ mod tests {
             [(784., 440.), (1424., 748.), (2544., 1288.), (2544., 1432.), (620., 330.), (500., 400.), (300., 200.)]
         {
             let a = rect(8., 64., w, h);
-            let l = Layout::of(a);
+            let l = Layout::of(a, false);
             let inside = |r: Rect| r.min.x >= a.min.x && r.max.x <= a.max.x && r.max.y <= a.max.y && r.is_positive();
             assert!(inside(l.cover) && inside(l.lines), "{w}x{h}");
             assert!(l.cover.min.y >= a.min.y + HEAD - 4., "{w}x{h}: below the buttons");
             assert!(l.title.width() >= 100., "{w}x{h}");
             let apart = if l.wide { l.lines.min.x > l.cover.max.x } else { l.lines.min.y > l.cover.max.y };
             assert!(apart, "{w}x{h}");
+        }
+    }
+
+    #[test]
+    fn lyrics_below_the_cover_have_room_in_every_tall_window() {
+        for (w, h) in [(1080., 1900.), (1000., 1010.), (700., 900.), (400., 800.), (300., 330.)] {
+            let a = rect(8., 8., w, h);
+            let l = Layout::of(a, true);
+            assert!(l.cover.min.y >= a.min.y + HEAD - 4. && l.title.min.y >= l.cover.min.y, "{w}x{h}");
+            assert!(l.lines.min.y >= l.cover.max.y && l.lines.max.y <= a.max.y, "{w}x{h}");
+            assert!(l.lines.min.x >= a.min.x && l.lines.max.x <= a.max.x, "{w}x{h}");
+            assert!(l.lines.height() > h * 0.35, "{w}x{h}: {:?}", l.lines);
         }
     }
 

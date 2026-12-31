@@ -1569,6 +1569,21 @@ Show the lyrics later	Pokaż tekst później
 Show the lyrics earlier	Pokaż tekst wcześniej
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Powyżej 0 tekst pojawia się wcześniej. gravify zapamiętuje to dla tego utworu.
 Back to the usual timing	Przywróć zwykłą synchronizację
+Full screen	Pełny ekran
+Mode	Tryb
+Synced	Zsynchronizowany
+Karaoke	Karaoke
+One whole line at a time.	Zawsze cały wiersz naraz.
+Each word lights up when it is sung, if the lyrics have word times.	Każde słowo rozświetla się, gdy jest śpiewane, jeśli tekst ma czasy słów.
+This song has no word times, so whole lines light up.	Ten utwór nie ma czasów słów, więc rozświetlają się całe wiersze.
+Lyrics in full screen	Tekst na pełnym ekranie
+As opened	Tak jak otwarto
+Alignment	Wyrównanie
+Left	Do lewej
+Center	Do środka
+Right	Do prawej
+Lyrics below the cover when the window is taller than wide	Tekst pod okładką, gdy okno jest wyższe niż szersze
+These options don't change the classic lyrics.	Te opcje nie zmieniają klasycznych tekstów.
 Full release date	Pełna data wydania
 The day an album came out instead of only the year.	Dzień wydania albumu, a nie tylko rok.
 Copy song info	Kopiowanie danych utworu

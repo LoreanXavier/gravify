@@ -1569,6 +1569,21 @@ Show the lyrics later	Hiện lời muộn hơn
 Show the lyrics earlier	Hiện lời sớm hơn
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Trên 0, lời xuất hiện sớm hơn. gravify ghi nhớ điều này cho bài hát.
 Back to the usual timing	Trở về thời điểm thường
+Full screen	Toàn màn hình
+Mode	Chế độ
+Synced	Đồng bộ
+Karaoke	Karaoke
+One whole line at a time.	Mỗi lần cả một dòng.
+Each word lights up when it is sung, if the lyrics have word times.	Mỗi từ sáng lên khi được hát, nếu lời có thời gian theo từ.
+This song has no word times, so whole lines light up.	Bài này không có thời gian theo từ nên cả dòng sáng lên.
+Lyrics in full screen	Lời trong toàn màn hình
+As opened	Như khi mở
+Alignment	Căn lề
+Left	Trái
+Center	Giữa
+Right	Phải
+Lyrics below the cover when the window is taller than wide	Lời dưới ảnh bìa khi cửa sổ cao hơn rộng
+These options don't change the classic lyrics.	Các tùy chọn này không thay đổi lời kiểu cổ điển.
 Full release date	Ngày phát hành đầy đủ
 The day an album came out instead of only the year.	Ngày album ra mắt thay vì chỉ có năm.
 Copy song info	Sao chép thông tin bài hát

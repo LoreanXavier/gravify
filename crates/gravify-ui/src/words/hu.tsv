@@ -1569,6 +1569,21 @@ Show the lyrics later	Dalszöveg később
 Show the lyrics earlier	Dalszöveg korábban
 Above 0 the lyrics come earlier. gravify remembers it for this song.	0 felett a dalszöveg korábban jelenik meg. A gravify megjegyzi ennél a dalnál.
 Back to the usual timing	Vissza az eredeti időzítéshez
+Full screen	Teljes képernyő
+Mode	Mód
+Synced	Szinkronizált
+Karaoke	Karaoke
+One whole line at a time.	Egyszerre egy teljes sor.
+Each word lights up when it is sung, if the lyrics have word times.	Minden szó felragyog, amikor éneklik, ha a dalszövegnek vannak szóidői.
+This song has no word times, so whole lines light up.	Ennek a dalnak nincsenek szóidői, ezért egész sorok ragyognak fel.
+Lyrics in full screen	Dalszöveg teljes képernyőn
+As opened	Ahogy megnyílt
+Alignment	Igazítás
+Left	Balra
+Center	Középre
+Right	Jobbra
+Lyrics below the cover when the window is taller than wide	Dalszöveg a borító alatt, ha az ablak magasabb, mint széles
+These options don't change the classic lyrics.	Ezek a beállítások nem változtatják meg a klasszikus dalszöveget.
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

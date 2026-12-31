@@ -1569,6 +1569,21 @@ Show the lyrics later	歌詞を遅らせる
 Show the lyrics earlier	歌詞を早める
 Above 0 the lyrics come earlier. gravify remembers it for this song.	0より大きいと歌詞が早く表示されます。gravifyはこの曲の設定を記憶します。
 Back to the usual timing	通常のタイミングに戻す
+Full screen	全画面表示
+Mode	モード
+Synced	同期
+Karaoke	カラオケ
+One whole line at a time.	1行ずつ表示します。
+Each word lights up when it is sung, if the lyrics have word times.	歌詞に単語ごとの時間があれば、歌われた単語が光ります。
+This song has no word times, so whole lines light up.	この曲には単語ごとの時間がないため、行全体が光ります。
+Lyrics in full screen	全画面表示での歌詞
+As opened	開いたときのまま
+Alignment	配置
+Left	左
+Center	中央
+Right	右
+Lyrics below the cover when the window is taller than wide	ウィンドウが縦長のときは歌詞をカバーの下に表示
+These options don't change the classic lyrics.	これらのオプションはクラシック歌詞には影響しません。
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー

@@ -9,6 +9,7 @@ use crate::widgets::{Entry, Heights, Open};
 use crate::words::{put, t};
 use crate::Icon;
 use gravify_model::{LyricLine, Lyrics, Track, Uri};
+use gravify_state::builtin::Align;
 use gravify_state::Action;
 use rust_glass::context::Cursor;
 use rust_glass::paint::{Lit, Sung};
@@ -83,6 +84,16 @@ struct Look<'a> {
     latin: bool,
     size: f32,
     width: f32,
+    align: Align,
+}
+
+/// Where something stands that is not as wide as its place.
+fn side(align: Align, area: Rect, width: f32) -> f32 {
+    match align {
+        Align::Left => area.min.x,
+        Align::Center => area.center().x - width * 0.5,
+        Align::Right => area.max.x - width,
+    }
 }
 
 impl Look<'_> {
@@ -96,9 +107,11 @@ impl Look<'_> {
             let size = if i == lines.start { self.size } else { self.size * VOICE };
             let mut add = |ui: &mut Ui, text: &str, size: f32, kind: Kind| {
                 let mut style = theme::verse(size, kind == Kind::Sung).wrap(self.width);
-                if self.lyrics.is_rtl {
-                    style.align = TextAlign::Right;
-                }
+                style.align = match self.align {
+                    Align::Left => TextAlign::Left,
+                    Align::Center => TextAlign::Center,
+                    Align::Right => TextAlign::Right,
+                };
                 let layout = ui.layout_text(text, &style);
                 let height = layout.size.y;
                 pieces.push(Piece { layout, at: vec2(0., y), line: i, kind });
@@ -168,10 +181,18 @@ fn sung(ui: &mut Ui, at: Vec2, piece: &Piece, line: &LyricLine, ms: u64, colors:
 }
 
 /// The line that fills until somebody sings again.
-fn quiet(ui: &mut Ui, v: &mut View, area: Rect, size: f32, rtl: bool, [on, off]: [Color; 2], part: Option<f32>) {
+fn quiet(
+    ui: &mut Ui,
+    v: &mut View,
+    area: Rect,
+    size: f32,
+    (align, rtl): (Align, bool),
+    [on, off]: [Color; 2],
+    part: Option<f32>,
+) {
     let thick = (size * 0.09).max(2.);
     let width = (size * 4.2).min(area.width());
-    let left = if rtl { area.max.x - width } else { area.min.x };
+    let left = side(align, area, width);
     let line = rect(left, area.center().y - thick * 0.5, width, thick);
     ui.painter().fill(line, thick * 0.5, off.fade(0.5));
     if let Some(part) = part {
@@ -219,7 +240,14 @@ pub(super) fn draw(
     }
     let score = state.score.clone();
     let count = score.moments.len();
-    let look = Look { lyrics, translations, latin, size, width: area.width() / (1. + GROW) };
+    // Arabic and Hebrew begin on the right unless another place was chosen.
+    let chosen = v.app.stage().filter(|_| host == Host::Stage && v.local.cinema.fullscreen());
+    let align = match chosen.map_or(Align::Left, |s| s.align) {
+        Align::Left if lyrics.is_rtl => Align::Right,
+        align => align,
+    };
+    let by_word = v.app.lights_words();
+    let look = Look { align, lyrics, translations, latin, size, width: area.width() / (1. + GROW) };
     let stride = size * (theme::VERSE_LINE + GAP);
     // A card is small. The first line starts at its top and the last one ends at its bottom, without an empty half.
     let card = matches!(host, Host::Card { .. });
@@ -351,7 +379,7 @@ pub(super) fn draw(
                 }
             };
             let row = &mut rows[at].1;
-            let words = |line: usize| !lyrics.lines[line].syllables.is_empty();
+            let words = |line: usize| by_word && !lyrics.lines[line].syllables.is_empty();
             for (spring, to) in row.ink.iter_mut().zip(target) {
                 if still {
                     *spring = Spring::new(to);
@@ -393,10 +421,10 @@ pub(super) fn draw(
                 *b += (0.85 - *b).max(0.) * over;
             }
             let scale = 1. + GROW * row.grow.value;
-            let about = vec2(if rtl { area.max.x } else { area.min.x }, a.center().y);
+            let about = vec2(side(align, area, 0.), a.center().y);
             for piece in &pieces {
                 let line = &lyrics.lines[piece.line];
-                let left = if rtl { area.max.x - look.width } else { area.min.x };
+                let left = side(align, area, look.width);
                 let at = vec2(left, a.min.y) + piece.at;
                 if piece.kind == Kind::Below {
                     ui.painter().text_scaled(at, &piece.layout, tone(bright[0] * 0.75), scale, about);
@@ -410,7 +438,7 @@ pub(super) fn draw(
             if moment.part == Part::Pause {
                 let whole = (moment.until - moment.from).max(1) as f32;
                 let part = is_now.then(|| (ms.saturating_sub(moment.from) as f32 / whole).min(1.));
-                quiet(ui, v, a, size, rtl, bright.map(tone), part);
+                quiet(ui, v, a, size, (align, rtl), bright.map(tone), part);
             } else {
                 v.mark(ui, "lyrics-line", a);
             }
@@ -425,14 +453,16 @@ pub(super) fn draw(
         rows.sort_unstable_by_key(|(n, _)| *n);
         if !score.synced {
             let words = t("These lyrics aren't synced to the song yet.");
-            v.write(ui, vec2(area.min.x, origin + size * 0.3), words, Text::Small, color.alpha(0.7));
+            let words = v.fit(ui, words, Text::Small, area.width());
+            let at = vec2(side(align, area, words.size.x), origin + size * 0.3);
+            ui.painter().text(at, &words, color.alpha(0.7));
             v.mark(ui, "lyrics-unsynced", rect(area.min.x, origin, area.width(), size));
         }
         if let Some(name) = source {
             let a = rect(area.min.x, start + state.sizes.top(count, stride) + size * 0.4, area.width(), SOURCE);
             if a.intersects(&view) {
                 let words = v.fit(ui, &put("Lyrics provided by {0}", name), Text::Small, a.width());
-                let x = if rtl { a.max.x - words.size.x } else { a.min.x };
+                let x = side(align, a, words.size.x);
                 ui.painter().text(vec2(x, a.min.y), &words, color.alpha(0.6));
                 v.mark(ui, "lyrics-provider", a);
             }
@@ -525,6 +555,7 @@ pub(super) fn draw(
         let next = score.moments.get(now.map_or(0, |i| i + 1)).map(|m| m.from.saturating_sub(ms).max(1));
         let within = now.map(|i| &score.moments[i].part).and_then(|part| match part {
             Part::Pause => Some(if still { 250 } else { 33 }),
+            Part::Lines(_) if !by_word => None,
             Part::Lines(lines) => lyrics.lines[lines.clone()].iter().filter_map(|l| rests(l, ms)).min(),
         });
         match next.into_iter().chain(within).min() {

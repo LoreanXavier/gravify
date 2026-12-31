@@ -656,7 +656,13 @@ impl Settings {
             Setting::Username(user) => self.proxy.username = user,
             // [`App::set_preference`] has done it.
             Setting::Theme(_) => return false,
-            Setting::BuiltIn(change) => return self.built_in.change(change),
+            Setting::BuiltIn(change) => {
+                let changed = self.built_in.change(change);
+                if self.built_in.has(crate::builtin::BuiltIn::StageExtras) {
+                    self.built_in.stage.begin(self.lyrics_words);
+                }
+                return changed;
+            }
             Setting::Icon(icon) => self.app_icon = icon,
             Setting::SaveOrder(order) => self.save_order = order,
             Setting::Channel(channel) => self.update_channel = Some(channel),

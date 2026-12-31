@@ -1569,6 +1569,21 @@ Show the lyrics later	Zobrazit text později
 Show the lyrics earlier	Zobrazit text dříve
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Nad 0 se text zobrazí dříve. gravify si to pro tuto skladbu pamatuje.
 Back to the usual timing	Obvyklé časování
+Full screen	Celá obrazovka
+Mode	Režim
+Synced	Po řádcích
+Karaoke	Karaoke
+One whole line at a time.	Vždy celý řádek najednou.
+Each word lights up when it is sung, if the lyrics have word times.	Každé slovo se rozsvítí, když se zpívá, pokud má text časy slov.
+This song has no word times, so whole lines light up.	Tato skladba nemá časy slov, proto se rozsvěcují celé řádky.
+Lyrics in full screen	Text na celé obrazovce
+As opened	Jak bylo otevřeno
+Alignment	Zarovnání
+Left	Vlevo
+Center	Na střed
+Right	Vpravo
+Lyrics below the cover when the window is taller than wide	Text pod obalem, když je okno vyšší než širší
+These options don't change the classic lyrics.	Tyto možnosti nemění klasický text.
 Full release date	Celé datum vydání
 The day an album came out instead of only the year.	Den, kdy album vyšlo, a ne jen rok.
 Copy song info	Kopírování údajů o skladbě

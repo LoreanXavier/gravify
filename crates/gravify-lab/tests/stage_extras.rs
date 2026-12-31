@@ -2,7 +2,7 @@
 //! extension is off or its options are as they were is looked at pixel by pixel. All lyrics here are invented.
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, Uri};
-use gravify_state::builtin::{BuiltIn, Change, Stage, StageSet as Set};
+use gravify_state::builtin::{Align, BuiltIn, Change, Mode, Shows, Stage, StageSet as Set};
 use gravify_state::{Action, Answer, Command, Effect, Event, Setting};
 
 fn name(s: &str) -> Target {
@@ -248,6 +248,151 @@ fn the_offset_is_chosen_in_the_panel_and_only_for_lyrics_with_times() {
     assert!(has(&l, "lyrics-size") && !has(&l, "lyrics-offset"));
 }
 
+#[test]
+fn karaoke_lights_words_and_synced_whole_lines() {
+    let look = |words: bool, mode: Option<Mode>| {
+        let mut l = lab(1440, 900);
+        if let Some(mode) = mode {
+            turn(&mut l, true);
+            set(&mut l, Set::Mode(mode));
+        }
+        player(&mut l, words, false);
+        // The note about missing times is gone.
+        l.wait(7000);
+        lines(&mut l, 1440)
+    };
+    let (by_word, whole) = (look(true, None), look(false, None));
+    assert!(by_word != whole);
+    assert!(look(true, Some(Mode::Karaoke)) == by_word, "as gravify does it while it is off");
+    assert!(look(true, Some(Mode::Synced)) == whole);
+    assert!(look(false, Some(Mode::Karaoke)) == whole, "no word gets a time that nobody gave it");
+}
+
+#[test]
+fn the_mode_is_chosen_on_the_lyrics_and_says_when_it_cannot_be_used() {
+    for full in [false, true] {
+        let mut l = lab(1440, 900);
+        turn(&mut l, true);
+        player(&mut l, false, full);
+        assert!(!has(&l, "lyrics-note"));
+        let page = at(&l, "lyrics-page").unwrap();
+        l.step(&Step::Hover(Target::At(page[0] + page[2] * 0.7, page[1] + page[3] * 0.5))).unwrap();
+        l.wait(400);
+        click(&mut l, "lyrics-mode");
+        assert_eq!(l.app().lyrics_mode(), Mode::Karaoke);
+        l.wait(400);
+        assert!(has(&l, "lyrics-note"), "this song has no word times");
+        assert_eq!(l.app().lyrics_mode(), Mode::Karaoke, "the choice stays");
+        l.step(&Step::Hover(Target::At(10., 890.))).unwrap();
+        l.wait(7000);
+        assert!(!has(&l, "lyrics-note"), "it goes after a while");
+        give(&mut l, lyrics(true));
+        l.wait(400);
+        assert!(!has(&l, "lyrics-note"));
+        click(&mut l, "cinema-options");
+        l.wait(300);
+        choose(&mut l, "lyrics-mode:synced");
+        assert_eq!(l.app().lyrics_mode(), Mode::Synced);
+    }
+}
+
+#[test]
+fn the_full_screen_shows_the_lyrics_as_it_is_told() {
+    let full = |shows: Shows, lyrics_first: bool| {
+        let mut l = lab(1440, 900);
+        turn(&mut l, true);
+        set(&mut l, Set::Lyrics(shows));
+        give(&mut l, lyrics(false));
+        play_at(&mut l, 10_500, false);
+        if lyrics_first {
+            click(&mut l, "lyrics-button");
+            l.wait(900);
+            assert!(has(&l, "lyrics-page"), "the view in the window is not changed: {shows:?}");
+            click(&mut l, "cinema-fullscreen");
+        } else {
+            click(&mut l, "fullscreen-mode-button");
+        }
+        l.wait(1500);
+        assert!(has(&l, "fullscreen-player"));
+        l
+    };
+    for (shows, first, there) in [
+        (Shows::AsOpened, false, false),
+        (Shows::AsOpened, true, true),
+        (Shows::On, false, true),
+        (Shows::On, true, true),
+        (Shows::Off, false, false),
+        (Shows::Off, true, false),
+    ] {
+        let mut l = full(shows, first);
+        assert_eq!(has(&l, "lyrics-page"), there, "{shows:?} {first}");
+        // The buttons at the top still change it.
+        click(&mut l, if there { "cinema-artwork" } else { "cinema-lyrics" });
+        l.wait(1500);
+        assert_eq!(has(&l, "lyrics-page"), !there, "{shows:?} {first}");
+    }
+    let mut l = full(Shows::Off, true);
+    click(&mut l, "cinema-fullscreen");
+    l.wait(1500);
+    assert!(has(&l, "cinema-player") && has(&l, "lyrics-page"), "back in the window it is as before");
+}
+
+#[test]
+fn lines_stand_on_the_chosen_side_in_full_screen_only() {
+    let edges = |align: Align, rtl: bool, full: bool| {
+        let mut l = lab(1440, 900);
+        turn(&mut l, true);
+        set(&mut l, Set::Align(align));
+        let mut text = lyrics(false);
+        text.is_rtl = rtl;
+        give(&mut l, text);
+        play_at(&mut l, 10_500, false);
+        click(&mut l, "lyrics-button");
+        l.wait(900);
+        if full {
+            click(&mut l, "cinema-fullscreen");
+        }
+        l.wait(2500);
+        // The columns in which the sung line has bright points.
+        let (row, width) = (at(&l, "lyrics-active-line").unwrap(), 1440);
+        let all = l.pixels();
+        let bright = |x: usize| {
+            (row[1] as usize..(row[1] + row[3]) as usize)
+                .any(|y| all[(y * width + x) * 4..][..3].iter().all(|c| *c > 200))
+        };
+        let seen: Vec<_> = (row[0] as usize - 8..(row[0] + row[2]) as usize + 8).filter(|x| bright(*x)).collect();
+        let left = seen[0] as f32 - row[0];
+        (left, row[0] + row[2] - *seen.last().unwrap() as f32)
+    };
+    for (align, rtl) in [(Align::Left, false), (Align::Left, true), (Align::Center, false), (Align::Right, false)] {
+        let (left, right) = edges(align, rtl, true);
+        match align {
+            Align::Center => assert!((left - right).abs() < 30. && left > 60., "{left} {right}"),
+            Align::Left if !rtl => assert!(left < 10. && right > 60., "{left} {right}"),
+            _ => assert!(right < 10. && left > 60., "{align:?} {rtl}: {left} {right}"),
+        }
+    }
+    assert!(edges(Align::Right, false, false).0 < 10., "the view in the window stays");
+}
+
+#[test]
+fn a_tall_full_screen_has_the_lyrics_below_the_cover() {
+    for (width, height, below, there) in
+        [(900, 1400, true, true), (900, 1400, false, false), (1400, 900, true, false), (800, 1000, true, true)]
+    {
+        let mut l = lab(width, height);
+        turn(&mut l, true);
+        set(&mut l, Set::Below(below));
+        player(&mut l, false, true);
+        let (cover, line) = (at(&l, "lyrics-cover").unwrap(), at(&l, "lyrics-active-line").unwrap());
+        assert_eq!(line[1] > cover[1] + cover[3], there, "{width}x{height} {below}: {cover:?} {line:?}");
+        assert_eq!(line[0] > cover[0] + cover[2], !there, "{width}x{height} {below}");
+        click(&mut l, "cinema-fullscreen");
+        l.wait(1500);
+        assert!(has(&l, "cinema-player"));
+    }
+}
+
 /// Pictures to look at: `GRAVIFY_PICTURES=folder cargo test --test stage_extras pictures -- --ignored`.
 #[test]
 #[ignore = "writes pictures"]
@@ -266,4 +411,13 @@ fn pictures() {
     click(&mut l, "stage-options-button");
     l.wait(600);
     save(&mut l, "page");
+    let mut l = lab(900, 1400);
+    turn(&mut l, true);
+    for one in [Set::Below(true), Set::Align(Align::Center), Set::Mode(Mode::Karaoke)] {
+        set(&mut l, one);
+    }
+    player(&mut l, false, true);
+    l.step(&Step::Hover(Target::At(450., 1000.))).unwrap();
+    l.wait(400);
+    save(&mut l, "tall");
 }

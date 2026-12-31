@@ -4,6 +4,7 @@ mod lines;
 pub(crate) mod place;
 pub(crate) mod score;
 
+use crate::extensions::stage;
 use crate::pages::translation;
 use crate::theme;
 use crate::view::View;
@@ -98,6 +99,7 @@ pub(crate) fn page(ui: &mut Ui, v: &mut View, host: Host, colors: [Color; 2]) {
             ui.in_rect("lines", area, |ui| lines(ui, v, track, words, host, colors));
             if host == Host::Stage {
                 translation::pill(ui, v, track, words);
+                stage::controls(ui, v, track, words);
             }
         }
         _ => say(ui, v, "Looks like we don't have the lyrics for this song.", "lyrics-unavailable", ink),

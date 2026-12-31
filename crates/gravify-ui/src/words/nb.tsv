@@ -1569,6 +1569,21 @@ Show the lyrics later	Vis teksten senere
 Show the lyrics earlier	Vis teksten tidligere
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Over 0 kommer teksten tidligere. gravify husker det for denne låten.
 Back to the usual timing	Tilbake til vanlig timing
+Full screen	Fullskjerm
+Mode	Modus
+Synced	Synkronisert
+Karaoke	Karaoke
+One whole line at a time.	Én hel linje om gangen.
+Each word lights up when it is sung, if the lyrics have word times.	Hvert ord lyser opp når det synges, hvis teksten har ordtider.
+This song has no word times, so whole lines light up.	Denne låten har ingen ordtider, så hele linjer lyser opp.
+Lyrics in full screen	Sangtekst i fullskjerm
+As opened	Som åpnet
+Alignment	Justering
+Left	Venstre
+Center	Midten
+Right	Høyre
+Lyrics below the cover when the window is taller than wide	Sangtekst under coveret når vinduet er høyere enn bredt
+These options don't change the classic lyrics.	Disse valgene endrer ikke de klassiske sangtekstene.
 Full release date	Hele utgivelsesdatoen
 The day an album came out instead of only the year.	Dagen et album kom ut, i stedet for bare året.
 Copy song info	Kopier sanginfo

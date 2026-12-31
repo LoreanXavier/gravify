@@ -1569,6 +1569,21 @@ Show the lyrics later	Afficher les paroles plus tard
 Show the lyrics earlier	Afficher les paroles plus tôt
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Au-dessus de 0, les paroles arrivent plus tôt. gravify le retient pour ce titre.
 Back to the usual timing	Revenir au calage normal
+Full screen	Plein écran
+Mode	Mode
+Synced	Synchronisées
+Karaoke	Karaoké
+One whole line at a time.	Une ligne entière à la fois.
+Each word lights up when it is sung, if the lyrics have word times.	Chaque mot s'allume quand il est chanté, si les paroles ont des temps par mot.
+This song has no word times, so whole lines light up.	Ce titre n'a pas de temps par mot, donc des lignes entières s'allument.
+Lyrics in full screen	Paroles en plein écran
+As opened	Comme à l'ouverture
+Alignment	Alignement
+Left	Gauche
+Center	Centre
+Right	Droite
+Lyrics below the cover when the window is taller than wide	Paroles sous la pochette quand la fenêtre est plus haute que large
+These options don't change the classic lyrics.	Ces options ne changent pas les paroles classiques.
 Full release date	Date de sortie complète
 The day an album came out instead of only the year.	Le jour de sortie d’un album au lieu de l’année seule.
 Copy song info	Copier les infos du titre

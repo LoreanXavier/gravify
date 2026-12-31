@@ -1569,6 +1569,21 @@ Show the lyrics later	延后显示歌词
 Show the lyrics earlier	提前显示歌词
 Above 0 the lyrics come earlier. gravify remembers it for this song.	大于 0 时歌词会提前出现。gravify 会为这首歌记住此设置。
 Back to the usual timing	恢复正常时间
+Full screen	全屏
+Mode	模式
+Synced	同步
+Karaoke	卡拉OK
+One whole line at a time.	每次整行显示。
+Each word lights up when it is sung, if the lyrics have word times.	如果歌词带有逐字时间，唱到的字会亮起。
+This song has no word times, so whole lines light up.	这首歌没有逐字时间，因此整行亮起。
+Lyrics in full screen	全屏时的歌词
+As opened	与打开时相同
+Alignment	对齐方式
+Left	左
+Center	居中
+Right	右
+Lyrics below the cover when the window is taller than wide	窗口高大于宽时，歌词显示在封面下方
+These options don't change the classic lyrics.	这些选项不会改变经典歌词。
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息

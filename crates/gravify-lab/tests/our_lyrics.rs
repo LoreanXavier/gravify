@@ -662,6 +662,8 @@ fn place(which: &str, percent: u8, on: bool) -> Lab {
             click(&mut l, "lyrics-button");
             l.wait(900);
             click(&mut l, "cinema-fullscreen");
+            // Away from the lyrics, whose controls come with the pointer.
+            l.step(&Step::Hover(Target::At(420., 895.))).unwrap();
         }
         "open card" => {
             l.step(&Step::Hover(name("lyrics-npv-section"))).unwrap();

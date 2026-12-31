@@ -1569,6 +1569,21 @@ Show the lyrics later	Afișează versurile mai târziu
 Show the lyrics earlier	Afișează versurile mai devreme
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Peste 0, versurile apar mai devreme. gravify reține asta pentru această piesă.
 Back to the usual timing	Revino la sincronizarea obișnuită
+Full screen	Ecran complet
+Mode	Mod
+Synced	Sincronizat
+Karaoke	Karaoke
+One whole line at a time.	Câte un rând întreg.
+Each word lights up when it is sung, if the lyrics have word times.	Fiecare cuvânt se aprinde când e cântat, dacă versurile au timpi pe cuvinte.
+This song has no word times, so whole lines light up.	Piesa nu are timpi pe cuvinte, așa că se aprind rânduri întregi.
+Lyrics in full screen	Versuri pe ecran complet
+As opened	Ca la deschidere
+Alignment	Aliniere
+Left	Stânga
+Center	Centru
+Right	Dreapta
+Lyrics below the cover when the window is taller than wide	Versuri sub copertă când fereastra e mai înaltă decât lată
+These options don't change the classic lyrics.	Aceste opțiuni nu schimbă versurile clasice.
 Full release date	Data completă a lansării
 The day an album came out instead of only the year.	Ziua în care a apărut un album, nu doar anul.
 Copy song info	Copiază datele melodiei
