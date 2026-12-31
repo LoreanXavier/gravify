@@ -9,7 +9,7 @@ use crate::words::{fraction, percent, put, t};
 use crate::{Icon, View};
 use gravify_model::{Lyrics, LyricsSyncType, RgbColor, Track, Uri};
 use gravify_state::builtin::{
-    shortened, Album, Align, Background, BuiltIn, Change, Mode, Next, Offsets, Seen, Short, Shows,
+    shortened, Album, Align, Background, BuiltIn, Change, Height, Mode, Next, Offsets, Seen, Short, Shows,
 };
 use gravify_state::builtin::{Source, Stage, StageSet as Set};
 use gravify_state::{Action, PlayingKind, Repeat, Route, Setting};
@@ -30,6 +30,10 @@ const SHOWS: [(Shows, &str, &str); 3] =
     [(Shows::AsOpened, "as-opened", "As opened"), (Shows::On, "on", "On"), (Shows::Off, "off", "Off")];
 const ALIGNS: [(Align, &str, &str); 3] =
     [(Align::Left, "left", "Left"), (Align::Center, "center", "Center"), (Align::Right, "right", "Right")];
+
+const SIDES: [(bool, &str, &str); 2] = [(false, "left", "Left"), (true, "right", "Right")];
+const HEIGHTS: [(Height, &str, &str); 3] =
+    [(Height::Top, "top", "Top"), (Height::Middle, "middle", "Middle"), (Height::Bottom, "bottom", "Bottom")];
 
 const SEEN: [(Seen, &str, &str); 3] = [
     (Seen::Always, "always", "Always"),
@@ -378,7 +382,7 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
         note(ui, v, x, w, t("These options don't change the classic lyrics."));
         return reset(ui, v, x, w);
     };
-    let Stage { lyrics, align, below, .. } = *stage;
+    let Stage { lyrics, align, below, cover_right, cover_alone, cover_height, .. } = *stage;
     if let Some(shows) = choices(ui, v, x, w, ("stage-lyrics", t("Lyrics in full screen")), &SHOWS, lyrics) {
         set(v, Set::Lyrics(shows));
     }
@@ -388,6 +392,17 @@ fn options(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
     let words = t("Lyrics below the cover when the window is taller than wide");
     if switch(ui, v, x, w, ("stage-below", words), below) {
         set(v, Set::Below(!below));
+    }
+    let beside = ("stage-cover-beside", t("Cover beside the lyrics"));
+    if let Some(right) = choices(ui, v, x, w, beside, &SIDES, cover_right) {
+        set(v, Set::CoverRight(right));
+    }
+    if let Some(align) = choices(ui, v, x, w, ("stage-cover-alone", t("Cover without lyrics")), &ALIGNS, cover_alone) {
+        set(v, Set::CoverAlone(align));
+    }
+    let height = ("stage-cover-height", t("Height of the cover"));
+    if let Some(height) = choices(ui, v, x, w, height, &HEIGHTS, cover_height) {
+        set(v, Set::CoverHeight(height));
     }
 
     heading(ui, v, x, w, t("Around the lyrics"));
@@ -614,8 +629,8 @@ fn differs(v: &View, song: &Uri, lyrics: &Lyrics) -> Option<String> {
 }
 
 /// What stands on the lyrics themselves: where they come from, how they light up, and why they do not. It comes with
-/// the pointer, like the button for the translation in the other corner. Who gave them stays there if somebody else than
-/// Spotify was chosen.
+/// the pointer, like the button for the translation in the other corner. Who gave them stays there as long as the player bar,
+/// if somebody else than Spotify was chosen.
 pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: Option<&Lyrics>) {
     if !v.app.has(BuiltIn::StageExtras) || v.app.settings.classic_lyrics {
         return;
@@ -677,8 +692,10 @@ pub(crate) fn controls(ui: &mut Ui, v: &mut View, track: &Track, lyrics: Option<
         bar.painter().text(back.min + vec2(16., 7.), &words, DARK.text);
         v.mark(&bar, "lyrics-note", back);
     }
-    if let Some(lyrics) = lyrics.filter(|_| v.app.lyrics_source() != Source::Spotify) {
-        bar.opacity = opacity;
+    // It comes and goes with the player.
+    let there = v.local.stage.shown.player;
+    if let Some(lyrics) = lyrics.filter(|_| there > 0. && v.app.lyrics_source() != Source::Spotify) {
+        bar.opacity = opacity * there;
         let words = put("Lyrics provided by {0}", Source::of(lyrics).name());
         let words = v.fit(&mut bar, &words, Text::Marginal, area.width() - 64.);
         let x = if rtl { area.min.x + 32. } else { area.max.x - 32. - words.size.x };

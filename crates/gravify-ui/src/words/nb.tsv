@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius får 
 They are asked for the song that plays and the next one, and they see your internet address.	De blir spurt om låten som spilles og den neste, og ser internettadressen din.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} har ingen passende tekst til denne låten. Denne er fra Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Mens utvidelsen for tekster og fullskjerm er på, velger den kilden.
+Cover beside the lyrics	Cover ved siden av teksten
+Cover without lyrics	Cover uten tekst
+Height of the cover	Coverets høyde
+Top	Øverst
+Middle	Midten
+Bottom	Nederst
 Full release date	Hele utgivelsesdatoen
 The day an album came out instead of only the year.	Dagen et album kom ut, i stedet for bare året.
 Copy song info	Kopier sanginfo

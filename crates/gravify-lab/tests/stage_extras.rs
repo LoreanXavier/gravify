@@ -3,7 +3,7 @@
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{LyricLine, LyricSyllable, Lyrics, LyricsSyncType, PlaylistItemContent, RgbColor, Uri};
 use gravify_state::builtin::{
-    Album, Align, Background, BuiltIn, Change, Mode, Next, Seen, Short, Shows, Source, Stage, StageSet as Set,
+    Album, Align, Background, BuiltIn, Change, Height, Mode, Next, Seen, Short, Shows, Source, Stage, StageSet as Set,
 };
 use gravify_state::{Action, Answer, Command, Effect, Event, Query, Repeat, Setting};
 
@@ -658,6 +658,88 @@ fn the_source_is_chosen_on_the_lyrics_and_in_the_panel() {
 }
 
 #[test]
+fn who_gave_the_lyrics_goes_with_the_player() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    set(&mut l, Set::Source(Source::Lrclib));
+    player(&mut l, false, true);
+    give(&mut l, from(Source::Lrclib, false));
+    for (seen, moves, there) in [
+        (Seen::Always, false, true),
+        (Seen::Moving, false, false),
+        (Seen::Moving, true, true),
+        (Seen::Never, true, false),
+        (Seen::Never, false, false),
+    ] {
+        set(&mut l, Set::Player(seen));
+        mouse(&mut l, moves);
+        assert_eq!(has(&l, "lyrics-from"), there, "{seen:?} {moves}");
+    }
+    click(&mut l, "cinema-fullscreen");
+    l.wait(1500);
+    assert!(has(&l, "lyrics-from"), "in the window the player is always there");
+}
+
+#[test]
+fn the_cover_stands_where_it_is_told_in_full_screen_only() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    player(&mut l, false, true);
+    let usual = at(&l, "lyrics-cover").unwrap();
+    click(&mut l, "cinema-options");
+    l.wait(400);
+    choose(&mut l, "stage-cover-beside:right");
+    choose(&mut l, "stage-cover-height:bottom");
+    click(&mut l, "cinema-options");
+    l.wait(400);
+    let (cover, line) = (at(&l, "lyrics-cover").unwrap(), at(&l, "lyrics-active-line").unwrap());
+    assert!(cover[0] > 720. && line[0] + line[2] <= cover[0] && cover[1] > usual[1], "{cover:?} {line:?}");
+    let title = at(&l, "lyrics-title").unwrap();
+    assert!(title[0] >= cover[0] - 1. && title[1] >= cover[1] + cover[3], "the names go with it: {title:?}");
+    click(&mut l, "cinema-fullscreen");
+    l.wait(1500);
+    assert!(at(&l, "lyrics-cover").unwrap()[0] < 300., "in the window it stays on the left");
+
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    l.event(Event::Queue(fake::queue(0, 3, 0)));
+    play_at(&mut l, 10_500, false);
+    click(&mut l, "fullscreen-mode-button");
+    l.wait(1500);
+    let usual = at(&l, "cinema-cover").unwrap();
+    assert!((usual[0] + usual[2] / 2. - 720.).abs() < 2.);
+    set(&mut l, Set::Next(Next::Always));
+    for player in [Seen::Always, Seen::Never] {
+        set(&mut l, Set::Player(player));
+        for align in [Align::Left, Align::Center, Align::Right] {
+            set(&mut l, Set::CoverAlone(align));
+            let tops = [Height::Top, Height::Middle, Height::Bottom].map(|height| {
+                set(&mut l, Set::CoverHeight(height));
+                l.wait(600);
+                let place = format!("{player:?} {align:?} {height:?}");
+                let (cover, next) = (at(&l, "cinema-cover").unwrap(), at(&l, "cinema-next").expect(&place));
+                let middle = cover[0] + cover[2] / 2.;
+                let side = if (middle - 720.).abs() < 2. {
+                    Align::Center
+                } else if middle < 720. {
+                    Align::Left
+                } else {
+                    Align::Right
+                };
+                assert_eq!(side, align, "{place}");
+                let apart =
+                    next[0] + next[2] <= cover[0] || cover[0] + cover[2] <= next[0] || next[1] + next[3] <= cover[1];
+                assert!(apart, "{place}: {next:?} on {cover:?}");
+                let videos = has(&l, "npv-related") && height == Height::Bottom;
+                assert!(!videos, "{place}: they are further down");
+                cover[1]
+            });
+            assert!(tops[0] < tops[1] && tops[1] < tops[2], "{player:?} {align:?}: {tops:?}");
+        }
+    }
+}
+
+#[test]
 fn a_source_can_be_changed_when_there_are_no_lyrics() {
     let mut l = lab(1440, 900);
     turn(&mut l, true);
@@ -863,6 +945,18 @@ fn pictures() {
         l.wait(2500);
         save(&mut l, name);
     }
+    set(&mut l, Set::CoverRight(true));
+    set(&mut l, Set::CoverHeight(Height::Bottom));
+    l.wait(300);
+    save(&mut l, "cover-right");
+    set(&mut l, Set::Lyrics(Shows::Off));
+    set(&mut l, Set::CoverAlone(Align::Left));
+    l.wait(1500);
+    save(&mut l, "cover-left");
+    set(&mut l, Set::Lyrics(Shows::On));
+    set(&mut l, Set::CoverRight(false));
+    set(&mut l, Set::CoverHeight(Height::Middle));
+    l.wait(1500);
     set(&mut l, Set::Source(Source::LrcRed));
     give(&mut l, lyrics(false));
     over_the_lines(&mut l);

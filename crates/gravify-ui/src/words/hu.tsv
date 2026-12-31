@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	A Genius a c
 They are asked for the song that plays and the next one, and they see your internet address.	A szóló és a következő dalról kapnak kérdést, és látják az internetcímedet.
 {0} has no matching lyrics for this song. These are from Spotify.	A(z) {0} nem talált illő szöveget ehhez a dalhoz. Ez a Spotify-tól van.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Amíg a dalszöveg és teljes képernyő bővítmény be van kapcsolva, az választja a forrást.
+Cover beside the lyrics	Borító a dalszöveg mellett
+Cover without lyrics	Borító dalszöveg nélkül
+Height of the cover	A borító magassága
+Top	Fent
+Middle	Középen
+Bottom	Lent
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

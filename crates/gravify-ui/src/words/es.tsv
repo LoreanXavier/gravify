@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius recib
 They are asked for the song that plays and the next one, and they see your internet address.	Se les pregunta por la canción que suena y la siguiente, y ven tu dirección de internet.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} no tiene una letra que coincida con esta canción. Esta es de Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Mientras la extensión de letras y pantalla completa está activada, ella elige la fuente.
+Cover beside the lyrics	Portada junto a la letra
+Cover without lyrics	Portada sin letra
+Height of the cover	Altura de la portada
+Top	Arriba
+Middle	En medio
+Bottom	Abajo
 Full release date	Fecha de lanzamiento completa
 The day an album came out instead of only the year.	El día en que salió un álbum en lugar de solo el año.
 Copy song info	Copiar información de la canción

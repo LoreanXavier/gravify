@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius mener
 They are asked for the song that plays and the next one, and they see your internet address.	Mereka ditanya tentang lagu yang diputar dan berikutnya, dan melihat alamat internet Anda.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} tidak punya lirik yang cocok untuk lagu ini. Ini dari Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Selama ekstensi lirik dan layar penuh aktif, ekstensi itu yang memilih sumbernya.
+Cover beside the lyrics	Sampul di samping lirik
+Cover without lyrics	Sampul tanpa lirik
+Height of the cover	Ketinggian sampul
+Top	Atas
+Middle	Tengah
+Bottom	Bawah
 Full release date	Tanggal rilis lengkap
 The day an album came out instead of only the year.	Hari album dirilis, bukan hanya tahunnya.
 Copy song info	Salin info lagu

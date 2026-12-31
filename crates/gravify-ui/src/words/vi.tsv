@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius nhậ
 They are asked for the song that plays and the next one, and they see your internet address.	Chúng được hỏi về bài đang phát và bài tiếp theo, và thấy địa chỉ internet của bạn.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} không có lời phù hợp cho bài hát này. Lời này là của Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Khi tiện ích lời bài hát và toàn màn hình đang bật, nguồn được chọn ở đó.
+Cover beside the lyrics	Ảnh bìa cạnh lời bài hát
+Cover without lyrics	Ảnh bìa khi không có lời
+Height of the cover	Vị trí dọc của ảnh bìa
+Top	Trên
+Middle	Giữa
+Bottom	Dưới
 Full release date	Ngày phát hành đầy đủ
 The day an album came out instead of only the year.	Ngày album ra mắt thay vì chỉ có năm.
 Copy song info	Sao chép thông tin bài hát

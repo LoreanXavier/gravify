@@ -8,7 +8,7 @@ use crate::view::View;
 use crate::widgets::{self, Byline, Shape};
 use crate::words::t;
 use gravify_model::RgbColor;
-use gravify_state::builtin::{shortened, Album, Background, Next, Short, Stage};
+use gravify_state::builtin::{shortened, Album, Background, Height, Next, Short, Stage};
 use gravify_state::theme::readable;
 use rust_glass::context::Cursor;
 use rust_glass::geometry::smoothstep;
@@ -97,6 +97,9 @@ pub(crate) struct Form {
     album: bool,
     /// The next song needs a place below the lines.
     next: bool,
+    /// The cover is on the other side of the lines.
+    right: bool,
+    height: Height,
 }
 
 const ALBUM: f32 = 26.;
@@ -136,16 +139,27 @@ impl Layout {
         let column = a.width() * 0.36 - pad;
         let below = 84. + album;
         let side = column.min(a.height() - 2. * HEAD - below).min(a.height() * 0.56).max(1.);
-        let top = a.min.y + ((a.height() - side - below) * 0.5).max(HEAD);
+        let middle = a.min.y + ((a.height() - side - below) * 0.5).max(HEAD);
+        let top = match form.height {
+            Height::Top => middle.min(a.min.y + HEAD + 24.),
+            Height::Middle => middle,
+            Height::Bottom => middle.max(lowest - 24. - side - below),
+        };
         let cover = rect(a.min.x + pad + (column - side) * 0.5, top, side, side);
         let x = a.min.x + a.width() * 0.36 + pad;
-        Self {
+        let layout = Self {
             cover,
             title: rect(cover.min.x, cover.max.y + 20., side, below - 20.),
             next: rect(a.min.x + pad, (a.max.y - NEXT - 24.).max(top + side + below), column, NEXT),
             lines: rect(x, a.min.y, (a.max.x - pad - x).min(1240.), a.height()),
             wide: true,
+        };
+        if !form.right {
+            return layout;
         }
+        let other = |r: Rect| r.translate(vec2(a.min.x + a.max.x - r.min.x - r.max.x, 0.));
+        let Self { cover, title, lines, next, wide } = layout;
+        Self { cover: other(cover), title: other(title), lines: other(lines), next: other(next), wide }
     }
 }
 
@@ -154,6 +168,8 @@ pub(crate) fn form(v: &View, a: Rect) -> Form {
         below: s.below && a.height() > a.width(),
         album: s.album != Album::Off,
         next: s.next != Next::Never,
+        right: s.cover_right,
+        height: s.cover_height,
     })
 }
 
@@ -308,7 +324,8 @@ pub(crate) fn stage(ui: &mut Ui, v: &mut View, a: Rect, shown: f32, away: bool) 
     ui.opacity = before * smoothstep(0.35, 1., shown);
     // Without a song there is no cover that needs room.
     let lines = if v.app.player.playing.is_some() { layout.lines } else { a };
-    let lines = lines.translate(vec2((1. - shown) * 32., 0.));
+    let lines =
+        lines.translate(vec2((1. - shown) * if layout.lines.min.x < layout.cover.min.x { -32. } else { 32. }, 0.));
     if ui.opacity > 0.01 {
         let [dark, _, light] = theme::room(cover_color(v), 0.);
         let colors = [chosen(v).unwrap_or_else(|| dark.lerp(light, 0.4)), Color::WHITE];
@@ -425,12 +442,40 @@ mod tests {
         {
             for below in [false, true] {
                 let a = rect(8., 8., w, h);
-                let l = Layout::of(a, Form { below, album: true, next: true });
+                let l = Layout::of(a, Form { below, album: true, next: true, ..Form::default() });
                 let place = format!("{w}x{h} {below}");
                 assert!(l.next.max.y <= a.max.y && l.next.min.y >= l.title.max.y.min(l.lines.max.y), "{place}");
                 assert!(!l.next.intersects(&l.cover), "{place}");
                 assert!(l.lines.min.x > l.next.max.x || l.lines.max.y <= l.next.min.y, "{place}");
                 assert!(l.title.min.y >= l.cover.min.y && l.lines.height() > 60., "{place}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_cover_has_room_wherever_it_stands() {
+        for (w, h) in [(784., 440.), (784., 512.), (1424., 748.), (1424., 884.), (2544., 1432.), (640., 460.)] {
+            let a = rect(8., 8., w, h);
+            for (album, next) in [(false, false), (true, false), (false, true), (true, true)] {
+                let of = |right, height| Layout::of(a, Form { album, next, right, height, below: false });
+                let tops = [Height::Top, Height::Middle, Height::Bottom].map(|height| {
+                    let (l, r) = (of(false, height), of(true, height));
+                    let place = format!("{w}x{h} {album} {next} {height:?}");
+                    for one in [&l, &r] {
+                        assert!(one.cover.min.y >= a.min.y + HEAD - 0.1, "{place}: below the buttons");
+                        assert!(one.title.max.y <= a.max.y + 0.1, "{place}: {:?}", one.title);
+                        assert!(one.cover.min.x >= a.min.x && one.cover.max.x <= a.max.x, "{place}");
+                        assert!(one.lines.min.x >= a.min.x && one.lines.max.x <= a.max.x, "{place}");
+                        assert!(!one.lines.intersects(&one.cover) && !one.lines.intersects(&one.title), "{place}");
+                        if next {
+                            assert!(one.next.min.y >= one.title.max.y - 0.1 && one.next.max.y <= a.max.y, "{place}");
+                        }
+                    }
+                    assert!(l.lines.min.x > l.cover.max.x && r.lines.max.x < r.cover.min.x, "{place}");
+                    assert!((l.lines.width() - r.lines.width()).abs() < 0.1 && l.cover.min.y == r.cover.min.y);
+                    l.cover.min.y
+                });
+                assert!(tops[0] <= tops[1] && tops[1] <= tops[2], "{w}x{h}: {tops:?}");
             }
         }
     }

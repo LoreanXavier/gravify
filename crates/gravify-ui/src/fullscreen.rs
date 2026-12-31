@@ -11,7 +11,7 @@ use crate::widgets::{self, Shape};
 use crate::words::{called, t};
 use crate::Icon;
 use gravify_model::UriKind;
-use gravify_state::builtin::{Album, BuiltIn, Seen, Shows};
+use gravify_state::builtin::{Album, Align, BuiltIn, Height, Seen, Shows};
 use gravify_state::{Action, PlayingKind, Query, RightPanel};
 use rust_glass::animation::Spring;
 use rust_glass::context::Cursor;
@@ -403,8 +403,14 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     if !flat || beside <= 0. {
         // The stage has a place of its own for it.
         let cover = v.local.cinema.cover.as_ref().map(|c| c.0);
-        let free = cover.filter(|c| c.min.y < a.min.y + 128.).map_or(a.max.x, |c| c.min.x);
-        let place = rect(a.min.x + 24., a.min.y + 64., (free - a.min.x - 48.).min(360.), 56.);
+        let cover = cover.filter(|c| c.min.y < a.min.y + 128.);
+        let free = cover.map_or(a.max.x, |c| c.min.x);
+        let mut place = rect(a.min.x + 24., a.min.y + 64., (free - a.min.x - 48.).min(360.), 56.);
+        // The options can put the cover there. Then it is beside it.
+        if let Some(cover) = cover.filter(|c| place.width() < 200. && c.center().x < a.center().x) {
+            let x = cover.max.x + 24.;
+            place = rect(x, cover.min.y, (a.max.x - 24. - x).min(360.), 56.);
+        }
         stage::next(ui, v, place, true);
     }
     header(ui, v, a, whole, full);
@@ -428,7 +434,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let growth = &v.local.cinema.growth;
     if let Some(home) = growth.home.filter(|_| ours && away && growth.cover.value > 0.) {
         let way = growth.cover.value;
-        let last = middle(ctx, a).lerp(&Layout::of(a, place::form(v, a)).cover, beside);
+        let last = middle(ctx, v, a).lerp(&Layout::of(a, place::form(v, a)).cover, beside);
         let small = crate::shell::player::cover_corner(v);
         let corner = small + (COVER_RADIUS - small) * way * (1. - beside * 0.5);
         place::flight(ctx, v, home.lerp(&last, way), corner, last);
@@ -438,11 +444,30 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     }
 }
 
+/// How high the names below a cover that is alone are. The bar at the bottom says what plays, unless it is hidden.
+fn names_below(v: &View) -> Option<f32> {
+    let stage = stage::full(v).filter(|s| s.player != Seen::Always)?;
+    Some(if stage.album == Album::Off { 64. } else { 90. })
+}
+
 /// Where the cover stands when it is alone.
-fn middle(ctx: &Context, a: Rect) -> Rect {
+fn middle(ctx: &Context, v: &View, a: Rect) -> Rect {
     let height = ctx.screen.height();
     let size = (height * 0.58).min(a.width() - 48.).max(1.);
-    Rect::from_center_size(vec2(a.center().x, a.min.y + height * 0.5 - 18.), Vec2::splat(size))
+    let usual = Rect::from_center_size(vec2(a.center().x, a.min.y + height * 0.5 - 18.), Vec2::splat(size));
+    let Some(stage) = stage::full(v) else { return usual };
+    let pad = (a.width() * 0.06).clamp(24., 96.);
+    let x = match stage.cover_alone {
+        Align::Left => a.min.x + pad,
+        Align::Center => usual.min.x,
+        Align::Right => a.max.x - pad - size,
+    };
+    let y = match stage.cover_height {
+        Height::Top => usual.min.y.min(a.min.y + 88.),
+        Height::Middle => usual.min.y,
+        Height::Bottom => usual.min.y.max(a.max.y - 32. - names_below(v).map_or(0., |names| names + 20.) - size),
+    };
+    rect(x, y, size, size)
 }
 
 fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
@@ -623,18 +648,15 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
     let related = v.app.store.now_playing.view(s.uri).ready().map(|n| n.related_videos.as_slice()).unwrap_or_default();
     ScrollArea::new().id("cinema-artwork-scroll").show(ui, |ui| {
         let top = ui.next_pos().y;
-        let cover = middle(ui.ctx, a).translate(vec2(0., top - a.min.y));
+        let cover = middle(ui.ctx, v, a).translate(vec2(0., top - a.min.y));
         if !away {
             let mark = ui.ctx.paint_mark();
             widgets::picture(ui, v, cover, s.images, s.uri.kind(), Shape::Square(COVER_RADIUS));
             v.local.cinema.cover = Some((cover, ui.ctx.painted_since(&mark)));
             v.mark(ui, "cinema-cover", cover);
         }
-        // The bar at the bottom says what plays, unless it is hidden.
-        let names = stage::full(v).filter(|s| s.player != Seen::Always && whole.is_none()).map(|s| {
-            let height = if s.album == Album::Off { 64. } else { 90. };
-            rect(cover.min.x, cover.max.y + 20., cover.width(), height)
-        });
+        let names = names_below(v).filter(|_| whole.is_none());
+        let names = names.map(|height| rect(cover.min.x, cover.max.y + 20., cover.width(), height));
         if let Some(names) = names {
             place::names(ui, v, names, cover.width() > 280., true);
         }
@@ -651,6 +673,9 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
         if !related.is_empty() {
             let x = (a.center().x - 580.).max(a.min.x + 40.);
             let y = (top + height - 168.).max(names.map_or(0., |n| n.max.y + 12.));
+            let lowered = stage::full(v).is_some_and(|s| s.cover_height == Height::Bottom);
+            // A part of the title at the edge would look like a mistake.
+            let y = if lowered { y.max(top + a.height() + 8.) } else { y };
             let title = "Related music videos";
             v.write(ui, vec2(x, y), t(title), Text::TitleSmall, DARK.text);
             let area = rect(x - 6., y + 45., a.max.x - x + 6., 223.);

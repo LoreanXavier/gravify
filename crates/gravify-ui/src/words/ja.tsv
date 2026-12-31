@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Geniusには
 They are asked for the song that plays and the next one, and they see your internet address.	再生中の曲と次の曲について問い合わせ、相手にはあなたのIPアドレスが見えます。
 {0} has no matching lyrics for this song. These are from Spotify.	{0}にはこの曲に合う歌詞がありません。これはSpotifyの歌詞です。
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌詞と全画面表示の拡張機能がオンの間は、そちらで提供元を選びます。
+Cover beside the lyrics	歌詞の横のカバー
+Cover without lyrics	歌詞なしのカバー
+Height of the cover	カバーの上下位置
+Top	上
+Middle	中央
+Bottom	下
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー

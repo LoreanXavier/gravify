@@ -270,6 +270,7 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
 - With the extension on, its mode decides whether words light up one by one: Karaoke uses the times that the lyrics have and never makes some up, Synced lights whole lines. A song without word times says so for 6 s, and again under the pointer. The choice stays. While it is off words light up wherever their times are known.
 - Its options for full screen leave the view in the window alone. Left means right for Arabic and Hebrew. The lyrics go below the cover only while the view is taller than wide and the cover has at least 160 points.
 - What comes with the mouse stays for 3 s after it moved, and as long as the pointer is on it or something that it opened is there. The bar keeps its place meanwhile. If it never comes, the song gets its place, and the view with only the cover shows title and artists below it. What is hidden takes no input.
+- The cover stands left or right of the lines, and left, in the middle or right without them, each at the top, in the middle or at the bottom. Below the buttons and above the edge it always has its whole room. While the lyrics are below it, it stays in the middle.
 - A picture behind the lines is cut, blurred and measured on a thread of its own, the last one stays until then. It is drawn at most as bright as white text needs it on its brightest point (4.5 : 1). A color of its own is darkened in the same way. The artist mode, Canvas and videos keep their own ground.
 - A line without word times lights up as a whole. With word times the light runs from left to right, or from right to left, through each syllable until the next one begins. If neither its end nor a next syllable is known, it lights up at once. Nothing is estimated from the number of letters.
 - A syllable whose end is known and that lasts at least 0.8 s is held: its letters rise one after the other and settle.
@@ -303,6 +304,6 @@ Otherwise the lyrics of Spotify stay. The name of the source stands below the la
 
 Titles are compared without additions such as "(feat. …)" and "- Remastered", and without signs. "Live" and "Remix" count. Credits between the lines of NetEase and headings such as "[Chorus]" of Genius are left out. Each answer has 8 s and at most 1 MiB (a page of Genius 4 MiB), nothing is followed to another address, there are no cookies, and `Retry-After` counts for each source alone. Whatever fails leaves the lyrics of Spotify. All four answered without a key on 1 January 2027. NetEase and Genius have no documentation for these addresses, so they can stop at any time.
 
-Without lyrics from the chosen source the view says that these are from Spotify. While another source than Spotify is chosen, the name of whoever gave the lyrics stays in the corner.
+Without lyrics from the chosen source the view says that these are from Spotify. While another source than Spotify is chosen, the name of whoever gave the lyrics is in the corner. In full screen it comes and goes with the player bar.
 
 **Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records.

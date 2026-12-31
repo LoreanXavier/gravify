@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius dosta
 They are asked for the song that plays and the next one, and they see your internet address.	Ptá se jich na hranou a následující skladbu a vidí vaši internetovou adresu.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} nemá odpovídající text této skladby. Tento je ze Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Zdroj textů teď vybírá rozšíření „Doplňky pro text a celou obrazovku“.
+Cover beside the lyrics	Obal vedle textu
+Cover without lyrics	Obal bez textu
+Height of the cover	Výška umístění obalu
+Top	Nahoře
+Middle	Uprostřed
+Bottom	Dole
 Full release date	Celé datum vydání
 The day an album came out instead of only the year.	Den, kdy album vyšlo, a ne jen rok.
 Copy song info	Kopírování údajů o skladbě

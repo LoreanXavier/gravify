@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius krijg
 They are asked for the song that plays and the next one, and they see your internet address.	Ze worden gevraagd naar het huidige en het volgende nummer en zien je internetadres.
 {0} has no matching lyrics for this song. These are from Spotify.	{0} heeft geen passende songtekst voor dit nummer. Deze is van Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Zolang de extensie voor songteksten en volledig scherm aan staat, kiest die de bron.
+Cover beside the lyrics	Cover naast de songtekst
+Cover without lyrics	Cover zonder songtekst
+Height of the cover	Hoogte van de cover
+Top	Boven
+Middle	Midden
+Bottom	Onder
 Full release date	Volledige releasedatum
 The day an album came out instead of only the year.	De dag waarop een album uitkwam in plaats van alleen het jaar.
 Copy song info	Nummerinfo kopiëren

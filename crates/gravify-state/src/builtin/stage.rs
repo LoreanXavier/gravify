@@ -19,6 +19,11 @@ pub struct Stage {
     pub align: Align,
     /// The lyrics stand below the cover while the full screen is taller than wide.
     pub below: bool,
+    /// The cover stands on the right of the lyrics.
+    pub cover_right: bool,
+    /// Where it stands when there are no lyrics.
+    pub cover_alone: Align,
+    pub cover_height: Height,
     pub player: Seen,
     pub buttons: Seen,
     /// The name of what is played, at the top left.
@@ -83,6 +88,16 @@ impl Source {
         let from = |s: &Self| *s != Self::Spotify && lyrics.provider.as_deref() == Some(s.name());
         Self::ALL.into_iter().find(from).unwrap_or_default()
     }
+}
+
+/// Where the cover stands between the upper and the lower edge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Height {
+    Top,
+    #[default]
+    Middle,
+    Bottom,
 }
 
 /// When something around the lyrics is there.
@@ -167,6 +182,9 @@ pub enum Set {
     Lyrics(Shows),
     Align(Align),
     Below(bool),
+    CoverRight(bool),
+    CoverAlone(Align),
+    CoverHeight(Height),
     Player(Seen),
     Buttons(Seen),
     Context(Seen),
@@ -196,6 +214,9 @@ impl Default for Stage {
             lyrics: Shows::default(),
             align: Align::default(),
             below: false,
+            cover_right: false,
+            cover_alone: Align::Center,
+            cover_height: Height::default(),
             player: Seen::default(),
             buttons: Seen::default(),
             context: Seen::default(),
@@ -236,6 +257,9 @@ impl Stage {
             Set::Lyrics(shows) => self.lyrics = shows,
             Set::Align(align) => self.align = align,
             Set::Below(on) => self.below = on,
+            Set::CoverRight(on) => self.cover_right = on,
+            Set::CoverAlone(align) => self.cover_alone = align,
+            Set::CoverHeight(height) => self.cover_height = height,
             Set::Player(seen) => self.player = seen,
             Set::Buttons(seen) => self.buttons = seen,
             Set::Context(seen) => self.context = seen,
@@ -441,6 +465,9 @@ mod tests {
             Set::Mode(Mode::Synced),
             Set::Source(Source::Genius),
             Set::Lyrics(Shows::Off),
+            Set::CoverRight(true),
+            Set::CoverAlone(Align::Right),
+            Set::CoverHeight(Height::Bottom),
             Set::Player(Seen::Never),
             Set::Background(Background::Solid),
             Set::Color(RgbColor::new(1, 2, 3)),

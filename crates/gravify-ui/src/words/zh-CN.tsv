@@ -1631,6 +1631,12 @@ Genius receives the title and the artist. Its lyrics have no times.	Genius 会�
 They are asked for the song that plays and the next one, and they see your internet address.	会向它们查询正在播放和下一首歌曲，它们能看到你的网络地址。
 {0} has no matching lyrics for this song. These are from Spotify.	{0} 没有与这首歌匹配的歌词。当前歌词来自 Spotify。
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌词和全屏扩展开启时，由它选择歌词来源。
+Cover beside the lyrics	歌词旁的封面
+Cover without lyrics	无歌词时的封面
+Height of the cover	封面的垂直位置
+Top	顶部
+Middle	中间
+Bottom	底部
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息
