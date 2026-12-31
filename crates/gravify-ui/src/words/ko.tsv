@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	대기열
 Volume percentage	볼륨 백분율
 The volume as a number beside its slider.	볼륨을 슬라이더 옆에 숫자로 표시해요.
 Lyrics and full screen extras	가사 및 전체 화면 추가 기능
-Lyrics in the size you like, everywhere gravify shows them.	gravify가 보여 주는 모든 가사를 원하는 크기로 표시해요.
 Size of the lyrics	가사 크기
 Smaller lyrics	가사 작게
 Larger lyrics	가사 크게
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	가사와 전체 화면을 위한 옵션입니다. 켜면 스위치 옆의 버튼으로 열 수 있습니다.
+Options	옵션
+Timing of this song	이 곡의 타이밍
+Show the lyrics later	가사를 더 늦게 표시
+Show the lyrics earlier	가사를 더 일찍 표시
+Above 0 the lyrics come earlier. gravify remembers it for this song.	0보다 크면 가사가 더 일찍 나옵니다. gravify가 이 곡의 설정을 기억합니다.
+Back to the usual timing	원래 타이밍으로 되돌리기
 Full release date	전체 발매일
 The day an album came out instead of only the year.	앨범이 나온 날짜를 연도만이 아니라 월일까지 표시해요.
 Copy song info	곡 정보 복사

@@ -198,7 +198,7 @@ pub(super) fn draw(
     let (time, dt) = (ui.ctx.time, ui.ctx.dt);
     let still = ui.ctx.theme.reduce_motion;
     let player = &v.app.player;
-    let ms = player.position_ms(time);
+    let ms = v.app.lyrics_ms(&track.uri, time);
     let speed = player.speed.get().max(0.01);
     let id = ui.make_id("our-lines");
     let mut state: Follow = ui.ctx.take(id);
@@ -495,7 +495,7 @@ pub(super) fn draw(
         ui.ctx.request_repaint_after(Duration::from_secs_f64((state.free_until - time).max(0.)));
     }
     if let Some(ms) = chosen {
-        v.act(Action::Seek(ms));
+        v.act(Action::Seek(v.app.lyrics_place(&track.uri, ms)));
         if play {
             v.act(Action::TogglePlay);
         }

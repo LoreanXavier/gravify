@@ -39,6 +39,7 @@ pub struct Local {
     pub extensions: crate::extensions::Extensions,
     pub(crate) look: crate::theme::Engine,
     pub(crate) key_tempo: crate::key_tempo::State,
+    pub(crate) stage: crate::extensions::stage::State,
     pub(crate) translation: crate::pages::translation::Draft,
     pub(crate) overlay: crate::dialogs::Overlay,
     pub(crate) cover: crate::dialogs::cover::Local,

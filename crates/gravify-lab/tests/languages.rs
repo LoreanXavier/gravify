@@ -291,7 +291,24 @@ fn panels(language: Language) {
         lab.wait(250);
         english(&lab, "settings of the miniplayer", &mut out);
     }
+    stage_options(language, &mut out);
     assert!(out.is_empty(), "{out:#?}");
+}
+
+/// The panel with the options of the extras, over the big player.
+fn stage_options(language: Language, out: &mut BTreeSet<String>) {
+    let mut lab = lab(language, "/album/x", None, (1440, 900));
+    lab.built_in("stage-extras", true).unwrap();
+    lab.cinema_lyrics();
+    lab.step(&Step::Click(Target::Name("cinema-options".into()))).unwrap();
+    lab.wait(400);
+    let panel = lab.outcome().elements.iter().find(|e| e.name == "stage-options").expect("the panel is open").rect;
+    for _ in 0..12 {
+        english(&lab, "options of the extras", out);
+        lab.step(&Step::Hover(Target::At(panel[0] + 6., panel[1] + panel[3] / 2.))).unwrap();
+        lab.step(&Step::Wheel(2.)).unwrap();
+        lab.wait(250);
+    }
 }
 
 fn dialogs(language: Language) {

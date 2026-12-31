@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Nad front
 Volume percentage	Hlasitost v procentech
 The volume as a number beside its slider.	Hlasitost jako číslo vedle posuvníku.
 Lyrics and full screen extras	Doplňky pro text a celou obrazovku
-Lyrics in the size you like, everywhere gravify shows them.	Text skladby v takové velikosti, jaká ti vyhovuje, všude, kde ho gravify ukazuje.
 Size of the lyrics	Velikost textu
 Smaller lyrics	Menší text
 Larger lyrics	Větší text
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Možnosti pro texty a celou obrazovku. Po zapnutí je otevře tlačítko vedle přepínače.
+Options	Možnosti
+Timing of this song	Časování této skladby
+Show the lyrics later	Zobrazit text později
+Show the lyrics earlier	Zobrazit text dříve
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Nad 0 se text zobrazí dříve. gravify si to pro tuto skladbu pamatuje.
+Back to the usual timing	Obvyklé časování
 Full release date	Celé datum vydání
 The day an album came out instead of only the year.	Den, kdy album vyšlo, a ne jen rok.
 Copy song info	Kopírování údajů o skladbě

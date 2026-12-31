@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Arată î
 Volume percentage	Procentul volumului
 The volume as a number beside its slider.	Volumul ca număr, lângă cursorul lui.
 Lyrics and full screen extras	Extra pentru versuri și ecran complet
-Lyrics in the size you like, everywhere gravify shows them.	Versuri la dimensiunea care îți place, oriunde le arată gravify.
 Size of the lyrics	Dimensiunea versurilor
 Smaller lyrics	Versuri mai mici
 Larger lyrics	Versuri mai mari
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Opțiuni pentru versuri și ecran complet. După activare, le deschide butonul de lângă comutator.
+Options	Opțiuni
+Timing of this song	Sincronizarea piesei
+Show the lyrics later	Afișează versurile mai târziu
+Show the lyrics earlier	Afișează versurile mai devreme
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Peste 0, versurile apar mai devreme. gravify reține asta pentru această piesă.
+Back to the usual timing	Revino la sincronizarea obișnuită
 Full release date	Data completă a lansării
 The day an album came out instead of only the year.	Ziua în care a apărut un album, nu doar anul.
 Copy song info	Copiază datele melodiei

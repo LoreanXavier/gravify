@@ -19,7 +19,7 @@ pub use keys::{Order, OwnKeys};
 pub use numbers::{AllNumbers, Heard, Listening, Numbers};
 pub use shuffle::shuffle;
 pub use song::{Intent as LoopIntent, Loop, Marks, NAME as MARK_NAME};
-pub use stage::Stage;
+pub use stage::{Offsets, Set as StageSet, Stage};
 
 /// What the user does with one of them, apart from its settings.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,7 +90,7 @@ table! {
     Playing VolumeNumber, "volume-number", "Volume percentage",
         "The volume as a number beside its slider.";
     Playing StageExtras, "stage-extras", "Lyrics and full screen extras",
-        "Lyrics in the size you like, everywhere gravify shows them.";
+        "Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.";
     Lists SaveQueue, "save-queue", "Save the queue",
         "A button at the top of the queue that makes a private playlist of it.";
     Lists FairShuffle, "fair-shuffle", "Fair shuffle",
@@ -188,7 +188,7 @@ impl BuiltIns {
             Change::Rule(rule, on) => self.skip.set(rule, on),
             Change::Words(text) => self.skip.words = words(&text),
             Change::Key(order, keys) => self.keys.set(order, keys.as_deref()),
-            Change::LyricsSize(percent) => self.stage.set_size(percent),
+            Change::Stage(set) => self.stage.set(set),
             Change::Mark { song, at_ms, name } => self.marks.set(song, at_ms, name.as_deref()),
             Change::Skip { uri, name, on } => {
                 let list = if uri.kind() == gravify_model::UriKind::Artist {
@@ -219,8 +219,8 @@ pub enum Change {
     },
     /// What was chosen for it before goes away.
     Key(Order, Option<String>),
-    /// In percent of the usual size.
-    LyricsSize(u8),
+    /// An option of [`BuiltIn::StageExtras`].
+    Stage(StageSet),
     /// A place in a song. Without a name it goes away, and an empty one only has its time.
     Mark {
         song: Uri,

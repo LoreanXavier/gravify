@@ -250,6 +250,7 @@ impl Interface {
                 shell::draw(ctx, &mut view);
                 fullscreen::draw(ctx, &mut view);
                 key_tempo::popup(ctx, &mut view);
+                extensions::stage::popup(ctx, &mut view);
             }
             if let Some(input) = input {
                 ctx.input = input;

@@ -16,7 +16,7 @@ There are two kinds, and the Extensions page (profile menu, or Settings → grav
 | Loop a part | A button in the player: the first click is where the part begins, the second where it ends, the third plays the whole song again. Both ends can be moved on the progress line, and a right click on the line sets them too. Only for what plays on this PC. With a crossfade or a mix the part ends before the next song would come in |
 | Marks in songs | Named places on the progress line, kept for every song. The flag in the player adds, names and removes them |
 | Volume percentage | The volume as a number |
-| Lyrics and full screen extras | Lyrics from 70 % to 150 % of their usual size, in steps of 10 %. It counts for the large view, full screen, the card in the panel and the miniplayer, not for the classic lyrics. The closed card grows with larger lyrics, so that the next line is still seen |
+| Lyrics and full screen extras | A panel with options. It opens from the button beside the switch, and from one at the top of the big player. **Size of the lyrics:** 70 % to 150 % of the usual size, in steps of 10 %, in the large view, full screen, the card in the panel and the miniplayer, not in the classic lyrics. The closed card grows with larger lyrics, so that the next line is still seen. **Timing of this song:** shows the lyrics up to 10 seconds earlier or later, in steps of 0.1 seconds, and is kept for the 1,000 songs that were changed last. It is there while a song with timed lyrics plays |
 | Queue time | How long the songs in the queue still play |
 | Save the queue | Makes a private playlist of the song that plays and of what the queue lists, 80 songs at most. If Spotify stops taking songs in between, a message says that not all are in it. It stays private when the account makes new playlists public. Files of this PC are left out |
 | Fair shuffle | A die beside the shuffle button of a playlist, an album or Liked Songs. It loads the rest of the list and plays it in an order where every one is as likely as any other. If a part of the list does not come, it says so and plays nothing. The usual shuffle brings late what was heard lately |
@@ -46,7 +46,7 @@ There are two kinds, and the Extensions page (profile menu, or Settings → grav
 | react to a song that begins | `App::follow_rules` in `builtin.rs`, called once per song, also while the window is hidden |
 | have keys | `built_in::vim` shows how. A key that is typed into a field never arrives there |
 | change what a page shows | the page itself, with one `if`. `pages/home.rs` and `pages/album.rs` have examples |
-| have options | a field in `BuiltIns`, a variant of `Change`, and rows below the cards, like `rules()` |
+| have options | a field in `BuiltIns`, a variant of `Change`, and rows below the cards, like `rules()`, or for many of them a panel like the one in `extensions/stage.rs` |
 
 It has to do something that can be seen at once, use data that is loaded anyway, and draw nothing that grows with
 the length of a list. A single request on a click is fine, one per row or per song that plays is not. Each has a test in `crates/gravify-lab/tests/built_ins.rs`. Nothing that works against ads,

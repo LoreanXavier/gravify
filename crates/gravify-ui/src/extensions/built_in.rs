@@ -117,9 +117,6 @@ pub(super) fn cards(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
         if found.contains(&BuiltIn::SkipSongs) && v.app.has(BuiltIn::SkipSongs) {
             rules(ui, v, x, w);
         }
-        if found.contains(&BuiltIn::StageExtras) && v.app.has(BuiltIn::StageExtras) {
-            super::stage::choice(ui, v, x, w);
-        }
     }
     if none {
         let y = ui.allocate(vec2(w, 40.)).min.y;
@@ -144,9 +141,17 @@ struct Words {
 /// Most fit into the usual card. In a language with longer words the card grows.
 fn words(ui: &mut Ui, v: &View, wide: f32, one: BuiltIn) -> Words {
     let line = v.text(ui, t(one.name()), Text::SmallBold).size.y;
-    let name = v.wrapped(ui, t(one.name()), Text::SmallBold, wide - 124., 2);
+    let options = if has_options(v, one) { OPTIONS } else { 0. };
+    let name = v.wrapped(ui, t(one.name()), Text::SmallBold, wide - 124. - options, 2);
     let about = v.wrapped(ui, t(one.about()), Text::Marginal, wide - 76., 6);
     Words { more: name.size.y - line, name, about }
+}
+
+/// The room for the button that opens a panel with options, beside the switch.
+const OPTIONS: f32 = 32.;
+
+fn has_options(v: &View, one: BuiltIn) -> bool {
+    one == BuiltIn::StageExtras && v.app.has(one)
 }
 
 fn card(ui: &mut Ui, v: &mut View, area: Rect, one: BuiltIn, words: &Words) {
@@ -173,6 +178,15 @@ fn card(ui: &mut Ui, v: &mut View, area: Rect, one: BuiltIn, words: &Words) {
     let clicked = widgets::toggle(ui, v, key, right, on);
     ui.ctx.access_label(ui.make_id(key), t(one.name()));
     v.mark(ui, format!("built-in:{}", one.key()), rect(right.x - 28., right.y - 8., 28., 16.));
+    if has_options(v, one) {
+        let at = vec2(right.x - 28. - OPTIONS * 0.5 - 4., right.y);
+        let r = widgets::icon_button(ui, v, "stage-options-button", at, Icon::Settings, 16., false, true, t("Options"));
+        v.mark(ui, "stage-options-button", r.rect);
+        v.local.stage.button(&r, r.clicked, false, ui.ctx.time);
+        if r.clicked {
+            return;
+        }
+    }
     if clicked || r.clicked {
         change(v, Change::Turn(one, !on));
     }

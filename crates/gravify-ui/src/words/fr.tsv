@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Indique e
 Volume percentage	Pourcentage du volume
 The volume as a number beside its slider.	Le volume en chiffres à côté de son curseur.
 Lyrics and full screen extras	Suppléments pour les paroles et le plein écran
-Lyrics in the size you like, everywhere gravify shows them.	Les paroles à la taille qui vous convient, partout où gravify les affiche.
 Size of the lyrics	Taille des paroles
 Smaller lyrics	Paroles plus petites
 Larger lyrics	Paroles plus grandes
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Options pour les paroles et le plein écran. Une fois activé, le bouton à côté de l'interrupteur les ouvre.
+Options	Options
+Timing of this song	Calage de ce titre
+Show the lyrics later	Afficher les paroles plus tard
+Show the lyrics earlier	Afficher les paroles plus tôt
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Au-dessus de 0, les paroles arrivent plus tôt. gravify le retient pour ce titre.
+Back to the usual timing	Revenir au calage normal
 Full release date	Date de sortie complète
 The day an album came out instead of only the year.	Le jour de sortie d’un album au lieu de l’année seule.
 Copy song info	Copier les infos du titre

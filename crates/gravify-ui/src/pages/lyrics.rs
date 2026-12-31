@@ -208,7 +208,7 @@ pub(crate) fn lines(
     }
     let player = &v.app.player;
     let time = ui.ctx.time;
-    let ms = player.position_ms(time);
+    let ms = v.app.lyrics_ms(&track.uri, time);
     let count = lyrics.lines.len();
     let active = if synced { lyrics.lines.partition_point(|line| line.start_ms <= ms).checked_sub(1) } else { None };
     if synced && player.is_playing.get() && !player.is_buffering && ms < player.duration_ms {
@@ -336,7 +336,7 @@ pub(crate) fn lines(
                     }
                 }
                 if r.clicked && (!state.ignore_press || !ui.ctx.input.released) {
-                    v.act(Action::Seek(line.start_ms));
+                    v.act(Action::Seek(v.app.lyrics_place(&track.uri, line.start_ms)));
                     if !player.is_playing.get() {
                         v.act(Action::TogglePlay);
                     }

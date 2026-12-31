@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	在播放
 Volume percentage	音量百分比
 The volume as a number beside its slider.	在滑块旁以数字显示音量。
 Lyrics and full screen extras	歌词和全屏附加功能
-Lyrics in the size you like, everywhere gravify shows them.	在 gravify 显示歌词的所有地方，使用你喜欢的字号。
 Size of the lyrics	歌词大小
 Smaller lyrics	缩小歌词
 Larger lyrics	放大歌词
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	歌词和全屏的选项。启用后，点击开关旁的按钮即可打开。
+Options	选项
+Timing of this song	这首歌的时间
+Show the lyrics later	延后显示歌词
+Show the lyrics earlier	提前显示歌词
+Above 0 the lyrics come earlier. gravify remembers it for this song.	大于 0 时歌词会提前出现。gravify 会为这首歌记住此设置。
+Back to the usual timing	恢复正常时间
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息

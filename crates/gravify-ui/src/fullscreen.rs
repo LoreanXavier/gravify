@@ -10,6 +10,7 @@ use crate::widgets::{self, Shape};
 use crate::words::{called, t};
 use crate::Icon;
 use gravify_model::UriKind;
+use gravify_state::builtin::BuiltIn;
 use gravify_state::{Action, PlayingKind, Query, RightPanel};
 use rust_glass::animation::Spring;
 use rust_glass::context::Cursor;
@@ -272,7 +273,8 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     if !active && v.local.cinema.growth.open.value <= 0. {
         return;
     }
-    let above = v.local.menu.is_some() || v.app.dialog.is_some() || v.local.key_tempo.is_open();
+    let above =
+        v.local.menu.is_some() || v.app.dialog.is_some() || v.local.key_tempo.is_open() || v.local.stage.is_open();
     let escape = active && !above && ctx.input.take_key(Key::Escape);
     if escape && !std::mem::take(&mut v.local.cinema.zoom) {
         v.local.cinema.leave();
@@ -406,9 +408,12 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
             ui.painter().gradient(r, 0.0, shade.alpha(from), shade.alpha(to), vec2(0., 1.));
         }
     }
-    let kt_right = end - 252.0;
+    let modes = p.kind == PlayingKind::Audio && p.item.uri().kind() == UriKind::Track;
+    // One more button for the options of the extras, in front of the others.
+    let options = v.app.has(BuiltIn::StageExtras);
+    let kt_right = end - 252.0 - if options { 40. } else { 0. };
     let kt_w = crate::key_tempo::cinema_pill(ui, v, kt_right, y, (kt_right - a.min.x - 120.0).max(0.0));
-    let left = if kt_w > 0.0 { kt_right - kt_w } else { end - 226.0 };
+    let left = if kt_w > 0.0 { kt_right - kt_w } else { kt_right + 26. };
     if let Some(c) = v.app.player.context.as_ref().filter(|_| left > a.min.x + 84.0) {
         let at = a.min + vec2(24., 23.);
         let size = widgets::link(
@@ -429,7 +434,6 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
     } else {
         p.item.as_track().map_or(DARK.subdued, |t| theme::lyric_colors(v.app, t).2)
     };
-    let modes = p.kind == PlayingKind::Audio && p.item.uri().kind() == UriKind::Track;
     let choices = [
         (Mode::Artwork, "cinema-artwork", [Icon::Album, Icon::AlbumFilled], "Show artwork"),
         (Mode::Canvas, "cinema-canvas", [Icon::Canvas, Icon::CanvasFilled], "Show Canvas"),
@@ -465,16 +469,16 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         ui.focus_ring(id, area, 16.);
         v.tip(ui, &r, t(label));
         v.mark(ui, mark, area);
-        r.clicked && enabled
+        (r.clicked && enabled, r)
     };
     let mut mode = None;
     for (n, (m, mark, [icon, filled], label, enabled)) in choices.into_iter().enumerate().filter(|_| modes) {
         let on = m == selected;
-        if button(mark, -226.0 + n as f32 * 40., if on { filled } else { icon }, label, on, enabled || on) {
+        if button(mark, -226.0 + n as f32 * 40., if on { filled } else { icon }, label, on, enabled || on).0 {
             mode = Some(m);
         }
     }
-    let more = button("more-button", -40., Icon::More, "More options", false, true);
+    let more = button("more-button", -40., Icon::More, "More options", false, true).0;
     let toggle = button(
         "cinema-fullscreen",
         0.,
@@ -482,8 +486,13 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         if full { "Exit full screen" } else { "Enter Full screen" },
         false,
         true,
-    );
-    let close = !full && button("cinema-close", 40., Icon::Collapse, "Minimize Now Playing view", false, true);
+    )
+    .0;
+    let close = !full && button("cinema-close", 40., Icon::Collapse, "Minimize Now Playing view", false, true).0;
+    let options = options.then(|| {
+        let at = if modes { -266. } else { -80. };
+        button("cinema-options", at, Icon::Settings, "Options", false, true)
+    });
     if modes {
         let line = rect(end - 74., y - 12., 2., 24.);
         ui.painter().fill(line, 1., crate::theme::HAIR.alpha(if photo { 0.3 } else { 0.1 }));
@@ -491,6 +500,9 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
     }
     if more {
         playing::menu(ui, v, &s);
+    }
+    if let Some((clicked, r)) = options {
+        v.local.stage.button(&r, clicked, true, ui.ctx.time);
     }
     if let Some(m) = mode {
         v.local.cinema.mode = m;

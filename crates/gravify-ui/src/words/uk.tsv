@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Пока�
 Volume percentage	Гучність у відсотках
 The volume as a number beside its slider.	Гучність числом біля повзунка.
 Lyrics and full screen extras	Додатки для текстів і повного екрана
-Lyrics in the size you like, everywhere gravify shows them.	Тексти пісень у зручному розмірі всюди, де їх показує gravify.
 Size of the lyrics	Розмір тексту пісні
 Smaller lyrics	Зменшити текст
 Larger lyrics	Збільшити текст
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Параметри текстів пісень і повноекранного режиму. Після ввімкнення їх відкриває кнопка поруч із перемикачем.
+Options	Параметри
+Timing of this song	Синхронізація треку
+Show the lyrics later	Показувати текст пізніше
+Show the lyrics earlier	Показувати текст раніше
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Якщо більше 0, текст з’являється раніше. gravify запам’ятовує це для треку.
+Back to the usual timing	Повернути звичайну синхронізацію
 Full release date	Повна дата виходу
 The day an album came out instead of only the year.	День виходу альбому, а не лише рік.
 Copy song info	Копіювання даних пісні

@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	キュー
 Volume percentage	音量のパーセント表示
 The volume as a number beside its slider.	音量をスライダーの横に数字で表示します。
 Lyrics and full screen extras	歌詞と全画面の追加機能
-Lyrics in the size you like, everywhere gravify shows them.	gravifyが表示するすべての歌詞を、好みの大きさにします。
 Size of the lyrics	歌詞の大きさ
 Smaller lyrics	歌詞を小さく
 Larger lyrics	歌詞を大きく
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	歌詞と全画面表示のオプション。オンにすると、スイッチの横のボタンから開けます。
+Options	オプション
+Timing of this song	この曲のタイミング
+Show the lyrics later	歌詞を遅らせる
+Show the lyrics earlier	歌詞を早める
+Above 0 the lyrics come earlier. gravify remembers it for this song.	0より大きいと歌詞が早く表示されます。gravifyはこの曲の設定を記憶します。
+Back to the usual timing	通常のタイミングに戻す
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー

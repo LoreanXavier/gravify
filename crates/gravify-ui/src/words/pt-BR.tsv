@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Mostra no
 Volume percentage	Porcentagem do volume
 The volume as a number beside its slider.	O volume em número ao lado do controle.
 Lyrics and full screen extras	Extras para letras e tela cheia
-Lyrics in the size you like, everywhere gravify shows them.	Letras no tamanho que você quiser, em todos os lugares em que o gravify as mostra.
 Size of the lyrics	Tamanho das letras de música
 Smaller lyrics	Letra menor
 Larger lyrics	Letra maior
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Opções para a letra e a tela cheia. Com isto ativado, o botão ao lado da chave abre as opções.
+Options	Opções
+Timing of this song	Sincronia desta música
+Show the lyrics later	Mostrar a letra mais tarde
+Show the lyrics earlier	Mostrar a letra mais cedo
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Acima de 0, a letra aparece mais cedo. O gravify lembra disso para esta música.
+Back to the usual timing	Voltar à sincronia normal
 Full release date	Data de lançamento completa
 The day an album came out instead of only the year.	O dia em que um álbum saiu em vez de só o ano.
 Copy song info	Copiar informações da música

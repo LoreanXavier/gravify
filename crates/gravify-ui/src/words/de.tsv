@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Zeigt üb
 Volume percentage	Lautstärke in Prozent
 The volume as a number beside its slider.	Die Lautstärke als Zahl neben dem Regler.
 Lyrics and full screen extras	Extras für Songtexte und Vollbild
-Lyrics in the size you like, everywhere gravify shows them.	Songtexte in der Größe, die dir gefällt, überall, wo gravify sie anzeigt.
 Size of the lyrics	Größe der Songtexte
 Smaller lyrics	Songtexte kleiner
 Larger lyrics	Songtexte größer
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Optionen für Songtexte und Vollbild. Wenn das hier an ist, öffnet sie der Knopf neben dem Schalter.
+Options	Optionen
+Timing of this song	Timing dieses Songs
+Show the lyrics later	Songtext später zeigen
+Show the lyrics earlier	Songtext früher zeigen
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Über 0 kommt der Songtext früher. gravify merkt es sich für diesen Song.
+Back to the usual timing	Zurück zum normalen Timing
 Full release date	Ganzes Veröffentlichungsdatum
 The day an album came out instead of only the year.	Der Tag, an dem ein Album erschienen ist, statt nur das Jahr.
 Copy song info	Songinfos kopieren

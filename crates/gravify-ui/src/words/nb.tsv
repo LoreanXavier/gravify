@@ -1559,10 +1559,16 @@ Shows at the top of the queue for how long the songs in it still play.	Viser øv
 Volume percentage	Volum i prosent
 The volume as a number beside its slider.	Volumet som tall ved siden av glidebryteren.
 Lyrics and full screen extras	Ekstra for sangtekster og fullskjerm
-Lyrics in the size you like, everywhere gravify shows them.	Sangtekster i den størrelsen du vil ha, overalt der gravify viser dem.
 Size of the lyrics	Størrelse på sangtekster
 Smaller lyrics	Mindre sangtekst
 Larger lyrics	Større sangtekst
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Valg for sangtekster og fullskjerm. Når dette er på, åpner knappen ved siden av bryteren dem.
+Options	Valg
+Timing of this song	Timing for denne låten
+Show the lyrics later	Vis teksten senere
+Show the lyrics earlier	Vis teksten tidligere
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Over 0 kommer teksten tidligere. gravify husker det for denne låten.
+Back to the usual timing	Tilbake til vanlig timing
 Full release date	Hele utgivelsesdatoen
 The day an album came out instead of only the year.	Dagen et album kom ut, i stedet for bare året.
 Copy song info	Kopier sanginfo

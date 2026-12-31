@@ -1,7 +1,7 @@
 //! Our place for lyrics: how it opens, what it follows, and that it rests. All lyrics here are invented.
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{ImageSet, LyricLine, LyricSyllable, Lyrics, LyricsSyncType, PlaylistItemContent, Uri};
-use gravify_state::builtin::{BuiltIn, Change};
+use gravify_state::builtin::{BuiltIn, Change, StageSet};
 use gravify_state::{Action, Answer, Device, Effect, Event, Failure, RightPanel, Setting};
 use rust_glass::input::{Event as Input, Key};
 
@@ -636,7 +636,7 @@ fn without_a_song_the_message_stands_in_the_middle() {
 }
 
 fn sized(l: &mut Lab, percent: u8, on: bool) {
-    l.act(Action::Set(Setting::BuiltIn(Change::LyricsSize(percent))));
+    l.act(Action::Set(Setting::BuiltIn(Change::Stage(StageSet::Size(percent)))));
     l.built_in(BuiltIn::StageExtras.key(), on).unwrap();
 }
 const PLACES: [&str; 5] = ["stage", "full screen", "closed card", "open card", "miniplayer"];
@@ -688,7 +688,16 @@ fn the_size_of_the_lyrics_counts_in_every_place() {
 #[test]
 fn while_the_extras_are_off_or_at_the_usual_size_every_place_looks_as_before() {
     for which in PLACES {
-        let look = |percent, on| place(which, percent, on).png().unwrap();
+        // Only the button with the options is new. It stands where nothing was.
+        let button = at(&place(which, 100, true), "cinema-options").unwrap_or_default().map(|x| x as usize);
+        let look = |percent, on| {
+            let mut l = place(which, percent, on);
+            let (width, mut all) = (l.app().panels.window() as usize, l.pixels());
+            for y in button[1]..button[1] + button[3] {
+                all[(y * width + button[0]) * 4..(y * width + button[0] + button[2]) * 4].fill(0);
+            }
+            all
+        };
         let before = look(100, false);
         assert!(before == look(150, false), "{which}: a size that was chosen before it was switched off");
         assert!(before == look(100, true), "{which}: the usual size");

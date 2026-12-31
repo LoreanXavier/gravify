@@ -266,6 +266,7 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
   In between the open card keeps the sung line 40 % down. The closed card is 216 px high and has the sung line at its top,
   so that the next one is always seen before the card fades out. At the end of the song the fade is gone.
 - The size follows the width and the height of the place. The extension *Lyrics and full screen extras* makes it 70 % to 150 % of that. The closed card is higher then by the square of it, because larger lines need more rows too. Smaller lyrics leave its height alone. Lines are laid out only when they can be seen.
+- The same extension keeps an offset for each song: −10 s to 10 s in steps of 0.1 s, added to the position of the player and cut at the ends of the song. Lines, words, pauses and scrolling follow that place, in the classic lyrics too. A click on a line goes to its time minus the offset, so that this line is the sung one.
 - A line without word times lights up as a whole. With word times the light runs from left to right, or from right to left, through each syllable until the next one begins. If neither its end nor a next syllable is known, it lights up at once. Nothing is estimated from the number of letters.
 - A syllable whose end is known and that lasts at least 0.8 s is held: its letters rise one after the other and settle.
 - Lines that begin together, or overlap by at least 150 ms by their known ends, are voices of one part. The others are smaller below the first.
@@ -287,4 +288,4 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
 
 Otherwise the lyrics of Spotify stay. The name of the source stands below the last line.
 
-**Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records, an offset.
+**Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records.
