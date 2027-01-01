@@ -208,6 +208,28 @@ fn every_theme_comes_to_rest() {
     }
 }
 
+/// A light picture behind dark panels once stood still from a fifth of the slider on.
+#[test]
+fn more_of_an_own_picture_is_seen_with_each_step_of_the_slider() {
+    for (theme, much) in [("gravify", 20), ("paper", 60)] {
+        let mut l = page("/");
+        l.theme(theme).unwrap();
+        l.act(Action::Set(Setting::Theme(Intent::Edit)));
+        let mut pink = Vec::new();
+        for clear in [0.1, 0.3, 0.5, 0.7, 0.9] {
+            let mut draft = l.app().look.draft.clone().unwrap();
+            (draft.style.backdrop, draft.style.picture) = (Backdrop::Picture, "C:/pastel.png".into());
+            (draft.style.clear, draft.style.player_clear) = (clear, None);
+            l.act(Action::Set(Setting::Theme(Intent::Draft(draft))));
+            l.wait(1500);
+            l.wait(1500);
+            let [r, g, _] = pixel(&mut l, 853, 613).map(i32::from);
+            pink.push(r - g);
+        }
+        assert!(pink.windows(2).all(|w| w[1] > w[0]) && pink[4] - pink[0] > much, "{theme}: {pink:?}");
+    }
+}
+
 #[test]
 fn a_backdrop_is_seen_through_the_panels_and_a_floating_bar_keeps_its_buttons() {
     let mut l = page("/");

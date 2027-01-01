@@ -1650,6 +1650,17 @@ pub(crate) fn answer_with_library(query: &Query, count: usize) -> Answer {
 
 /// A two color picture that depends only on its address.
 pub fn picture(request: PictureRequest) -> PictureAnswer {
+    // A light picture of the user: pink in the middle and nearly white at its edges.
+    if request.url.ends_with("/pastel.png") {
+        let (width, height) = request.px;
+        let at = |i: u32, size: u32| i as f32 / size as f32 * 2.0 - 1.0;
+        let pixel = |i: u32| {
+            let away = at(i % width, width).hypot(at(i / width, height) * 0.6).min(1.0);
+            [255, 145 + (100.0 * away) as u8, 184 + (56.0 * away) as u8, 255]
+        };
+        let rgba = (0..width * height).flat_map(pixel).collect();
+        return PictureAnswer { picture: Some(Picture::new(width, height, rgba)), request };
+    }
     let seed = request.url.rsplit_once('/').map_or(&*request.url, |(name, _)| name);
     let [a, b] = [0u32, 1].map(|n| [0u32, 1, 2].map(|c| 30.0 + number((seed, n, c), 200) as f32));
     let (width, height) = request.px;

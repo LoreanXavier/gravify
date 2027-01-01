@@ -1,6 +1,6 @@
 //! Brings the chosen theme on screen: at once, or over a moment when things may move.
 
-use super::backdrop::{Backdrop, Limits};
+use super::backdrop::{Backdrop, Limits, Over, Span};
 use super::circle::Circle;
 use super::slot::{put, Looks};
 use super::Look;
@@ -21,6 +21,8 @@ struct Made {
     style: Style,
     accent: Option<RgbColor>,
     original: bool,
+    /// Of the picture behind the panels, when it is one of the user.
+    span: Option<Span>,
 }
 
 /// Which window is drawn.
@@ -42,6 +44,8 @@ pub(crate) struct Engine {
     /// The present theme came in a circle, so the main window does not go over into it again when that is through.
     opened: bool,
     limits: Option<Limits>,
+    /// How much of the window's color lies over a picture of the user.
+    veil: Option<f32>,
     pub backdrop: Backdrop,
 }
 
@@ -56,6 +60,7 @@ impl Default for Engine {
             circle: None,
             opened: false,
             limits: None,
+            veil: None,
             backdrop: Backdrop::default(),
         }
     }
@@ -69,14 +74,21 @@ impl Engine {
         let original = plain || theme.id == ORIGINAL && changed.is_none();
         let colors = changed.as_ref().unwrap_or(&scheme.colors);
         let accent = app.cover_accent().filter(|_| !plain);
+        let span = self.backdrop.span.filter(|_| theme.style.backdrop == Kind::Picture);
         let same = self.made.as_ref().is_some_and(|m| {
-            m.original == original && m.accent == accent && m.colors == *colors && m.style == theme.style
+            m.original == original
+                && m.accent == accent
+                && m.span == span
+                && m.colors == *colors
+                && m.style == theme.style
         });
         if !same {
             let name = [theme.id.clone(), scheme.name.clone()];
-            let made = Made { name, colors: colors.clone(), style: theme.style.clone(), accent, original };
+            let made = Made { name, colors: colors.clone(), style: theme.style.clone(), accent, original, span };
             let all = made.colors.resolve(made.accent);
-            let looks = made.looks(&all);
+            let over = span.map(|span| Over::new(&made.style, all, span));
+            let looks = made.looks(&all, over.as_ref());
+            self.veil = over.map(|over| over.veil);
             self.limits = (!original).then(|| Limits::new(&made.style, &all, made.colors.light));
             let still = self.made.is_none() || ctx.theme.reduce_motion || !made.style.animated;
             self.from = match (still, self.opened) {
@@ -107,7 +119,7 @@ impl Engine {
             ctx.request_repaint();
         }
         match &self.limits {
-            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits),
+            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits, self.veil),
             None => self.backdrop.clear(),
         }
         if self.circle.is_none() && !self.other {
@@ -150,24 +162,30 @@ impl Engine {
 
 impl Made {
     /// In the order of [`super::Region`].
-    fn looks(&self, all: &Resolved) -> Looks {
+    fn looks(&self, all: &Resolved, over: Option<&Over>) -> Looks {
+        let all = over.map_or(all, |over| &over.all);
         let measured = Look::ORIGINAL;
         if self.original {
             let page = self.accent.map_or(measured, |_| measured.accented(&all.page));
             return [page, page, page, page, page, measured];
         }
         let of = |ground| Look::of(ground, all.window.base, &self.style);
-        let page = of(&all.page);
+        let mut page = of(&all.page);
         // Over pictures only the shapes and the accent are those of the theme.
         let mut media = measured.accented(&all.page);
         media.radii = page.radii;
         media.shape = super::Shape { dark: true, original: false, ..page.shape };
         // Without a panel of its own the library stands on the window, and so does a player without one.
         let open = self.style.sidebar == Sidebar::Open;
-        let side = of(if open { &all.window } else { &all.side });
+        let mut side = of(if open { &all.window } else { &all.side });
         let mut player = of(if self.style.player == PlayerBar::Full { &all.window } else { &all.player });
         if let Some(through) = self.style.player_clear.filter(|_| player.shape.clear > 0.) {
             player.shape.clear = through;
+        }
+        if let Some(Over { clear, .. }) = over {
+            for (look, clear) in [&mut page, &mut side, &mut player].into_iter().zip(clear) {
+                look.shape.clear = *clear;
+            }
         }
         [page, side, of(&all.window), player, media, measured]
     }

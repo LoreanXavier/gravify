@@ -95,6 +95,11 @@ In full screen the song fills the window up to its edges in every theme but "Ori
 it as dark glass, whatever its color is in the window. So does the right panel. The accent of a light scheme gets brighter
 there, and keeps its strength when that is enough to read it.
 
+With `"backdrop": "picture"` gravify measures the darkest and the lightest place of the picture. As long as text has its
+4.5 to 1 on both, `clear` counts as it is. Otherwise text and signs first get stronger, and the share of the picture
+that can still be seen is spread over the rest of the slider. So a light picture is seen in full behind light panels, and
+about a third of it behind dark ones.
+
 Values out of range are brought into it. The path of an own picture never gets into an exported file.
 
 "Accent from the playing cover" is a setting and works with every theme.

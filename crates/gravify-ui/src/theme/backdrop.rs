@@ -8,7 +8,9 @@ use crate::motion::{Curve, BACKDROP_MS, BACKDROP_STEP};
 use crate::pictures::Pictures;
 use crate::theme::{c, from_hsv, hsv, DARK};
 use gravify_model::{ImageSet, PlaylistItemContent, RgbColor};
-use gravify_state::theme::{contrast, is_dark, mix, Backdrop as Kind, Ground, PlayerBar, Resolved, Sidebar, Style};
+use gravify_state::theme::{
+    contrast, is_dark, mix, readable, Backdrop as Kind, Ground, PlayerBar, Resolved, Sidebar, Style,
+};
 use gravify_state::{App, Picture, PictureRequest};
 use rust_glass::prelude::*;
 use rust_glass::Painter;
@@ -29,6 +31,15 @@ struct Source {
     reach: u32,
     /// `glow` is the light of a song.
     song: bool,
+    /// The picture is one of the user, see [`Over`].
+    own: bool,
+}
+
+impl Source {
+    /// The same picture, only more or less blurred or strong.
+    fn is_another_step_of(&self, other: &Source) -> bool {
+        !self.song && *self == Source { blur: self.blur, reach: self.reach, ..other.clone() }
+    }
 }
 
 /// A value that goes to another one in few steps. Each of them draws a large part of the window again, and nobody sees a
@@ -67,7 +78,11 @@ impl Slow {
 pub(crate) struct Backdrop {
     source: Option<Source>,
     waiting: Option<PictureRequest>,
-    job: Option<Job<Picture>>,
+    job: Option<Job<(Picture, Option<Span>)>>,
+    /// Of the present texture, when it is a picture of the user.
+    pub(super) span: Option<Span>,
+    /// What the present texture was made from.
+    made: Option<Source>,
     /// The present texture, and the one before it while they change places.
     images: [Option<ImageId>; 2],
     /// Those that nothing draws any more, except what is left of the theme before. See [`Self::let_go`].
@@ -101,6 +116,64 @@ fn reach(ground: RgbColor, end: RgbColor, clear: f32, inks: &[RgbColor]) -> f32 
         inks.iter().all(|&ink| contrast(ink, seen) >= 4.5)
     };
     (0..=20).rev().map(|n| n as f32 / 20.).find(|&part| fits(part)).unwrap_or(0.)
+}
+
+/// The darkest and the lightest color of a picture, without the few pixels that nobody would miss.
+pub(super) type Span = [RgbColor; 2];
+
+/// A theme over a picture that the user chose. What may be seen of it depends on the picture itself: a dark one behind
+/// dark panels, or a light one behind light ones, never makes text hard to read.
+pub(super) struct Over {
+    /// The same theme with text and signs that stand out from the picture.
+    pub all: Resolved,
+    /// How much of the picture is seen through the page, the library and the player.
+    pub clear: [f32; 3],
+    pub veil: f32,
+}
+
+/// What text needs over the most that is seen of a picture. Subdued text keeps its 4.5 and still differs from the other.
+const OVER: f32 = 5.5;
+
+/// The end of "See-through panels".
+const MOST: f32 = 0.9;
+
+impl Over {
+    pub fn new(style: &Style, mut all: Resolved, span: Span) -> Self {
+        let most = |g: &Ground| {
+            let end = if g.dark { RgbColor::new(255, 255, 255) } else { RgbColor::new(0, 0, 0) };
+            let least = OVER.min(contrast(end, g.base) * 0.95);
+            let fits = |part: f32| span.iter().all(|&c| contrast(end, mix(g.base, c, part)) >= least);
+            (0..=100).rev().map(|n| n as f32 / 100.).find(|&part| fits(part)).unwrap_or(0.)
+        };
+        // The slider goes as it says for as long as it can. What is left is spread over the rest of its way, so that
+        // each step of it still shows more of the picture.
+        let share = |wanted: f32, most: f32| {
+            let half = most / 2.;
+            if most >= MOST || wanted <= half {
+                wanted
+            } else {
+                half + half * (wanted - half) / (MOST - half)
+            }
+        };
+        let through = style.player_clear.unwrap_or(style.clear);
+        let clear = [(all.page, style.clear), (all.side, style.clear), (all.player, through)]
+            .map(|(ground, wanted)| share(wanted, most(&ground)));
+        let veil = 1. - most(&all.window);
+        let shares = [clear[0], clear[1], clear[2], 1. - veil];
+        for (g, part) in [&mut all.page, &mut all.side, &mut all.player, &mut all.window].into_iter().zip(shares) {
+            let under = [g.base, mix(g.base, span[0], part), mix(g.base, span[1], part)];
+            for (ink, least) in [
+                (&mut g.text, OVER),
+                (&mut g.subdued, 4.5),
+                (&mut g.faint, 3.),
+                (&mut g.accent, 3.),
+                (&mut g.error, 3.),
+            ] {
+                *ink = readable(*ink, &under, least);
+            }
+        }
+        Self { all, clear, veil }
+    }
 }
 
 /// What a theme allows behind its panels. It is worked out once for a theme.
@@ -194,6 +267,7 @@ impl Backdrop {
         app: &App,
         style: &Style,
         limits: &Limits,
+        over: Option<f32>,
     ) {
         let picture = match style.backdrop {
             Kind::Plain => return self.clear(),
@@ -207,14 +281,16 @@ impl Backdrop {
             },
             Kind::Picture => (!style.picture.is_empty()).then(|| address(&style.picture).into()),
         };
-        (self.veil, self.level) = (limits.veil, Slow::at(1.));
+        (self.veil, self.level) = (over.unwrap_or(limits.veil), Slow::at(1.));
+        let own = style.backdrop == Kind::Picture && picture.is_some();
         let source = Source {
             blur: if picture.is_some() { (style.blur * 100.).round() as u32 } else { 0 },
             picture,
             window: limits.window,
             glow: limits.glow,
-            reach: limits.reach,
+            reach: if own { 100 } else { limits.reach },
             song: false,
+            own,
         };
         self.make(source);
         self.go_on(ctx, pictures);
@@ -249,6 +325,7 @@ impl Backdrop {
                     blur: 0,
                     reach: shine.reach,
                     song: true,
+                    own: false,
                 });
             }
         }
@@ -267,7 +344,7 @@ impl Backdrop {
             self.waiting = source.picture.clone().map(|url| PictureRequest { url, px: size(source.blur), high: false });
             self.job = source.picture.is_none().then(|| {
                 let source = source.clone();
-                Job::start(move || Some(gradient(&source)))
+                Job::start(move || Some((gradient(&source), None)))
             });
             self.source = Some(source);
         }
@@ -280,17 +357,24 @@ impl Backdrop {
                 self.waiting = None;
                 // Without a picture there is still the gradient.
                 self.job = Some(Job::start(move || {
-                    Some(answer.map_or_else(|| gradient(&source), |picture| blurred(picture, &source)))
+                    let made = answer.map_or_else(|| gradient(&source), |picture| blurred(picture, &source));
+                    let span = source.own.then(|| span(&made));
+                    Some((made, span))
                 }));
             }
         }
         match self.job.as_mut().map(Job::poll) {
-            Some(Progress::Done(p)) => {
-                self.job = None;
-                if let Some(old) = self.images[1].take() {
-                    self.gone.push(old);
+            Some(Progress::Done((p, span))) => {
+                (self.job, self.span) = (None, span);
+                let image = ctx.add_image(p.width, p.height, p.rgba);
+                let before = std::mem::replace(&mut self.made, self.source.clone());
+                if self.made.as_ref().zip(before).is_some_and(|(now, before)| now.is_another_step_of(&before)) {
+                    // A slider is being moved. A fade for each of its steps would be a flicker.
+                    self.gone.extend(self.images[0].replace(image));
+                    return ctx.request_repaint();
                 }
-                self.images[1] = self.images[0].replace(ctx.add_image(p.width, p.height, p.rgba));
+                self.gone.extend(self.images[1].take());
+                self.images[1] = self.images[0].replace(image);
                 self.tops = [self.source.as_ref().filter(|s| s.song).map(|s| s.window), self.tops[0]];
                 // The fade of a new texture begins at nothing.
                 self.seen = Slow::at(0.);
@@ -321,7 +405,7 @@ impl Backdrop {
 
     /// The window went to the tray, and the graphics card has been emptied.
     pub fn forget(&mut self) {
-        *self = Self::default();
+        *self = Self { span: self.span, ..Self::default() };
     }
 
     /// Waits for the texture. Only the lab and the tests may do that.
@@ -448,6 +532,19 @@ fn blurred(mut p: Picture, source: &Source) -> Picture {
         *pixel = [c.r, c.g, c.b, 255];
     }
     p
+}
+
+fn span(p: &Picture) -> Span {
+    let pixels = p.rgba.as_chunks::<4>().0;
+    let black = RgbColor::new(0, 0, 0);
+    let some = pixels.iter().step_by((pixels.len() / 4096).max(1)).map(|c| RgbColor::new(c[0], c[1], c[2]));
+    let mut some: Vec<_> = some.map(|c| (contrast(c, black), c)).collect();
+    some.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let few = some.len() / 100;
+    match (some.get(few), some.iter().nth_back(few)) {
+        (Some(dark), Some(light)) => [dark.1, light.1],
+        _ => [black; 2],
+    }
 }
 
 /// Blurring mixes the colors of a picture to a grey. This brings some of them back.
@@ -588,7 +685,7 @@ mod tests {
         let (mut ctx, mut pictures) = (Context::new(), Pictures::default());
         ctx.begin_frame(vec2(800., 600.), 1., 0., &[]);
         let limits = Limits::new(&theme.style, &all, None);
-        backdrop.begin(&mut ctx, &mut pictures, &App::new(1440, &Default::default()), &theme.style, &limits);
+        backdrop.begin(&mut ctx, &mut pictures, &App::new(1440, &Default::default()), &theme.style, &limits, None);
         (backdrop.source.clone().unwrap(), all, theme.style.clear)
     }
 
@@ -632,6 +729,7 @@ mod tests {
                             blur: 0,
                             reach: shine.reach,
                             song: true,
+                            own: false,
                         };
                         let light = gradient(&source);
                         let clear =
@@ -669,7 +767,15 @@ mod tests {
         let shine = limits.shine(RgbColor::from_u32(0x4a6fc0));
         assert!(shine.reach > 90, "a blue cover may be seen: {shine:?}");
         let window = limits.window;
-        let p = gradient(&Source { picture: None, window, glow: shine.color, blur: 0, reach: shine.reach, song: true });
+        let p = gradient(&Source {
+            picture: None,
+            window,
+            glow: shine.color,
+            blur: 0,
+            reach: shine.reach,
+            song: true,
+            own: false,
+        });
         let row = |y: u32| (0..p.width).map(move |x| ((y * p.width + x) * 4) as usize).map(|i| &p.rgba[i..i + 3]);
         // A smooth texture takes something from the next row, so that one is dark too.
         let above = (p.height as f32 * LOW) as u32 + 1;
@@ -678,6 +784,101 @@ mod tests {
         let dark = u32::from(window.r) + u32::from(window.g) + u32::from(window.b);
         let [left, right] = [&last[..40], &last[120..]].map(|part| part.iter().sum::<u32>() - 40 * dark);
         assert!(left * 2 > right * 3, "most of it is on the left: {left} and {right}");
+    }
+
+    /// A pastel picture such as people take, and the ends of what there can be.
+    fn pictures() -> [Picture; 4] {
+        let of = |f: &dyn Fn(f32) -> [u8; 3]| {
+            let pixel = |i: u32| {
+                let [r, g, b] = f(((i % 92) as f32 / 46. - 1.).hypot(((i / 92) as f32 / 26. - 1.) * 0.6).min(1.));
+                [r, g, b, 255]
+            };
+            Picture::new(92, 52, (0..92 * 52).flat_map(pixel).collect())
+        };
+        let way = |from: u8, to: u8, part: f32| (f32::from(from) + (f32::from(to) - f32::from(from)) * part) as u8;
+        [
+            of(&|away| [255, way(145, 245, away), way(184, 240, away)]),
+            of(&|_| [255; 3]),
+            of(&|_| [0; 3]),
+            of(&|away| [way(0, 255, away); 3]),
+        ]
+    }
+
+    #[test]
+    fn more_of_an_own_picture_is_seen_with_every_step_and_text_stays_readable() {
+        for theme in built_in() {
+            for scheme in &theme.schemes {
+                let all = scheme.colors.resolve(None);
+                for (n, picture) in pictures().iter().enumerate() {
+                    let span = span(picture);
+                    let mut last = [0.; 3];
+                    for step in 1..=9 {
+                        let mut style = theme.style.clone();
+                        (style.clear, style.player_clear) = (step as f32 / 10., None);
+                        let Over { all: over, clear, veil } = Over::new(&style, all, span);
+                        let at = format!("{} {}, picture {n}, {step}0 %: {clear:?}", theme.id, scheme.name);
+                        assert!(clear[0] > last[0] + 0.01, "{at} after {last:?}");
+                        assert!(clear.iter().zip(last).all(|(now, last)| *now > last), "{at} after {last:?}");
+                        last = clear;
+                        let grounds = [(over.page, clear[0]), (over.side, clear[1]), (over.player, clear[2])];
+                        for (g, part) in grounds.into_iter().chain([(over.window, 1. - veil)]) {
+                            for seen in span.map(|c| mix(g.base, c, part)) {
+                                let has = [(g.text, 4.5), (g.subdued, 4.5), (g.accent, 3.), (g.faint, 3.)];
+                                let bad = has.iter().find(|(ink, least)| contrast(*ink, seen) < least * 0.97);
+                                assert!(bad.is_none(), "{at}: {bad:?} on {seen:?}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Moving "See-through panels" does not touch an own picture, and a step of "Blur" takes its place at once.
+    #[test]
+    fn a_slider_makes_no_fade_for_each_of_its_steps() {
+        let mut ctx = Context::new();
+        let (mut backdrop, mut pictures) = (Backdrop::default(), Pictures::default());
+        let app = App::new(1440, &Default::default());
+        let mut theme = built_in().iter().find(|t| t.id == "haze").unwrap().clone();
+        theme.style.backdrop = Kind::Gradient;
+        let all = theme.schemes[0].colors.resolve(None);
+        let mut time = 0.;
+        let mut frame = |backdrop: &mut Backdrop, style: &Style, later: f64| {
+            time += later;
+            ctx.begin_frame(vec2(800., 600.), 1., time, &[]);
+            backdrop.begin(&mut ctx, &mut pictures, &app, style, &Limits::new(style, &all, None), None);
+            backdrop.finish();
+            backdrop.begin(&mut ctx, &mut pictures, &app, style, &Limits::new(style, &all, None), None);
+        };
+        frame(&mut backdrop, &theme.style, 0.);
+        frame(&mut backdrop, &theme.style, 2.);
+        assert!(backdrop.seen.now >= 1.);
+        let mut others = 0;
+        for step in 3..=9 {
+            theme.style.clear = step as f32 / 10.;
+            let before = backdrop.source.clone();
+            frame(&mut backdrop, &theme.style, 0.02);
+            others += usize::from(backdrop.source != before);
+            assert!(backdrop.seen.now >= 1. && backdrop.images[1].is_none(), "it fades in again at {step}0 %");
+        }
+        assert!(others > 2, "{others}");
+
+        (theme.style.backdrop, theme.style.picture) = (Kind::Picture, "C:/a.png".into());
+        frame(&mut backdrop, &theme.style, 0.02);
+        let source = backdrop.source.clone();
+        theme.style.clear = 0.1;
+        frame(&mut backdrop, &theme.style, 0.02);
+        assert_eq!(backdrop.source, source);
+    }
+
+    #[test]
+    fn a_light_picture_behind_light_panels_is_seen_as_far_as_the_slider_says() {
+        let paper = built_in().iter().find(|t| t.id == "paper").unwrap();
+        let mut style = paper.style.clone();
+        (style.clear, style.player_clear) = (0.9, None);
+        let over = Over::new(&style, paper.schemes[0].colors.resolve(None), span(&pictures()[0]));
+        assert_eq!(over.clear, [0.9; 3]);
     }
 
     #[test]
