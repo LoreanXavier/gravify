@@ -199,7 +199,7 @@ pub(super) fn progress(ui: &mut Ui, v: &mut View, a: Rect, edge: bool, ad: bool,
     if !r.held && p.next_second(ui.ctx.time).is_some() {
         let pixels = f64::from(a.width() * ui.ctx.pixels_per_point);
         let next = (ms as f64 * pixels / max as f64).floor() + 1.0;
-        let delta = (next * max as f64 / pixels - ms as f64).max(1.0);
+        let delta = (next * max as f64 / pixels - ms as f64).clamp(1.0, 60_000.0);
         ui.ctx.request_repaint_after(Duration::from_secs_f64(delta / 1000.0 / f64::from(p.speed.get())));
     }
     if let Some(node) = ui.ctx.access_edit(id) {

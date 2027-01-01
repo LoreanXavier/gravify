@@ -20,7 +20,9 @@ impl Heights {
         let mut j = i + 1;
         while j <= count {
             *self.0.entry(j).or_default() += delta;
-            j += j.isolate_lowest_one();
+            // From the highest bit it would begin again at 0 and never end.
+            let Some(next) = j.checked_add(j.isolate_lowest_one()) else { break };
+            j = next;
         }
         true
     }
@@ -52,5 +54,12 @@ mod tests {
         assert_eq!(sizes.first(119.0, 10_000, 20.0), 3);
         assert_eq!(sizes.first(200.0, 10_000, 20.0), 8);
         assert!(sizes.0.len() < 20);
+    }
+
+    #[test]
+    fn no_count_is_too_large() {
+        let mut sizes = Heights::default();
+        assert!(sizes.measure(3, usize::MAX, 20.0, 60.0));
+        assert_eq!(sizes.top(4, 20.0), 120.0);
     }
 }

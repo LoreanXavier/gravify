@@ -435,7 +435,9 @@ impl Interface {
             self.app.drew(now);
         }
         if let Some(at) = self.app.next_change(now) {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - now).max(0.0)));
+            if let Ok(wait) = std::time::Duration::try_from_secs_f64((at - now).max(0.0)) {
+                ctx.request_repaint_after(wait);
+            }
         }
         todo
     }

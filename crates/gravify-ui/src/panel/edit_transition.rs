@@ -730,8 +730,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         ui.painter().fill(wf_box, Corner::Circular(*radius::PANEL), RAISED.base);
         let ov = v.local.edit_transition.recipe.overlap.clone().unwrap_or_default();
         let dur_ms = ov.duration_ms.max(0) as u64;
-        let max_a = dur_a.saturating_sub(dur_ms).max(1);
-        let max_b = dur_b.saturating_sub(dur_ms).max(1);
+        let max_a = dur_a.saturating_sub(dur_ms).clamp(1, i32::MAX as u64);
+        let max_b = dur_b.saturating_sub(dur_ms).clamp(1, i32::MAX as u64);
         let bounds = |start: i32, total: u64| -> Option<(f32, f32)> {
             if dur_ms == 0 || total == 0 {
                 return None;
@@ -1051,7 +1051,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
                         if *idx < vec.len() {
                             let min_x = if *idx > 0 { vec[*idx - 1].position } else { 0.0 };
                             let max_x = if *idx + 1 < vec.len() { vec[*idx + 1].position } else { 1.0 };
-                            vec[*idx] = TransitionCurvePoint { position: nx.clamp(min_x, max_x), value: ny };
+                            // The service may tell points in the wrong order or beyond the ends.
+                            vec[*idx] = TransitionCurvePoint { position: nx.min(max_x).max(min_x), value: ny };
                         }
                     }
                 }

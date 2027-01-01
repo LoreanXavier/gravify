@@ -76,7 +76,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             state.selection = Some(Selection::new(rows.len(), Caps { multiple: true, select_mode: false }));
             state.focused = None;
             state.rows = Some(snapshot.clone());
-            state.length_ms = rows.iter().map(|r| r.item.duration_ms()).sum();
+            state.length_ms = rows.iter().map(|r| r.item.duration_ms()).fold(0, u64::saturating_add);
         }
         if rows.is_empty() && (state.history || p.playing.is_none() && v.app.jam.session.is_none()) {
             empty(ui, v, state.history);

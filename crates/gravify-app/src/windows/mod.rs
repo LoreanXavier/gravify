@@ -637,6 +637,8 @@ impl Native {
     }
 
     fn quit(&mut self, ctx: &mut Context, after: After) {
+        // Without this line the end of the log cannot tell a wish from a crash.
+        gravify_log::note!("app", "asked to end, and then: {after:?}");
         self.quitting = true;
         *self.after.lock().unwrap_or_else(|e| e.into_inner()) = after;
         ctx.window_command(HostCommand::Close);
@@ -646,6 +648,7 @@ impl Native {
     pub fn goes_to_tray(&mut self, ctx: &mut Context, runtime: &Runtime) -> bool {
         let goes = hides(self.quitting, self.thread.is_some(), &runtime.settings());
         if goes {
+            gravify_log::note!("app", "the window goes to the tray");
             ctx.hide_window();
         }
         goes

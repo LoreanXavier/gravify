@@ -415,6 +415,44 @@ fn edit_transition_panel_edits_presets_curves_saves_and_guards_unsaved_changes()
     assert_eq!(lab.app().panels.right_panel.open(), None);
 }
 
+/// The points of a list come in the order in which the service tells them, also when that makes no sense.
+#[test]
+fn a_point_between_two_in_the_wrong_order_can_be_dragged() {
+    use gravify_model::{TransitionCurvePoint, TransitionPresetData};
+    let mut lab = page("/");
+    lab.bend_answers(Box::new(|answer| match answer {
+        Answer::Mix(mut lens) => {
+            for transition in lens.items.iter_mut().filter_map(|(_, _, mix)| mix.transition.as_mut()) {
+                let preset = transition.preset.get_or_insert_with(TransitionPresetData::default);
+                preset.has_curve_overrides = true;
+                preset.volume_out_curve =
+                    [0.9, 0.5, 0.1].map(|at| TransitionCurvePoint { position: at, value: at }).into();
+            }
+            Answer::Mix(lens)
+        }
+        other => other,
+    }));
+    lab.act(Action::Go(gravify_state::Location::parse("/playlist/mixed").unwrap()));
+    click(&mut lab, "transition-chip:Custom");
+    wait_for(&mut lab, "edit-transition-panel");
+    lab.step(&Step::Hover(name("edit-transition-panel"))).unwrap();
+    lab.step(&Step::Wheel(6.)).unwrap();
+    lab.wait(300);
+    click(&mut lab, "customise-curves");
+    lab.step(&Step::Wheel(4.)).unwrap();
+    lab.wait(300);
+    let middle = lab.find(&name("curve-canvas")).unwrap();
+    lab.step(&Step::Drag(Target::At(middle.x, middle.y), Target::At(middle.x + 30., middle.y - 10.))).unwrap();
+    click(&mut lab, "edit-transition-save");
+    let moved = lab.effects().iter().find_map(|e| match e {
+        Effect::Change(Change::SetTransition { recipe: Some(r), .. }) => {
+            Some(r.preset.as_ref()?.volume_out_curve[1].value)
+        }
+        _ => None,
+    });
+    assert!(moved.is_some_and(|value| value > 0.5), "the point did not move: {moved:?}");
+}
+
 #[test]
 fn edit_transition_unsaved_guards_chip_panel_and_leaving_playlist() {
     let mut lab = page("/playlist/mixed");

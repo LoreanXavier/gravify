@@ -191,8 +191,12 @@ pub struct Outcome {
     pub effects: Vec<String>,
 }
 
+/// Changes an answer before the interface gets it.
+pub type Bend = Box<dyn FnMut(gravify_state::Answer) -> gravify_state::Answer>;
+
 /// The interface with answers that arrive one frame after they were asked for.
 struct Screen {
+    bend: Option<Bend>,
     library_size: usize,
     showcase: bool,
     content: Option<std::sync::Arc<content::Content>>,
@@ -284,6 +288,10 @@ impl Screen {
                         }
                         other => other,
                     });
+                    let answer = match &mut self.bend {
+                        Some(bend) => answer.map(bend),
+                        None => answer,
+                    };
                     events.push(AppEvent::Answer(query, answer));
                 }
                 Effect::Player(order) => {
@@ -479,6 +487,7 @@ impl Lab {
             }
         }
         let screen = Screen {
+            bend: None,
             library_size,
             showcase: setup.showcase,
             content: setup.content.clone(),
@@ -1037,6 +1046,23 @@ impl Lab {
     /// Drops the state of all widgets, as it happens to a page that has not been drawn for some minutes.
     pub fn forget_widgets(&mut self) {
         self.host.ctx.clear_states();
+    }
+
+    /// From now on every answer goes through `bend`. What was answered before is forgotten.
+    pub fn bend_answers(&mut self, bend: Bend) {
+        self.screen.bend = Some(bend);
+        self.screen.ui.app.store = Default::default();
+    }
+
+    /// Draws no pictures from now on. Everything else happens as before.
+    pub fn without_pictures(&mut self) {
+        self.host.set_on_demand(true);
+    }
+
+    /// The names of everything that is marked and on screen.
+    pub fn names(&self) -> Vec<String> {
+        let seen = self.screen.ui.marks.iter().flatten().filter(|m| m.visible.is_positive());
+        seen.map(|m| m.name.clone()).collect()
     }
 
     /// While this is on, questions and pictures stay unanswered.

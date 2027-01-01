@@ -46,7 +46,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
                 description: None,
             };
             let mut facts = Facts { list: Vec::new(), color: crate::theme::HAIR.alpha(0.7), keep_dot: false };
-            let added_up = || list.rows.whole().map(|rows| rows.loaded().map(|(_, t)| t.duration_ms).sum());
+            let added_up =
+                || list.rows.whole().map(|rows| rows.loaded().map(|(_, t)| t.duration_ms).fold(0, u64::saturating_add));
             let length = v.app.store.liked_length.view(&()).ready().copied().or_else(added_up);
             music::songs(&mut facts.list, list.rows.len() as u64, length.unwrap_or(0));
             let name = v.app.store.account.view(&()).ready().map_or("", |a| &a.display_name);

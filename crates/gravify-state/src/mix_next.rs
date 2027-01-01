@@ -83,7 +83,7 @@ impl App {
         let at = self.player.position_ms(now);
         let (then, was) = self.next_mix.seen;
         // Nobody plays more than twice as fast.
-        let jumped = at + 1_000 < was || at as f64 > was as f64 + (now - then) * 2_200.0 + 1_500.0;
+        let jumped = at.saturating_add(1_000) < was || at as f64 > was as f64 + (now - then) * 2_200.0 + 1_500.0;
         self.next_mix.seen = (now, at);
         let uris = [a.item.uri(), b.item.uri()];
         let mixed = self.store.mixing(&list).is_some_and(|m| m.is_active());
@@ -97,7 +97,7 @@ impl App {
         }
         let before = self.next_mix.recipe.take().filter(|_| same && !jumped);
         let settled = |r: &TransitionRecipe| {
-            r.ours && r.overlap.as_ref().is_some_and(|o| at + SETTLED_MS >= o.start_a_ms.max(0) as u64)
+            r.ours && r.overlap.as_ref().is_some_and(|o| at.saturating_add(SETTLED_MS) >= o.start_a_ms.max(0) as u64)
         };
         let recipe = if mixed {
             // The list may name a song by another address than the player.
@@ -115,7 +115,7 @@ impl App {
             stored.cloned().map(addressed).or_else(|| {
                 let plain = PlaylistItemMix::default();
                 let (mix_a, mix_b) = (x.map_or(&plain, |x| x.1), y.map_or(&plain, |y| y.1));
-                let from_ms = if at > READY_MS { at + READY_MS } else { 0 };
+                let from_ms = if at > READY_MS { at.saturating_add(READY_MS) } else { 0 };
                 let new = self.transition_after(
                     Side::new(&a.uid, &a.item, mix_a),
                     Side::new(&b.uid, &b.item, mix_b),

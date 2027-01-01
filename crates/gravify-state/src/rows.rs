@@ -15,6 +15,8 @@ fn revision() -> u64 {
 /// So many pages of a list are on their way at once, as many as the runtime sends to one server. More would only stand in
 /// front of the page that somebody scrolls to next.
 pub const ON_THE_WAY: usize = 6;
+/// No list is that long. Every frame looks at all the pages of one, so a count that is nonsense would stop the window.
+const MOST_ROWS: usize = 10_000_000;
 
 /// So many seconds after a change of a list the same change may still be told by the server.
 const ECHO: f64 = 10.;
@@ -65,7 +67,7 @@ enum Asked {
 impl<T> Rows<T> {
     pub fn new(total: usize, page: usize) -> Self {
         Self {
-            total,
+            total: total.min(MOST_ROWS),
             page: page.max(1),
             pages: Arc::default(),
             prefix: 0,
@@ -117,9 +119,11 @@ impl<T> Rows<T> {
         (at / self.page, at % self.page)
     }
 
-    /// The first row of a page.
+    /// The first row of a page. For one behind the last that has any, the end.
     fn start(&self, page: usize) -> usize {
-        page * self.page - self.gaps.iter().flat_map(|g| g.range(..page)).map(|(_, n)| n).sum::<usize>()
+        // A gap that reaches to the end is longer than its page.
+        let missing = |(p, n): (&usize, &usize)| *n.min(&((page - p) * self.page));
+        page * self.page - self.gaps.iter().flat_map(|g| g.range(..page)).map(missing).sum::<usize>()
     }
 
     pub fn get(&self, index: usize) -> Option<&T> {
@@ -311,7 +315,7 @@ impl<T> Rows<T> {
     where
         T: Clone,
     {
-        let p = offset / self.page;
+        let (p, total) = (offset / self.page, total.min(MOST_ROWS));
         if self.asked.get(&p) == Some(&Asked::Stale) {
             self.asked.remove(&p);
             return;
@@ -330,11 +334,25 @@ impl<T> Rows<T> {
                 Arc::make_mut(last.get_mut()).truncate(end);
             }
             if let Some(gaps) = &mut self.gaps {
-                gaps.retain(|p, missing| *p < pages && *missing < self.page.min(total - *p * self.page));
+                gaps.retain(|p, missing| {
+                    if *p >= pages {
+                        return false;
+                    }
+                    // What is there counts, also where the page became shorter.
+                    let room = self.page.min(total - *p * self.page);
+                    let (long, rows) = (*missing >= room, self.pages.get(p).map_or(0, |rows| rows.len()));
+                    *missing = (*missing).min(room.saturating_sub(rows));
+                    *missing > 0 && (!long || rows > 0)
+                });
             }
             self.outdate();
         }
         self.asked.remove(&p);
+        // An earlier page was empty, so the list ends there. This one was on its way already, and what it lacks is counted.
+        let ended = self.gaps.as_ref().and_then(|gaps| gaps.range(..p).next_back());
+        if ended.is_some_and(|(q, missing)| q * self.page + missing > p * self.page) {
+            return;
+        }
         let expected = self.page.min(total.saturating_sub(p * self.page));
         if let Some(gaps) = self.gaps.as_mut().filter(|_| offset.is_multiple_of(self.page)) {
             gaps.remove(&p);
@@ -692,6 +710,65 @@ mod tests {
         assert_eq!(r.ask(0..5), [0]);
         r.arrived(0, 100, (0..30).collect());
         assert_eq!((r.len(), r.get(29), r.get(30)), (61, Some(&29), Some(&30)));
+    }
+
+    /// Several pages are on the way when the first empty one shows that the service counted too much.
+    #[test]
+    fn empty_pages_one_after_the_other_take_nothing_away_twice() {
+        let mut r: Rows<u32> = Rows::new(100, 30).with_gaps();
+        r.arrived(0, 100, (0..30).collect());
+        assert_eq!(r.ask(30..100), [30, 60, 90]);
+        r.arrived(30, 100, vec![]);
+        r.arrived(60, 100, vec![]);
+        assert_eq!(r.len(), 30);
+        r.arrived(90, 100, (90..95).collect());
+        assert_eq!((r.len(), r.loaded().count(), r.get(29), r.get(30)), (30, 30, Some(&29), None));
+        assert!(r.is_complete() && r.ask(0..100).is_empty() && r.next_page().is_none());
+    }
+
+    #[test]
+    fn a_count_that_is_nonsense_is_not_believed() {
+        let mut r: Rows<u32> = Rows::new(usize::MAX, 50);
+        r.arrived(0, usize::MAX, (0..50).collect());
+        assert_eq!((r.len(), r.absent().count(), r.total()), (MOST_ROWS, MOST_ROWS / 50 - 1, MOST_ROWS));
+        r.arrived(50, usize::MAX, (50..100).collect());
+        assert_eq!((r.len(), r.get(99)), (MOST_ROWS, Some(&99)));
+    }
+
+    /// Answers in any order, with pages that are short or empty and a count that changes.
+    #[test]
+    fn a_list_with_gaps_never_has_less_than_nothing() {
+        let mut state = 11u64;
+        let mut below = |n: usize| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (state >> 33) as usize % n
+        };
+        for round in 0..3000 {
+            let page = 1 + below(6);
+            let mut total = below(60);
+            let mut r: Rows<usize> = Rows::new(total, page).with_gaps();
+            for _ in 0..30 {
+                match below(12) {
+                    0 => total = below(60),
+                    1 => r.outdate(),
+                    2 => r.trim(1 + below(4)),
+                    _ => {
+                        r.ask(0..total);
+                        let p = below(total.div_ceil(page).max(1));
+                        let full = page.min(total.saturating_sub(p * page));
+                        let rows = [full, full, 0, below(full + 1)][below(4)];
+                        r.arrived(p * page, total, (0..rows).map(|i| p * page + i).collect());
+                    }
+                }
+                let len = r.len();
+                assert!(len <= r.total(), "round {round}: {len} of {}", r.total());
+                let loaded: Vec<_> = r.loaded().map(|(i, row)| (i, *row)).collect();
+                assert!(loaded.windows(2).all(|w| w[0].0 < w[1].0), "round {round}");
+                assert!(loaded.iter().all(|(i, row)| *i < len && r.get(*i) == Some(row)), "round {round}: {loaded:?}");
+                assert!(r.absent().all(|rows| rows.end <= len && loaded.iter().all(|(i, _)| !rows.contains(i))));
+                assert!(r.next_page().is_none_or(|i| i < len) && r.missing().end <= len.max(r.missing().start));
+            }
+        }
     }
 
     #[test]
