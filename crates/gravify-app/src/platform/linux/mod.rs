@@ -1,6 +1,7 @@
 //! Linux native integration: MPRIS2, StatusNotifierItem tray, Freedesktop notifications,
 //! single-instance Unix socket handover, `.desktop` autostart and `spotify:` handler, XDG Portal file dialogs.
 
+mod artwork;
 mod desktop;
 mod dialog;
 mod instance;
@@ -89,7 +90,8 @@ struct Wishes {
 
 enum Tell {
     Now(Box<Now>, bool),
-    Cover(Arc<str>),
+    Cover(Arc<str>, Option<gravify_state::Picture>),
+    ToastTimeout,
     Wishes(Wishes),
     Visible(bool),
     Focused(bool),
@@ -382,7 +384,7 @@ impl Native {
             if other || cover != self.cover {
                 self.cover = cover;
                 if let Some(request) = self.cover.clone() {
-                    runtime.request_picture(request);
+                    runtime.request_picture_with_priority(request, gravify_runtime::PicturePriority::High);
                 }
             }
         }
@@ -399,7 +401,7 @@ impl Native {
 
     pub fn picture(&self, answer: &PictureAnswer) {
         if self.cover.as_ref() == Some(&answer.request) {
-            self.send(Tell::Cover(answer.request.url.clone()));
+            self.send(Tell::Cover(answer.request.url.clone(), answer.picture.clone()));
         }
     }
 
@@ -455,6 +457,38 @@ impl Native {
     }
 }
 
+// Materialise the original cached bytes, or use the decoded image if disk caching is off.
+fn local_art(
+    dir: &Path,
+    covers: &gravify_runtime::PictureService,
+    url: &str,
+    decoded: Option<gravify_state::Picture>,
+) -> Option<PathBuf> {
+    let key = DiskCache::key_for_url(url);
+    let bytes = covers.cache().get(&key);
+    std::fs::create_dir_all(dir).ok()?;
+    let (ext, data) = match bytes {
+        Some(b) if b.starts_with(b"\x89PNG") => ("png", b),
+        Some(b) if b.starts_with(&[0xff, 0xd8]) => ("jpg", b),
+        _ => {
+            use image::ImageEncoder;
+            let pic = decoded?;
+            let mut data = Vec::new();
+            image::codecs::png::PngEncoder::new(&mut data)
+                .write_image(&pic.rgba, pic.width, pic.height, image::ExtendedColorType::Rgba8)
+                .ok()?;
+            ("png", data)
+        }
+    };
+    let path = dir.join(format!("cover-{key}.{ext}"));
+    let tmp = path.with_extension("tmp");
+    if std::fs::write(&tmp, data).and_then(|_| std::fs::rename(&tmp, &path)).is_err() {
+        let _ = std::fs::remove_file(tmp);
+        return None;
+    }
+    Some(path)
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_dbus_worker(
     mut rx: async_mpsc::UnboundedReceiver<Tell>,
@@ -475,12 +509,20 @@ async fn run_dbus_worker(
     let mut mpris: Option<mpris::Mpris> = None;
     let mut wishes: Option<Wishes> = None;
     let mut now = Now::nothing();
-    let mut cover_url: Option<Arc<str>> = None;
+    let mut toast = artwork::Toast::default();
+    let mut recent = artwork::Recent::default();
     let mut cover_file: Option<PathBuf> = None;
+    let mut waiting_for_cover = false;
     let mut icon_file: Option<PathBuf> = None;
     let mut focused = false;
 
-    while let Some(msg) = rx.recv().await {
+    loop {
+        let message = match toast.deadline {
+            Some(end) => tokio::time::timeout_at(end.into(), rx.recv()).await.unwrap_or(Some(Tell::ToastTimeout)),
+            None => rx.recv().await,
+        };
+        let Some(msg) = message else { break };
+        let mut fresh = false;
         match msg {
             Tell::Wishes(next) => {
                 let prev = wishes.replace(next.clone());
@@ -514,7 +556,7 @@ async fn run_dbus_worker(
                 if next.controls && mpris.is_none() {
                     mpris = mpris::Mpris::start(ask.clone()).await.ok();
                     if let Some(m) = &mpris {
-                        let art = cover_file.as_ref().map(|p| format!("file://{}", p.display()));
+                        let art = artwork::media_uri(cover_file.as_deref(), now.cover(COVER));
                         m.update(now.clone(), art, false).await;
                     }
                 } else if !next.controls {
@@ -522,44 +564,43 @@ async fn run_dbus_worker(
                 }
             }
             Tell::Now(next, seeked) => {
-                let other = !next.same_item(&now);
+                let changed = next.cover(COVER) != now.cover(COVER);
+                // Match the request in Native::publish, including consecutive tracks on the same album.
+                let requested = changed || !next.same_item(&now);
                 now = *next;
-                if other {
-                    cover_url = None;
-                    cover_file = None;
+                if changed {
+                    cover_file = now
+                        .cover(COVER)
+                        .and_then(|url| recent.get(url).or_else(|| local_art(&dir, &covers, url, None)));
+                    if let (Some(url), Some(path)) = (now.cover(COVER), &cover_file) {
+                        recent.remember(url, path);
+                    }
                 }
-                let art = cover_file.as_ref().map(|p| format!("file://{}", p.display()));
+                if requested {
+                    waiting_for_cover = now.cover(COVER).is_some() && cover_file.is_none();
+                }
                 if let Some(m) = &mpris {
+                    let art = artwork::media_uri(cover_file.as_deref(), now.cover(COVER));
                     m.update(now.clone(), art, seeked).await;
                 }
-                let toasts_on = wishes.as_ref().is_some_and(|w| w.toasts);
                 if let Some(n) = &mut notifier {
-                    if n.wants(&now, toasts_on, focused) {
-                        n.show(&now, cover_file.as_deref()).await;
+                    fresh = n.wants(&now, wishes.as_ref().is_some_and(|w| w.toasts), focused);
+                }
+            }
+            Tell::Cover(url, picture) => {
+                if cover_file.is_none() && now.cover(COVER) == Some(url.as_ref()) {
+                    // A failed answer also ends the wait. A stale answer must not release the next track.
+                    waiting_for_cover = false;
+                    cover_file = local_art(&dir, &covers, &url, picture);
+                    if let Some(path) = &cover_file {
+                        recent.remember(&url, path);
+                    }
+                    if let (Some(m), Some(path)) = (&mpris, &cover_file) {
+                        m.update(now.clone(), Some(artwork::file_uri(path)), false).await;
                     }
                 }
             }
-            Tell::Cover(url) => {
-                if now.cover(COVER) == Some(&*url) {
-                    cover_url = Some(url.clone());
-                    let key = DiskCache::key_for_url(&url);
-                    if let Some(bytes) = covers.cache().get(&key) {
-                        let ext = if bytes.starts_with(b"\x89PNG") { "png" } else { "jpg" };
-                        let path = dir.join(format!("cover-{key}.{ext}"));
-                        if std::fs::create_dir_all(&dir).is_ok() && std::fs::write(&path, bytes).is_ok() {
-                            if let Some(old) = cover_file.replace(path.clone()) {
-                                if old != path {
-                                    let _ = std::fs::remove_file(old);
-                                }
-                            }
-                            if let Some(m) = &mpris {
-                                let art = Some(format!("file://{}", path.display()));
-                                m.update(now.clone(), art, false).await;
-                            }
-                        }
-                    }
-                }
-            }
+            Tell::ToastTimeout => {}
             Tell::Visible(v) => {
                 if let Some(t) = &tray {
                     t.set_visible(v).await;
@@ -570,11 +611,21 @@ async fn run_dbus_worker(
                 if let Some(n) = &notifier {
                     n.clear().await;
                 }
-                if let Some(old) = cover_file.take() {
-                    let _ = std::fs::remove_file(old);
-                }
-                let _ = &cover_url;
                 break;
+            }
+        }
+        let status = if focused || now.is_ad() || now.title().is_empty() || !wishes.as_ref().is_some_and(|w| w.toasts) {
+            artwork::Status::Suppressed
+        } else if !now.is_playing {
+            artwork::Status::Paused
+        } else if waiting_for_cover {
+            artwork::Status::Waiting
+        } else {
+            artwork::Status::Ready
+        };
+        if toast.update(fresh, status, std::time::Instant::now()) {
+            if let Some(n) = &notifier {
+                n.show(&now, cover_file.as_deref()).await;
             }
         }
     }

@@ -63,6 +63,10 @@ impl Notifier {
         let replaces = self.last_id.load(Ordering::Relaxed);
         let actions = vec!["default", "Open"];
         let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
+        let art = cover_path.map(super::artwork::file_uri);
+        if let Some(uri) = art.as_deref() {
+            hints.insert("image-path", Value::from(uri));
+        }
         hints.insert("category", Value::from("x-gnome.music"));
         hints.insert("desktop-entry", Value::from("gravify"));
         hints.insert("transient", Value::from(true));

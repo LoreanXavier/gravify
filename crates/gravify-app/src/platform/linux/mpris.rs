@@ -18,16 +18,13 @@ const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
 
 #[derive(Clone)]
 struct Shared {
-    now: Arc<Mutex<Now>>,
-    art_url: Arc<Mutex<Option<String>>>,
+    current: Arc<Mutex<(Now, Option<String>)>>,
     ask: Asker,
 }
 
 impl Shared {
     fn snapshot(&self) -> (Now, Option<String>) {
-        let now = self.now.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let art = self.art_url.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        (now, art)
+        self.current.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 
@@ -317,8 +314,7 @@ pub struct Mpris {
 
 impl Mpris {
     pub async fn start(ask: Asker) -> zbus::Result<Self> {
-        let shared =
-            Shared { now: Arc::new(Mutex::new(Now::nothing())), art_url: Arc::new(Mutex::new(None)), ask: ask.clone() };
+        let shared = Shared { current: Arc::new(Mutex::new((Now::nothing(), None))), ask: ask.clone() };
         let conn = zbus::connection::Builder::session()?
             .serve_at(PATH, Root { ask })?
             .serve_at(PATH, Player { shared: shared.clone() })?
@@ -337,8 +333,7 @@ impl Mpris {
         let metadata = metadata_map(&now, art_url.as_deref());
         let pos_us = (now.position_ms(Instant::now()) as i64).saturating_mul(1000);
         {
-            *self.shared.now.lock().unwrap_or_else(|e| e.into_inner()) = now.clone();
-            *self.shared.art_url.lock().unwrap_or_else(|e| e.into_inner()) = art_url;
+            *self.shared.current.lock().unwrap_or_else(|e| e.into_inner()) = (now.clone(), art_url);
         }
         let Ok(emitter) = SignalEmitter::new(&self.conn, PATH) else { return };
         let mut changed: HashMap<&str, Value<'_>> = HashMap::new();
