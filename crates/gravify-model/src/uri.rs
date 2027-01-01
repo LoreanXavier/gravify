@@ -129,6 +129,11 @@ impl Uri {
             return Err(UriError { input: input.to_string(), reason: "missing 'spotify:' prefix" });
         }
         let rest = &trimmed["spotify:".len()..];
+        if rest.starts_with('/') {
+            // `spotify://user/name`, as other programs turn a link to the web player into one to the app.
+            let path = rest.trim_start_matches('/');
+            return Self::from_path(input, path.strip_prefix("open.spotify.com/").unwrap_or(path));
+        }
         if rest.is_empty() || !rest.contains(':') {
             return Err(UriError { input: input.to_string(), reason: "missing resource identifier" });
         }
@@ -155,6 +160,10 @@ impl Uri {
         if !host.eq_ignore_ascii_case("open.spotify.com") && !host.eq_ignore_ascii_case("play.spotify.com") {
             return Err(UriError { input: url.to_string(), reason: "unsupported Spotify web host" });
         }
+        Self::from_path(url, path_and_query)
+    }
+
+    fn from_path(input: &str, path_and_query: &str) -> Result<Self, UriError> {
         let path = path_and_query.split(['?', '#']).next().unwrap_or("");
         let mut parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
         if parts.first().is_some_and(|s| s.starts_with("intl-")) {
@@ -165,7 +174,7 @@ impl Uri {
                 .or_else(|_| Self::parse(&format!("spotify:user:{username}:playlist:{id}"))),
             ["user", username] => Self::parse(&format!("spotify:user:{username}")),
             [kind, id] if !id.is_empty() => Self::parse(&format!("spotify:{kind}:{id}")),
-            _ => Err(UriError { input: url.to_string(), reason: "unrecognized open.spotify.com path" }),
+            _ => Err(UriError { input: input.to_string(), reason: "unrecognized open.spotify.com path" }),
         }
     }
 

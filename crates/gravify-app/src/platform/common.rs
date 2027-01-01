@@ -73,7 +73,7 @@ pub fn page(text: &str) -> Option<Uri> {
 }
 
 pub fn link(text: &str) -> Option<Uri> {
-    let allowed = |c: char| c.is_ascii_alphanumeric() || ":%-_.~?=&#+@".contains(c);
+    let allowed = |c: char| c.is_ascii_alphanumeric() || ":/%-_.~?=&#+@".contains(c);
     page(text.strip_prefix("spotify:").filter(|rest| rest.chars().all(allowed)).map(|_| text)?)
 }
 

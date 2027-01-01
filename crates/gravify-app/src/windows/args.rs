@@ -58,7 +58,7 @@ pub fn page(text: &str) -> Option<Uri> {
 /// An address any web page may have handed over: only `spotify:`, and only characters that such an address needs.
 /// Which checks the official client makes here is `unconfirmed`.
 pub fn link(text: &str) -> Option<Uri> {
-    let allowed = |c: char| c.is_ascii_alphanumeric() || ":%-_.~?=&#+@".contains(c);
+    let allowed = |c: char| c.is_ascii_alphanumeric() || ":/%-_.~?=&#+@".contains(c);
     page(text.strip_prefix("spotify:").filter(|rest| rest.chars().all(allowed)).map(|_| text)?)
 }
 
@@ -78,6 +78,24 @@ mod tests {
         assert_eq!(start, expected);
         assert!(parse(&["--maximized"]).maximized && parse(&["--updated"]).updated);
         assert_eq!(parse(&["--mu=..\\up", "--mu="]).apart, None);
+    }
+
+    /// The plugins that open links of Discord in the app write them so.
+    #[test]
+    fn a_link_with_slashes_leads_to_the_same_page() {
+        for (text, uri) in [
+            ("spotify://user/somebody", Uri::user("somebody")),
+            ("spotify:user:somebody", Uri::user("somebody")),
+            ("spotify://user/somebody/", Uri::user("somebody")),
+            ("spotify://track/t?si=1", Uri::track("t")),
+            ("spotify:/album/a", Uri::album("a")),
+            ("spotify://open.spotify.com/intl-de/playlist/p", Uri::playlist("p")),
+        ] {
+            assert_eq!(parse(&[&format!("--protocol-uri={text}")]).uri, Some(uri), "{text}");
+        }
+        for bad in ["spotify://", "spotify://user", "spotify:///", "spotify://a/b/c/d"] {
+            assert_eq!(link(bad), None, "{bad}");
+        }
     }
 
     #[test]
