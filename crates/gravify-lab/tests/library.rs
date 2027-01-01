@@ -25,6 +25,69 @@ fn bounds(lab: &Lab, label: &str) -> [f32; 4] {
 }
 
 #[test]
+fn discover_shortcut_preserves_folder_filters_and_back_navigation() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.built_in("discover-shortcut", true).unwrap();
+    lab.act(Action::DragLeft(480));
+    lab.wait(400);
+    walk(&mut lab, &[click("library-item#2"), Step::Wait(600)]);
+    assert!(found(&lab, "Rename Folder"));
+    assert!(found(&lab, "Playlists") && found(&lab, "Albums"));
+    let [_, y, _, h] = bounds(&lab, "Playlists");
+    assert!(y + h <= bounds(&lab, "Discover")[1]);
+    lab.act(Action::SetLeft(LeftState::Collapsed));
+    lab.wait(600);
+    let [_, top, _, height] = bounds(&lab, "Discover");
+    let [_, create, _, size] = bounds(&lab, "Create");
+    let [_, back, _, arrow] = bounds(&lab, "Back");
+    assert!(back + arrow <= create);
+    assert!(create + size <= top);
+    assert!(top + height <= bounds(&lab, "library-item")[1]);
+    walk(&mut lab, &[click("Back"), Step::Wait(500)]);
+    assert!(!found(&lab, "Back"));
+    assert!(bounds(&lab, "Discover")[1] < top);
+}
+
+#[test]
+fn discover_shortcut_reclaims_only_an_unused_folder_filter_row() {
+    use gravify_state::{Answer, Event, Query};
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.built_in("discover-shortcut", true).unwrap();
+    let original = bounds(&lab, "Discover");
+    let sidebar_right = original[0] + original[2];
+    walk(&mut lab, &[click("library-item#2"), Step::Wait(500)]);
+    let query = lab
+        .requests()
+        .iter()
+        .find(|q| matches!(q, Query::Library(view, 0) if view.folder.is_some()))
+        .expect("folder request")
+        .clone();
+    lab.hold_answers(true);
+    lab.act(Action::Reload);
+    lab.act(Action::Want(query.clone()));
+    let Answer::Library(mut page) = gravify_lab::fake::answer(&query) else { unreachable!() };
+    // A nonempty list can still contain no supported buttons.
+    page.available_filters = vec!["Downloaded".into()];
+    lab.event(Event::Answer(query, Ok(Answer::Library(page))));
+    lab.wait(500);
+    assert!(found(&lab, "Rename Folder"));
+    // Home shelves also use "carousel-scroller". Only check the library column.
+    let has_library_filters = lab
+        .outcome()
+        .elements
+        .iter()
+        .any(|e| e.name == "carousel-scroller" && e.rect[0] < sidebar_right);
+    assert!(!has_library_filters);
+    let [_, y, _, h] = bounds(&lab, "Discover");
+    assert_eq!(y, original[1] - 48.);
+    assert!(y + h <= bounds(&lab, "sort-and-view-picker")[1]);
+    lab.hold_answers(false);
+    walk(&mut lab, &[click("Back"), Step::Wait(500)]);
+    assert_eq!(bounds(&lab, "Discover"), original);
+    assert!(found(&lab, "Playlists"));
+}
+
+#[test]
 fn filters_search_and_rail() {
     let mut lab = Lab::new(&Setup::default()).unwrap();
     assert_eq!(bounds(&lab, "entity-image"), [24., 221., 48., 48.]);

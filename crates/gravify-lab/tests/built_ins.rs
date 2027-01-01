@@ -28,6 +28,23 @@ fn on(l: &mut Lab, one: BuiltIn) {
 }
 
 #[test]
+fn discover_shortcut_opens_the_category_and_can_be_removed() {
+    let mut l = page("/");
+    assert!(!has(&l, "Discover"));
+    on(&mut l, BuiltIn::DiscoverShortcut);
+    for (language, label) in [("da", "Opdag"), ("tr", "Keşfet"), ("en", "Discover")] {
+        l.act(Action::Set(Setting::Language(language.into())));
+        l.wait(400);
+        click(&mut l, label);
+        assert_eq!(l.app().page().route, Route::Genre("0JQ5DAtOnAEpjOgUKwXyxj".into()));
+        l.act(Action::Go(Route::Home.into()));
+        l.wait(400);
+    }
+    l.built_in("discover-shortcut", false).unwrap();
+    assert!(!has(&l, "Discover"));
+}
+
+#[test]
 fn the_page_has_a_switch_for_each_and_the_settings_lead_to_it() {
     let mut l = page("/preferences");
     click(&mut l, "settings-search-button");

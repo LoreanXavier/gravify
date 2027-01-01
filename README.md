@@ -54,7 +54,7 @@ gravify is not affiliated with or endorsed by Spotify.
   starts with. The theme Original looks like the official client.
 - **Themes.** Eighteen are included, many with several color schemes. You can edit them, write your own, and import the
   colors of a Spicetify theme. [How themes work](docs/themes.md)
-- **Extensions.** Twenty are included, all off until you switch them on: change key and tempo, repeat a part
+- **Extensions.** Twenty-one are included, all off until you switch them on: change key and tempo, repeat a part
   of a song, keep the queue as a playlist, sort by tempo or key, choose keys of your own, see what you listened to and
   more. You can add your own in JavaScript. They run in a sandbox
   and ask before they may do anything. [How extensions work](docs/extensions.md)

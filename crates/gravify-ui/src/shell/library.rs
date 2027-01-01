@@ -260,6 +260,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         && key.filters.is_empty()
         && key.text.is_empty()
         && key.folder.is_none();
+    let filters = if rail || empty_root { Vec::new() } else { controls::visible_filters(&key, available) };
     // Measured before a click on "Back", like the list that is drawn below.
     let rail_top = 115. + sidebar.rail_back();
     sidebar.header(ui, v, area, rail, full, empty_root);
@@ -279,7 +280,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
     } else if full {
         110.
     } else {
-        header_height(area.width()) + 90.
+        header_height(area.width()) + FILTER_ROW + TOOLBAR
     };
     if full && !layout.grid() && !empty_root {
         items::columns(ui, v, body);
@@ -287,6 +288,18 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
     }
     // Beside a page the search and the order scroll away with the list. The full library keeps them in its header.
     let head = if rail || full || empty_root { 0. } else { TOOLBAR };
+    // Start below the native header, including folder navigation and any visible filter chips.
+    // Reserve space before scrolling so the shortcut cannot cover a library item.
+    if !full && v.app.has(gravify_state::builtin::BuiltIn::DiscoverShortcut) {
+        if !rail && key.folder.is_some() && filters.is_empty() {
+            body.min.y -= FILTER_ROW;
+        }
+        let y = body.min.y - head;
+        if area.max.y - y >= 108. {
+            controls::discover(ui, v, rect(area.min.x + 8., y, area.width() - 16., 44.), rail);
+            body.min.y += 48.;
+        }
+    }
     let mut pane = body;
     pane.min.y -= head;
     let length = match &stored {
@@ -299,7 +312,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         sidebar.top = 0.;
     }
     if !rail && !empty_root {
-        sidebar.toolbar(ui, v, area, pane, &key, available, full);
+        sidebar.toolbar(ui, v, area, pane, &key, filters, full);
     }
     let clip = ui.clip;
     ui.clip = clip.intersect(pane);
@@ -367,6 +380,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
 fn create_label(width: f32) -> bool {
     width - 32. >= 300.
 }
+
+const FILTER_ROW: f32 = 48.;
 
 /// Height of the row with the search and the order above the items.
 const TOOLBAR: f32 = 42.;

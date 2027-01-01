@@ -1656,6 +1656,9 @@ Every song is in this list once.	這份清單中的每首歌都只出現一次�
 Remove {0} duplicate?	要移除 {0} 首重複的歌曲嗎？
 Remove {0} duplicates?	要移除 {0} 首重複的歌曲嗎？
 One of each stays in the list: {0}.	每首歌都會在清單中保留一份：{0}。
+Discover	探索
+Discover shortcut	探索捷徑
+Open Discover from Your Library.	從你的音樂庫開啟「探索」。
 Hide podcasts on Home	隱藏首頁上的 Podcast
 Only music on Home: no shows, episodes or audiobooks.	首頁只顯示音樂：沒有節目、單集或有聲書。
 Vim keys	Vim 按鍵

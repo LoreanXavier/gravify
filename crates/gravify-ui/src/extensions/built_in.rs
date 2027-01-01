@@ -60,6 +60,7 @@ fn icon(one: BuiltIn) -> Icon {
         BuiltIn::CopyLyrics => Icon::Lyrics,
         BuiltIn::SongDetails => Icon::Info,
         BuiltIn::Duplicates => Icon::Trash,
+        BuiltIn::DiscoverShortcut => Icon::DiscoverCompass,
         BuiltIn::HidePodcasts => Icon::Podcast,
         BuiltIn::OwnKeys => Icon::Keyboard,
         BuiltIn::VimKeys => Icon::ArrowDown,

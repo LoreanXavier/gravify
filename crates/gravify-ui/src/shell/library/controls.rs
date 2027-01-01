@@ -62,6 +62,31 @@ fn icon(ui: &mut Ui, v: &mut View, name: &'static str, area: Rect, glyph: Icon) 
     r
 }
 
+// https://open.spotify.com/genre/0JQ5DAtOnAEpjOgUKwXyxj
+// Use the same hub route as Charts and New Releases, independent of the Browse language.
+const DISCOVER: &str = "0JQ5DAtOnAEpjOgUKwXyxj";
+
+pub(super) fn discover(ui: &mut Ui, v: &mut View, area: Rect, rail: bool) {
+    let active = matches!(&v.app.page().route, Route::Genre(id) if id.as_ref() == DISCOVER);
+    let title = t("Discover");
+    let r = button(ui, v, title, area);
+    if active || r.hovered {
+        let color = if r.held || active { TINTED.press } else { ELEVATED.highlight };
+        ui.painter().fill(area, *radius::BASE, color);
+    }
+    let x = if rail { area.center().x } else { area.min.x + 32. };
+    ui.painter().icon(vec2(x, area.center().y), 24., Icon::DiscoverCompass, *GREEN);
+    if rail {
+        hint(ui, v, &r, title, motion::LIBRARY_TIP);
+    } else {
+        let text = rect(area.min.x + 64., area.min.y, area.width() - 72., area.height());
+        label(ui, v, text, title, Text::BodyBold, if active { *GREEN } else { DARK.text });
+    }
+    if r.clicked && !active {
+        v.act(Action::Go(Route::Genre(DISCOVER.into()).into()));
+    }
+}
+
 fn menu_item(name: &'static str, icon: Icon, action: Action) -> Entry {
     Entry::Item { label: t(name).into(), icon: Some(icon), enabled: true, action }
 }
@@ -231,7 +256,7 @@ impl Sidebar {
         a: Rect,
         pane: Rect,
         key: &LibraryView,
-        available: &[Arc<str>],
+        filters: Vec<Filter>,
         full: bool,
     ) {
         let y = if full { a.min.y + 70. } else { pane.min.y + 2. - self.top };
@@ -255,9 +280,14 @@ impl Sidebar {
             a.min.x + 8.,
             a.min.y + if full { 61. } else { header_height(a.width()) },
             if full { (start - a.min.x - 16.).min(410.) } else { a.width() - 16. },
-            48.,
+            FILTER_ROW,
         );
-        self.chips(ui, v, chips, key, available);
+        if filters.is_empty() {
+            self.chips_left = 0.;
+            self.chips_max = 0.;
+        } else {
+            self.chips(ui, v, chips, key, filters);
+        }
         let clip = ui.clip;
         if !full {
             ui.clip = clip.intersect(pane);
@@ -311,7 +341,7 @@ impl Sidebar {
         ui.clip = clip;
     }
 
-    fn chips(&mut self, ui: &mut Ui, v: &mut View, area: Rect, key: &LibraryView, available: &[Arc<str>]) {
+    fn chips(&mut self, ui: &mut Ui, v: &mut View, area: Rect, key: &LibraryView, mut chips: Vec<Filter>) {
         use Filter::*;
         let clip = ui.clip;
         ui.clip = clip.intersect(area);
@@ -326,13 +356,7 @@ impl Sidebar {
         glide(ui, id, area, [true, true], &mut self.chips_left, self.chips_max);
         let mut x = area.min.x + 8. - self.chips_left;
         let y = area.min.y + 8.;
-        let mut chips = key.filters.clone();
-        if chips.is_empty() {
-            chips.extend([Playlists, PodcastsAndShows, Albums, Artists, Audiobooks, Events].into_iter().filter(|f| {
-                available.is_empty()
-                    || available.iter().any(|a| a.as_ref() == f.as_api_str() || a.as_ref() == filter_label(*f))
-            }));
-        } else {
+        if !key.filters.is_empty() {
             let clear = rect(x, y, 32., 32.);
             ui.painter().fill(clear, Corner::Circular(16.), TINTED.base);
             let r = icon(ui, v, "Clear filters", clear, Icon::Close);
@@ -520,6 +544,22 @@ pub(super) fn rail_arrow(sidebar: Rect) -> Rect {
     rect(sidebar.min.x + 20., sidebar.min.y + 64., 32., 32.)
 }
 
+/// Layout and rendering must agree on whether there is a filter row.
+/// Keep selected filters even if the current response does not list them.
+pub(super) fn visible_filters(key: &LibraryView, available: &[Arc<str>]) -> Vec<Filter> {
+    use Filter::*;
+    if !key.filters.is_empty() {
+        return key.filters.clone();
+    }
+    [Playlists, PodcastsAndShows, Albums, Artists, Audiobooks, Events]
+        .into_iter()
+        .filter(|f| {
+            available.is_empty()
+                || available.iter().any(|a| a.as_ref() == f.as_api_str() || a.as_ref() == filter_label(*f))
+        })
+        .collect()
+}
+
 fn filter_label(f: Filter) -> &'static str {
     t(if f == Filter::PodcastsAndShows { "Podcasts" } else { f.as_api_str() })
 }
@@ -651,4 +691,20 @@ fn every_order_has_a_name_that_is_translated() {
     for sort in [Sort::Recents, Sort::RecentlyAdded, Sort::Alphabetical, Sort::Creator, Sort::Custom] {
         assert!(crate::words::ours(sort_label(sort)), "{}", sort_label(sort));
     }
+}
+
+#[test]
+fn visible_filters_keep_active_choices_and_match_localised_names() {
+    use crate::words::speak;
+    use gravify_state::settings::Language;
+    let mut key = LibraryView::default();
+    let hidden = [Arc::<str>::from(Filter::Downloaded.as_api_str())];
+    assert!(visible_filters(&key, &hidden).is_empty());
+    assert!(visible_filters(&key, &[]).contains(&Filter::Playlists));
+    speak(Language::Danish);
+    let shown = visible_filters(&key, &[filter_label(Filter::Playlists).into(), Filter::Albums.as_api_str().into()]);
+    speak(Language::English);
+    assert_eq!(shown, [Filter::Playlists, Filter::Albums]);
+    key.filters.push(Filter::Playlists);
+    assert_eq!(visible_filters(&key, &hidden), [Filter::Playlists]);
 }

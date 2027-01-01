@@ -1656,6 +1656,9 @@ Every song is in this list once.	このリストに重複している曲はあ�
 Remove {0} duplicate?	重複している{0}曲を削除しますか？
 Remove {0} duplicates?	重複している{0}曲を削除しますか？
 One of each stays in the list: {0}.	それぞれ1曲ずつリストに残ります: {0}。
+Discover	発見
+Discover shortcut	「発見」へのショートカット
+Open Discover from Your Library.	マイライブラリから「発見」を開きます。
 Hide podcasts on Home	ホームでポッドキャストを隠す
 Only music on Home: no shows, episodes or audiobooks.	ホームには音楽だけを表示します。番組、エピソード、オーディオブックは表示しません。
 Vim keys	Vimキー

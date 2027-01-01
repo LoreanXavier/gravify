@@ -122,6 +122,8 @@ icons! {
         / [Flat(2., "M21 4V8H17M21 8A9.5 9.5 0 1 0 6.5 20"), Flat(1.75, "M8.5 13L11.5 11.5V20M18.75 11.75H14.5V15.25H17A2 2 0 0 1 17 19.25H14")];
 
     Bars: [Flat(2.5, "M3 5.5V16M8 1.5V16M13 9.5V16")];
+    DiscoverCompass: [RING, Fill("M11.9 4.1L9.4 9.4L4.1 11.9L6.6 6.6Z")]
+        / [LARGE_RING, Fill("M18 6L14 14L6 18L10 10Z")];
     Search: [GLASS] / [Stroke(2., "M10.5 2A8.5 8.5 0 1 1 10.5 19A8.5 8.5 0 1 1 10.5 2ZM16.5 16.5L21.6 21.6")];
     Home: [Stroke(1.5, "M.75 15V5L8 .75L15.25 5V15H10V10H6V15Z")] / [Stroke(2., HOME)];
     HomeFilled: [Fill("M0 16V4.5L8 0L16 4.5V16H9.25V11H6.75V16H0Z")]

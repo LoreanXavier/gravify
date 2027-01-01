@@ -27,6 +27,7 @@ There are two kinds, and the Extensions page (profile menu, or Settings → grav
 | Copy lyrics | All lyrics of the song that plays, from its menu and from the menu of a line. A right click on a line copies that line or its verse without the extension too, except in the classic view, which gets its menu from it |
 | Song details | Release date, label, ISRC, length, plays, tempo and key, from the menu of a song. One request when it is opened, plus one for tempo and key if they are not known yet. A click on a line copies it |
 | Remove duplicates | Finds songs that are in a list more than once |
+| Discover shortcut | A compass in Your Library opens Discover, including when the sidebar is collapsed |
 | Hide podcasts on Home | Only music on Home |
 | Your own keys | Twelve commands of the player, each with a key of your own: click on one on the Extensions page and press the key. Letters, signs and function keys, alone or with Ctrl, Alt and Shift. A key that does something in the whole window keeps doing that and is refused. With Vim keys on, your own come first. They rest while you type and while another window is in front |
 | Vim keys | Scroll and go back with the keys of vim |

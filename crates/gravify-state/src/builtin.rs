@@ -110,6 +110,8 @@ table! {
         "Release date, label, ISRC, tempo and key of a song, from its menu.";
     Lists Duplicates, "duplicates", "Remove duplicates",
         "Finds songs that are in a playlist or in Liked Songs more than once, from the menu of the list.";
+    Window DiscoverShortcut, "discover-shortcut", "Discover shortcut",
+        "Open Discover from Your Library.";
     Window HidePodcasts, "hide-podcasts", "Hide podcasts on Home",
         "Only music on Home: no shows, episodes or audiobooks.";
     Window OwnKeys, "own-keys", "Your own keys",

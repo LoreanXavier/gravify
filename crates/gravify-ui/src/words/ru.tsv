@@ -1656,6 +1656,9 @@ Every song is in this list once.	Каждый трек есть в списке 
 Remove {0} duplicate?	Удалить {0} повтор?
 Remove {0} duplicates?	Удалить {0} повтор?|Удалить {0} повтора?|Удалить {0} повторов?
 One of each stays in the list: {0}.	По одному экземпляру останется в списке: {0}.
+Discover	Открытия
+Discover shortcut	Ярлык раздела «Открытия»
+Open Discover from Your Library.	Открывайте раздел «Открытия» из медиатеки.
 Hide podcasts on Home	Скрыть подкасты на главной
 Only music on Home: no shows, episodes or audiobooks.	На главной только музыка: без шоу, выпусков и аудиокниг.
 Vim keys	Клавиши Vim
