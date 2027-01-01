@@ -465,8 +465,10 @@ impl Lab {
                 let image = fake::picture(PictureRequest { url: "lab/video".into(), px: (416, 234), high: false })
                     .picture
                     .unwrap();
+                let size = gravify_ui::rust_glass::vec2(image.width as f32, image.height as f32);
                 let texture = host.ctx.add_image(image.width, image.height, image.rgba);
-                ui.local.video.frame = Some((gravify_ui::panel::VideoSource::Item(now.item.uri().clone()), texture));
+                ui.local.video.frame =
+                    Some((gravify_ui::panel::VideoSource::Item(now.item.uri().clone()), texture, size));
             }
         }
         let screen = Screen {
@@ -670,8 +672,14 @@ impl Lab {
 
     /// Shows a frame of one colour for the clip at `url`, as the decoder of the program does.
     pub fn seed_canvas_frame(&mut self, url: &str, color: [u8; 4]) {
-        let image = self.host.ctx.add_image(9, 16, color.repeat(9 * 16));
-        self.video().frame = Some((gravify_ui::panel::VideoSource::Canvas(url.into()), image));
+        self.seed_clip(url, (9, 16), color.repeat(9 * 16));
+    }
+
+    /// The same with the pixels of a frame of any shape.
+    pub fn seed_clip(&mut self, url: &str, (width, height): (u32, u32), rgba: Vec<u8>) {
+        let image = self.host.ctx.add_image(width, height, rgba);
+        let size = gravify_ui::rust_glass::vec2(width as f32, height as f32);
+        self.video().frame = Some((gravify_ui::panel::VideoSource::Canvas(url.into()), image, size));
         self.wait(50);
     }
 

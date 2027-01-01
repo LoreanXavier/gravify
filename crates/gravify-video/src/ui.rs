@@ -2,7 +2,7 @@
 use crate::{Frame, Request, Video};
 use gravify_runtime::Runtime;
 use gravify_ui::panel::VideoSource;
-use gravify_ui::rust_glass::{Context, ImageId};
+use gravify_ui::rust_glass::{vec2, Context, ImageId};
 use gravify_ui::{Interface, Todo};
 
 pub struct Canvas {
@@ -34,11 +34,11 @@ impl Canvas {
         let wanted = self.active.as_ref().filter(|_| Self::enabled(ui));
         let moves = Self::moves(ui);
         let local = &mut ui.local.video;
-        if wanted.is_none() || wanted != local.frame.as_ref().map(|(source, _)| source) {
+        if wanted.is_none() || wanted != local.frame.as_ref().map(|(source, ..)| source) {
             if let Some(image) = self.texture.take() {
                 ctx.remove_image(image);
             }
-            if matches!(local.frame, Some((VideoSource::Canvas(_), _))) {
+            if matches!(local.frame, Some((VideoSource::Canvas(_), ..))) {
                 local.frame = None;
                 local.first_frame = None;
             }
@@ -51,9 +51,10 @@ impl Canvas {
                 if local.frame.is_none() {
                     local.first_frame = Some(ctx.time);
                 }
+                let size = vec2(frame.width as f32, frame.height as f32);
                 let image = upload(ctx, self.texture.take(), frame);
                 self.texture = Some(image);
-                local.frame = Some((source, image));
+                local.frame = Some((source, image, size));
             }
         }
         let todo = ui.frame(ctx);
