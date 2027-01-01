@@ -166,6 +166,36 @@ fn an_export_can_be_read_again_and_says_nothing_about_this_computer() {
 }
 
 #[test]
+fn nothing_that_was_chosen_for_an_own_picture_leaves_or_comes_in() {
+    let mut theme = built_in()[4].clone();
+    let before = theme.export();
+    assert!(!before.contains("picture_"), "as in every version before");
+    let style = &mut theme.style;
+    (style.picture, style.picture_at) = ("C:/Users/somebody/beach.gif".into(), [0.2, 1.]);
+    (style.picture_size, style.picture_moves) = (PictureSize::Whole, PictureMoves::Slow);
+    // The theme has a gradient again, and keeps it.
+    assert_eq!(theme.export(), before);
+    let text = serde_json::to_string(&theme).unwrap();
+    assert!(text.contains("picture_at"));
+    assert_eq!(import("haze.json", &text).unwrap().theme.style, built_in()[4].style);
+}
+
+#[test]
+fn themes_of_older_and_newer_versions_are_read() {
+    let mut theme = built_in()[4].clone();
+    (theme.style.backdrop, theme.style.picture) = (Backdrop::Picture, "C:/a.png".into());
+    let old = serde_json::to_string(&theme).unwrap();
+    assert!(!old.contains("picture_"), "as 0.9.1 wrote it");
+    let style = Theme::parse(&old).unwrap().style;
+    assert_eq!((style.picture.as_str(), style.backdrop), ("C:/a.png", Backdrop::Picture));
+    assert_eq!((style.picture_size, style.picture_at), (PictureSize::Fill, [0.5; 2]));
+    assert_eq!(style.picture_moves, PictureMoves::Normal);
+    // What this version does not know yet is left out. 0.9.1 reads the settings of an own picture the same way.
+    let new = old.replace("\"blur\"", "\"picture_turns\":\"left\",\"picture_at\":[-3,1e9],\"blur\"");
+    assert_eq!(Theme::parse(&new).unwrap().style, Style { picture_at: [0., 1.], ..style });
+}
+
+#[test]
 fn an_installed_font_goes_along_by_its_name_only() {
     let mut theme = built_in()[4].clone();
     assert!(!theme.export().contains("font_family"), "as in every version before");

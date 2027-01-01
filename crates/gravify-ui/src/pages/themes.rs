@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 mod editor;
 mod fonts;
+mod own_picture;
 mod thumbnail;
 
 /// A theme and one of its schemes.

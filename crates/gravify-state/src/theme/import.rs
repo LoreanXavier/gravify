@@ -1,7 +1,7 @@
 //! Theme files of other people: our own format, and `color.ini` of Spicetify with all its schemes.
 
 use super::color::{contrast, mix};
-use super::{Backdrop, Colors, Hex, Scheme, Style, Theme};
+use super::{Colors, Hex, Scheme, Style, Theme};
 use gravify_model::RgbColor;
 use std::collections::HashMap;
 
@@ -29,9 +29,7 @@ pub fn import(file: &str, text: &str) -> Result<Imported, String> {
     if lower.ends_with(".json") || text.trim_start().starts_with('{') {
         let mut theme = Theme::parse(text)?;
         // A path from another computer is of no use, and one on a server would tell that server who is here.
-        if !std::mem::take(&mut theme.style.picture).is_empty() {
-            theme.style.backdrop = Backdrop::Plain;
-        }
+        theme.style.forget_picture();
         return Ok(Imported { theme, skipped: Vec::new(), spicetify: false });
     }
     let (schemes, skipped) = schemes(text);

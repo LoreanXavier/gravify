@@ -3,8 +3,9 @@
 
 mod apply;
 pub(crate) use apply::{font_found, Found};
-mod backdrop;
+pub(crate) mod backdrop;
 mod circle;
+mod film;
 mod slot;
 
 pub(crate) use apply::{Engine, Window};

@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	좋아요 표시한 곡에서 {0}곡을 
 Quit gravify	gravify 종료
 Estimated key: {0}	추정 조성: {0}
 An estimate, may be wrong	추정값이라 틀릴 수 있어요
+Picture size	이미지 크기
+Fill the window	창 채우기
+Show all of it	전체 표시
+Position	위치
+Movement	움직임
+Slow	느리게
+Stands still	정지
+Drag to move it.	드래그해서 옮기세요.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	이 이미지를 열 수 없습니다. gravify는 256 MB 이하의 JPEG, PNG, GIF, WebP 파일을 읽습니다.
+A light picture shows best behind a light theme.	밝은 이미지는 밝은 테마 뒤에서 가장 잘 보입니다.
+A dark picture shows best behind a dark theme.	어두운 이미지는 어두운 테마 뒤에서 가장 잘 보입니다.
 Strip at the right edge	오른쪽 가장자리의 띠
 It opens the Now playing view. Without it, the player bar has a button for that.	지금 재생 중 화면을 열어요. 띠가 없으면 플레이어 바에 그 버튼이 생겨요.
 Buttons in the player bar	플레이어 바의 버튼

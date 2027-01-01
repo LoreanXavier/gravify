@@ -33,6 +33,37 @@ impl Picture {
     }
 }
 
+/// What is seen of a color that a file has.
+pub type Colors = Box<dyn Fn([u8; 4]) -> [u8; 4]>;
+
+/// A picture of the user, one frame after the other. A still one has a single frame.
+pub trait Frames {
+    /// Goes to the next frame, at first to the first one, and says how long it stands. `None` after the last one.
+    fn next(&mut self) -> Option<std::time::Duration>;
+    /// The pixels that the present frame has in its file.
+    fn size(&self) -> (u32, u32);
+    /// The present frame in its own shape, no larger than it is and than `within`.
+    fn picture(&self, within: (u32, u32)) -> Picture;
+    /// Before the first frame: all frames get other colors. `false` where that costs as much as doing it afterwards, and
+    /// was not done.
+    fn recolor(&mut self, _: Colors) -> bool {
+        false
+    }
+    /// Whether the present frame may look different from the one before.
+    fn changed(&self) -> bool {
+        true
+    }
+}
+
+pub struct Opened {
+    pub frames: Box<dyn Frames>,
+    /// Another one after the file has changed.
+    pub version: u64,
+}
+
+/// Reads the file at a path. The interface calls it on a thread of its own, once for each run through the frames.
+pub type OpenPicture = fn(&str) -> Option<Opened>;
+
 /// Looks at no more than 32 x 32 points. Strong colors count for more than pale ones, and neighbors on the color wheel
 /// count together. What has no color gives a grey.
 fn main_color(width: usize, height: usize, rgba: &[u8]) -> Option<RgbColor> {

@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Odebrat {0} skladbu z oblíbených sklad
 Quit gravify	Ukončit gravify
 Estimated key: {0}	Odhadovaná tónina: {0}
 An estimate, may be wrong	Odhad, nemusí být správný
+Picture size	Velikost obrázku
+Fill the window	Vyplnit okno
+Show all of it	Zobrazit celý
+Position	Umístění
+Movement	Pohyb
+Slow	Pomalu
+Stands still	Stojí
+Drag to move it.	Přetažením ho posuneš.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Tento obrázek nejde otevřít. gravify čte soubory JPEG, PNG, GIF a WebP do 256 MB.
+A light picture shows best behind a light theme.	Světlý obrázek vynikne nejlépe za světlým motivem.
+A dark picture shows best behind a dark theme.	Tmavý obrázek vynikne nejlépe za tmavým motivem.
 Strip at the right edge	Proužek na pravém okraji
 It opens the Now playing view. Without it, the player bar has a button for that.	Otevírá panel Právě hraje. Bez něj je na to tlačítko na liště přehrávače.
 Buttons in the player bar	Tlačítka na liště přehrávače

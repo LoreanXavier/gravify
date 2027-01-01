@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Hapus {0} lagu dari Lagu yang Disukai?
 Quit gravify	Keluar dari gravify
 Estimated key: {0}	Perkiraan nada dasar: {0}
 An estimate, may be wrong	Perkiraan, bisa keliru
+Picture size	Ukuran gambar
+Fill the window	Penuhi jendela
+Show all of it	Tampilkan semuanya
+Position	Posisi
+Movement	Gerakan
+Slow	Lambat
+Stands still	Diam
+Drag to move it.	Seret untuk memindahkannya.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Gambar ini tidak bisa dibuka. gravify membaca file JPEG, PNG, GIF, dan WebP hingga 256 MB.
+A light picture shows best behind a light theme.	Gambar terang paling terlihat di belakang tema terang.
+A dark picture shows best behind a dark theme.	Gambar gelap paling terlihat di belakang tema gelap.
 Strip at the right edge	Garis di tepi kanan
 It opens the Now playing view. Without it, the player bar has a button for that.	Membuka tampilan sedang diputar. Tanpanya, bilah pemutar punya tombol untuk itu.
 Buttons in the player bar	Tombol di bilah pemutar

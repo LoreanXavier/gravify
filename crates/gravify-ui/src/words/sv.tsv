@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Vill du ta bort {0} låtar från dina Gi
 Quit gravify	Avsluta gravify
 Estimated key: {0}	Uppskattad tonart: {0}
 An estimate, may be wrong	En uppskattning, kan vara fel
+Picture size	Bildstorlek
+Fill the window	Fyll fönstret
+Show all of it	Visa hela
+Position	Placering
+Movement	Rörelse
+Slow	Långsam
+Stands still	Står still
+Drag to move it.	Dra för att flytta den.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Bilden kan inte öppnas. gravify läser JPEG-, PNG-, GIF- och WebP-filer på upp till 256 MB.
+A light picture shows best behind a light theme.	En ljus bild syns bäst bakom ett ljust tema.
+A dark picture shows best behind a dark theme.	En mörk bild syns bäst bakom ett mörkt tema.
 Strip at the right edge	Remsa vid högerkanten
 It opens the Now playing view. Without it, the player bar has a button for that.	Den öppnar vyn ”Spelas nu”. Utan den har spelarfältet en knapp för det.
 Buttons in the player bar	Knappar i spelarfältet

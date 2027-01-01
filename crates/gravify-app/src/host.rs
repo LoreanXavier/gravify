@@ -154,6 +154,7 @@ impl Host {
         let (to_us, from_engine) = mpsc::channel();
         let mut ui = Interface::new(app);
         ui.local.utc_offset = crate::platform::utc_offset();
+        ui.read_own_pictures(gravify_runtime::own_picture::open);
         ui.local.extensions.root = Some(extensions);
         let native = Native::new(program, &runtime, shell, waker(&wake));
         Ok(Self {

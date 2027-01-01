@@ -1,6 +1,7 @@
 //! What is behind the panels: a gradient, light in the color of the song, the playing cover or a picture of the user. It becomes one small blurred
 //! texture on a thread of its own. The window and each panel draw their part of it, so nothing is blurred in a frame.
 
+use super::film::{Film, Measured, News, Next, Readers, Told, Wish};
 use super::slot::region;
 use super::Region;
 use crate::job::{Job, Progress};
@@ -8,13 +9,16 @@ use crate::motion::{Curve, BACKDROP_MS, BACKDROP_STEP};
 use crate::pictures::Pictures;
 use crate::theme::{c, from_hsv, hsv, DARK};
 use gravify_model::{ImageSet, PlaylistItemContent, RgbColor};
+use gravify_state::pictures::OpenPicture;
 use gravify_state::theme::{
-    contrast, is_dark, mix, readable, Backdrop as Kind, Ground, PlayerBar, Resolved, Sidebar, Style,
+    contrast, is_dark, mix, readable, Backdrop as Kind, Ground, PictureMoves, PictureSize, PlayerBar, Resolved,
+    Sidebar, Style,
 };
 use gravify_state::{App, Picture, PictureRequest};
 use rust_glass::prelude::*;
 use rust_glass::Painter;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 
 /// The texture has the shape of most screens. Of other windows it covers the larger side.
 const SHAPE: (u32, u32) = (1920, 1200);
@@ -33,12 +37,16 @@ struct Source {
     song: bool,
     /// The picture is one of the user, see [`Over`].
     own: bool,
+    /// It may move when it can.
+    moves: bool,
 }
 
 impl Source {
     /// The same picture, only more or less blurred or strong.
     fn is_another_step_of(&self, other: &Source) -> bool {
-        !self.song && *self == Source { blur: self.blur, reach: self.reach, ..other.clone() }
+        // The color of the window is only seen where an own picture is transparent.
+        let window = if self.own { self.window } else { other.window };
+        !self.song && *self == Source { blur: self.blur, reach: self.reach, window, ..other.clone() }
     }
 }
 
@@ -68,23 +76,68 @@ impl Slow {
         } else {
             self.now = self.from + (to - self.from) * Curve::EASE.at(part);
             let next = self.began + (steps + 1.) * BACKDROP_STEP - ctx.time;
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(next.max(0.001)));
+            ctx.request_repaint_after(Duration::from_secs_f64(next.max(0.001)));
         }
         self.now
     }
 }
 
+/// A texture, and what has to be known to draw it when it is a picture of the user.
+#[derive(Clone, Copy)]
+struct Texture {
+    image: ImageId,
+    own: Option<Own>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Own {
+    /// Width by height.
+    pub shape: f32,
+    /// What the window has beside the left, the right, the upper and the lower edge of it.
+    pub edges: [RgbColor; 4],
+    /// So much of its width goes over into that color. A picture that is not blurred ends at its edge.
+    soft: f32,
+}
+
+/// What the editor has to know about the picture of the user.
+pub(crate) struct About {
+    pub own: Own,
+    /// There is more than one frame, so it could move.
+    pub moves: bool,
+    mean: RgbColor,
+    small: Option<Picture>,
+    image: Option<ImageId>,
+}
+
 #[derive(Default)]
 pub(crate) struct Backdrop {
+    /// Reads a picture of the user. Without it there is none.
+    pub open: Option<OpenPicture>,
+    readers: Readers,
+    film: Option<Film>,
+    /// When the next frame of it is shown. Nothing before its first one is there.
+    due: Option<f64>,
+    /// The next frame was looked for before it was there.
+    late: bool,
+    /// Of the last one that moved, which may come back with other settings.
+    known: Option<Measured>,
+    pub about: Option<About>,
+    /// The picture of the user cannot be read.
+    pub failed: bool,
+    /// Somebody looks at the main window, and something of what is behind its panels is seen.
+    pub watched: bool,
+    /// From filling the window, 0, to being seen as a whole, 1.
+    whole: Slow,
+    at: [f32; 2],
     source: Option<Source>,
     waiting: Option<PictureRequest>,
-    job: Option<Job<(Picture, Option<Span>)>>,
+    job: Option<Job<Picture>>,
     /// Of the present texture, when it is a picture of the user.
     pub(super) span: Option<Span>,
     /// What the present texture was made from.
     made: Option<Source>,
     /// The present texture, and the one before it while they change places.
-    images: [Option<ImageId>; 2],
+    images: [Option<Texture>; 2],
     /// Those that nothing draws any more, except what is left of the theme before. See [`Self::let_go`].
     gone: Vec<ImageId>,
     /// Their colors above [`LOW`], where there is only one.
@@ -129,6 +182,8 @@ pub(super) struct Over {
     /// How much of the picture is seen through the page, the library and the player.
     pub clear: [f32; 3],
     pub veil: f32,
+    /// The page lets less of it through than it could.
+    pub dimmed: bool,
 }
 
 /// What text needs over the most that is seen of a picture. Subdued text keeps its 4.5 and still differs from the other.
@@ -158,7 +213,7 @@ impl Over {
         let through = style.player_clear.unwrap_or(style.clear);
         let clear = [(all.page, style.clear), (all.side, style.clear), (all.player, through)]
             .map(|(ground, wanted)| share(wanted, most(&ground)));
-        let veil = 1. - most(&all.window);
+        let (veil, dimmed) = (1. - most(&all.window), most(&all.page) < MOST);
         let shares = [clear[0], clear[1], clear[2], 1. - veil];
         for (g, part) in [&mut all.page, &mut all.side, &mut all.player, &mut all.window].into_iter().zip(shares) {
             let under = [g.base, mix(g.base, span[0], part), mix(g.base, span[1], part)];
@@ -172,7 +227,7 @@ impl Over {
                 *ink = readable(*ink, &under, least);
             }
         }
-        Self { all, clear, veil }
+        Self { all, clear, veil, dimmed }
     }
 }
 
@@ -279,10 +334,19 @@ impl Backdrop {
                 None if self.source.as_ref().is_some_and(|s| s.picture.is_some()) => return self.go_on(ctx, pictures),
                 None => None,
             },
-            Kind::Picture => (!style.picture.is_empty()).then(|| address(&style.picture).into()),
+            Kind::Picture => (!style.picture.is_empty()).then(|| style.picture.as_str().into()),
         };
         (self.veil, self.level) = (over.unwrap_or(limits.veil), Slow::at(1.));
         let own = style.backdrop == Kind::Picture && picture.is_some();
+        if own {
+            let whole = if style.picture_size == PictureSize::Whole { 1. } else { 0. };
+            // Another picture begins as it should be.
+            if self.about.is_none() {
+                self.whole = Slow::at(whole);
+            }
+            self.whole.go(ctx, whole);
+            self.at = style.picture_at;
+        }
         let source = Source {
             blur: if picture.is_some() { (style.blur * 100.).round() as u32 } else { 0 },
             picture,
@@ -291,9 +355,13 @@ impl Backdrop {
             reach: if own { 100 } else { limits.reach },
             song: false,
             own,
+            moves: own && style.picture_moves != PictureMoves::Still && !ctx.theme.reduce_motion,
         };
-        self.make(source);
+        self.make(ctx, source);
         self.go_on(ctx, pictures);
+        if own {
+            self.watch(ctx, if style.picture_moves == PictureMoves::Slow { 2. } else { 1. });
+        }
     }
 
     /// The light of the playing song.
@@ -318,15 +386,19 @@ impl Backdrop {
                     (self.level, self.player) = (Slow::at(1.), Slow::at(shine.player));
                 }
                 self.player.go(ctx, shine.player);
-                self.make(Source {
-                    picture: None,
-                    window: limits.window,
-                    glow: shine.color,
-                    blur: 0,
-                    reach: shine.reach,
-                    song: true,
-                    own: false,
-                });
+                self.make(
+                    ctx,
+                    Source {
+                        picture: None,
+                        window: limits.window,
+                        glow: shine.color,
+                        blur: 0,
+                        reach: shine.reach,
+                        song: true,
+                        own: false,
+                        moves: false,
+                    },
+                );
             }
         }
         if self.source.is_some() {
@@ -339,14 +411,113 @@ impl Backdrop {
         ctx.theme.reduce_motion = calm;
     }
 
-    fn make(&mut self, source: Source) {
-        if self.source.as_ref() != Some(&source) {
-            self.waiting = source.picture.clone().map(|url| PictureRequest { url, px: size(source.blur), high: false });
-            self.job = source.picture.is_none().then(|| {
-                let source = source.clone();
-                Job::start(move || Some((gradient(&source), None)))
-            });
-            self.source = Some(source);
+    fn make(&mut self, ctx: &Context, source: Source) {
+        if self.source.as_ref() == Some(&source) {
+            return;
+        }
+        (self.film, self.due, self.waiting, self.job, self.failed) = (None, None, None, None, false);
+        match source.picture.clone() {
+            Some(path) if source.own => {
+                let wish = Wish { path, blur: source.blur, window: source.window, moves: source.moves };
+                let known = self.known.clone();
+                self.film = self.open.map(|open| Film::start(&self.readers, open, wish, known, ctx.waker()));
+                if self.film.is_none() {
+                    self.fail(&source);
+                }
+            }
+            Some(url) => self.waiting = Some(PictureRequest { url, px: size(source.blur), high: false }),
+            None => self.draw_gradient(&source),
+        }
+        self.source = Some(source);
+    }
+
+    fn draw_gradient(&mut self, source: &Source) {
+        let source = source.clone();
+        self.job = Some(Job::start(move || Some(gradient(&source))));
+    }
+
+    /// A picture of the user cannot be read. There is still the gradient.
+    fn fail(&mut self, source: &Source) {
+        (self.failed, self.span) = (true, None);
+        self.forget_about();
+        self.draw_gradient(source);
+    }
+
+    fn forget_about(&mut self) {
+        self.gone.extend(self.about.take().and_then(|about| about.image));
+    }
+
+    /// The picture of the user: its first frame, and the next ones when their time has come.
+    fn watch(&mut self, ctx: &mut Context, slow: f64) {
+        loop {
+            let Some(film) = &self.film else { return };
+            if let Some(due) = self.due {
+                if !self.watched {
+                    return;
+                }
+                if ctx.time < due {
+                    return ctx.request_repaint_after(Duration::from_secs_f64(due - ctx.time));
+                }
+            }
+            match film.news() {
+                News::Told(Told::First(first)) => {
+                    let Some(source) = self.source.clone() else { return };
+                    let soft = source.blur as f32 * 0.0014;
+                    let own = Own { shape: first.shape, edges: first.edges, soft };
+                    self.forget_about();
+                    self.about = Some(About {
+                        own,
+                        moves: first.moves,
+                        mean: first.mean,
+                        small: Some(first.small),
+                        image: None,
+                    });
+                    self.span = Some(first.span);
+                    let Picture { width, height, rgba, .. } = first.picture;
+                    let image = if first.moves && source.moves {
+                        ctx.upload_rgba(None, width, height, rgba)
+                    } else {
+                        ctx.add_image(width, height, rgba)
+                    };
+                    self.show(ctx, Texture { image, own: Some(own) });
+                    if first.moves && source.moves {
+                        self.due = Some(ctx.time + first.stands.as_secs_f64() * slow);
+                    }
+                }
+                News::Told(Told::Next(next)) => {
+                    let Next { picture, stands, took, known } = *next;
+                    if let Some(known) = known {
+                        self.span = self.source.as_ref().map(|s| known.span(s.blur));
+                        self.known = Some(known).filter(|known| known.all);
+                    }
+                    if let Some(texture) = self.images[0] {
+                        ctx.upload_rgba(Some(texture.image), picture.width, picture.height, picture.rgba);
+                    }
+                    let stands = (stands.as_secs_f64() * slow).max(took.as_secs_f64() * 1.1);
+                    let late = std::mem::take(&mut self.late);
+                    self.due = Some(next_due(self.due.filter(|_| !late), ctx.time, stands));
+                }
+                News::Told(Told::Changed) => {
+                    (self.source, self.film) = (None, None);
+                    return ctx.request_repaint();
+                }
+                News::Later => {
+                    self.late = true;
+                    // Without a window nobody can be woken.
+                    if ctx.waker().is_none() {
+                        ctx.request_repaint_after(Duration::from_millis(16));
+                    }
+                    return;
+                }
+                News::Over => {
+                    self.film = None;
+                    // Otherwise the last frame stays.
+                    if let Some(source) = self.source.clone().filter(|_| self.made != self.source) {
+                        self.fail(&source);
+                        ctx.request_repaint();
+                    }
+                }
+            }
         }
     }
 
@@ -357,46 +528,54 @@ impl Backdrop {
                 self.waiting = None;
                 // Without a picture there is still the gradient.
                 self.job = Some(Job::start(move || {
-                    let made = answer.map_or_else(|| gradient(&source), |picture| blurred(picture, &source));
-                    let span = source.own.then(|| span(&made));
-                    Some((made, span))
+                    Some(answer.map_or_else(|| gradient(&source), |picture| blurred(picture, &source)))
                 }));
             }
         }
         match self.job.as_mut().map(Job::poll) {
-            Some(Progress::Done((p, span))) => {
-                (self.job, self.span) = (None, span);
+            Some(Progress::Done(p)) => {
+                (self.job, self.span) = (None, None);
+                self.forget_about();
                 let image = ctx.add_image(p.width, p.height, p.rgba);
-                let before = std::mem::replace(&mut self.made, self.source.clone());
-                if self.made.as_ref().zip(before).is_some_and(|(now, before)| now.is_another_step_of(&before)) {
-                    // A slider is being moved. A fade for each of its steps would be a flicker.
-                    self.gone.extend(self.images[0].replace(image));
-                    return ctx.request_repaint();
-                }
-                self.gone.extend(self.images[1].take());
-                self.images[1] = self.images[0].replace(image);
-                self.tops = [self.source.as_ref().filter(|s| s.song).map(|s| s.window), self.tops[0]];
-                // The fade of a new texture begins at nothing.
-                self.seen = Slow::at(0.);
+                self.show(ctx, Texture { image, own: None });
             }
-            Some(Progress::Busy) => ctx.request_repaint_after(std::time::Duration::from_millis(16)),
+            Some(Progress::Busy) => ctx.request_repaint_after(Duration::from_millis(16)),
             Some(Progress::Lost) => self.job = None,
             None => {}
         }
         if self.images[0].is_some() && self.seen.go(ctx, 1.) >= 1. {
             if let Some(old) = self.images[1].take() {
-                self.gone.push(old);
+                self.gone.push(old.image);
             }
         }
     }
 
+    /// A new texture takes the place of the present one.
+    fn show(&mut self, ctx: &mut Context, new: Texture) {
+        let before = std::mem::replace(&mut self.made, self.source.clone());
+        let step = self.made.as_ref().zip(before).is_some_and(|(now, before)| now.is_another_step_of(&before));
+        // A slider is being moved. A fade for each of its steps would be a flicker.
+        if step && self.images[0].is_some_and(|old| old.own.is_some() == new.own.is_some()) {
+            self.gone.extend(self.images[0].replace(new).map(|old| old.image));
+            return ctx.request_repaint();
+        }
+        self.gone.extend(self.images[1].take().map(|old| old.image));
+        self.images[1] = self.images[0].replace(new);
+        self.tops = [self.source.as_ref().filter(|s| s.song).map(|s| s.window), self.tops[0]];
+        // The fade of a new texture begins at nothing.
+        self.seen = Slow::at(0.);
+        self.seen.go(ctx, 1.);
+    }
+
     pub fn clear(&mut self) {
-        if self.source.is_none() {
+        if self.source.is_none() && self.images[0].is_none() {
             return;
         }
+        self.forget_about();
         let mut gone = std::mem::take(&mut self.gone);
-        gone.extend(self.images.iter_mut().filter_map(Option::take));
-        *self = Self { gone, ..Self::default() };
+        gone.extend(self.images.iter_mut().filter_map(Option::take).map(|old| old.image));
+        let (known, readers) = (self.known.take(), self.readers.clone());
+        *self = Self { gone, known, readers, open: self.open, ..Self::default() };
     }
 
     pub fn let_go(&mut self, ctx: &mut Context) {
@@ -405,7 +584,8 @@ impl Backdrop {
 
     /// The window went to the tray, and the graphics card has been emptied.
     pub fn forget(&mut self) {
-        *self = Self { span: self.span, ..Self::default() };
+        let (known, readers) = (self.known.take(), self.readers.clone());
+        *self = Self { span: self.span, known, readers, open: self.open, ..Self::default() };
     }
 
     /// Waits for the texture. Only the lab and the tests may do that.
@@ -413,10 +593,79 @@ impl Backdrop {
         if let Some(job) = &mut self.job {
             job.finish();
         }
+        if let Some(film) = &self.film {
+            film.finish();
+        }
     }
 
     pub fn is_on(&self) -> bool {
         self.images[0].is_some()
+    }
+
+    /// The picture as it is in its file, for the editor.
+    pub fn small(&mut self, ctx: &mut Context) -> Option<ImageId> {
+        let about = self.about.as_mut()?;
+        if let Some(Picture { width, height, rgba, .. }) = about.small.take() {
+            about.image = Some(ctx.add_image(width, height, rgba));
+        }
+        about.image
+    }
+
+    /// Whether the picture of the user is a dark one.
+    pub fn is_dark(&self) -> Option<bool> {
+        self.about.as_ref().map(|about| is_dark(about.mean))
+    }
+
+    /// Where the whole of an own picture would be.
+    fn place(&self, shape: f32, screen: Rect) -> Rect {
+        let (wide, high) = (screen.width(), screen.height());
+        let (fills, fits) = (high.max(wide / shape), high.min(wide / shape));
+        let high = fills + (fits - fills) * self.whole.now;
+        let size = vec2(high * shape, high);
+        let left = screen.size() - size;
+        Rect::from_min_size(screen.min + vec2(left.x * self.at[0], left.y * self.at[1]), size)
+    }
+
+    /// What an own picture leaves over of the window has the color of its edge.
+    fn beside(p: &mut Painter, (own, whole): (Own, Rect), screen: Rect, (area, corner): (Rect, Corner), alpha: f32) {
+        let (clip, soft) = (p.clip, own.soft * whole.width());
+        for (side, color) in own.edges.map(c).into_iter().enumerate() {
+            let across = side < 2;
+            let along = |v: Vec2| if across { v.x } else { v.y };
+            let (edge, end) = if side % 2 == 0 { (whole.min, screen.min) } else { (whole.max, screen.max) };
+            let (edge, end) = (along(edge), along(end));
+            if along(whole.size()) > along(screen.size()) || (edge - end).abs() < 0.5 {
+                continue;
+            }
+            let band = |a: f32, b: f32| {
+                let (a, b) = (a.min(b), a.max(b));
+                let (s, l) = (screen.min, screen.max);
+                let (min, max) = if across { (vec2(a, s.y), vec2(b, l.y)) } else { (vec2(s.x, a), vec2(l.x, b)) };
+                clip.intersect(Rect { min, max })
+            };
+            p.clip = band(end, edge);
+            p.fill(area, corner, color.alpha(alpha));
+            if soft > 0. {
+                let inner = edge + soft * (edge - end).signum();
+                let at = |v: f32| {
+                    let part = (v - along(area.min)) / along(area.size()).max(1.);
+                    if across {
+                        vec2(part, 0.)
+                    } else {
+                        vec2(0., part)
+                    }
+                };
+                p.clip = band(edge, inner);
+                p.linear_gradient(
+                    area,
+                    corner,
+                    at(edge),
+                    at(inner),
+                    &[(0., color.alpha(alpha)), (1., color.alpha(0.))],
+                );
+            }
+        }
+        p.clip = clip;
     }
 
     /// The part of the texture that belongs behind `area` of the window.
@@ -425,9 +674,7 @@ impl Backdrop {
         let song = self.source.as_ref().is_some_and(|s| s.song);
         let shape = if song { screen.width() / screen.height() } else { SHAPE.0 as f32 / SHAPE.1 as f32 };
         let whole = vec2(screen.width().max(screen.height() * shape), screen.height().max(screen.width() / shape));
-        let from = screen.center() - whole / 2.;
-        let at = |p: Vec2| vec2((p.x - from.x) / whole.x, (p.y - from.y) / whole.y);
-        let uv = Rect { min: at(area.min), max: at(area.max) };
+        let usual = Rect::from_center_size(screen.center(), whole);
         let old = self.images[1].filter(|_| self.seen.now < 1.);
         let clip = p.clip;
         // Above the light there is only the color of the window. It stays while the light changes, so nothing has to be
@@ -440,9 +687,14 @@ impl Backdrop {
             p.fill(area, corner, c(top).alpha(opacity));
             p.clip = clip.intersect(Rect { min: vec2(screen.min.x, low), ..screen });
         }
-        for (image, seen) in [(old, 1.), (self.images[0], self.seen.now)] {
-            if let Some(image) = image {
-                p.image(area, corner, image, uv, Color::WHITE.alpha(seen * opacity));
+        for (texture, seen) in [(old, 1.), (self.images[0], self.seen.now)] {
+            let Some(Texture { image, own }) = texture else { continue };
+            let whole = own.map_or(usual, |own| self.place(own.shape, screen));
+            let at = |p: Vec2| vec2((p.x - whole.min.x) / whole.width(), (p.y - whole.min.y) / whole.height());
+            let uv = Rect { min: at(area.min), max: at(area.max) };
+            p.image(area, corner, image, uv, Color::WHITE.alpha(seen * opacity));
+            if let Some(own) = own {
+                Self::beside(p, (own, whole), screen, (area, corner), seen * opacity);
             }
         }
         p.clip = clip;
@@ -475,19 +727,6 @@ impl Backdrop {
     }
 }
 
-/// The picture service reads files by their address.
-fn address(path: &str) -> String {
-    let mut out = String::from(if path.starts_with('/') { "file://" } else { "file:///" });
-    for byte in path.replace('\\', "/").bytes() {
-        if byte.is_ascii_alphanumeric() || b"/:-._~".contains(&byte) {
-            out.push(byte as char);
-        } else {
-            out += &format!("%{byte:02X}");
-        }
-    }
-    out
-}
-
 fn cover(app: &App) -> Option<&ImageSet> {
     match &app.player.playing.as_ref()?.item {
         PlaylistItemContent::Track(track) => Some(&track.images),
@@ -508,24 +747,16 @@ fn lamp(cover: RgbColor, dark: bool) -> RgbColor {
 }
 
 /// A blurred picture needs few pixels.
-fn size(blur: u32) -> (u32, u32) {
+pub(super) fn size(blur: u32) -> (u32, u32) {
     let less = 1. + blur as f32 * 0.14;
     ((SHAPE.0 as f32 / less) as u32, (SHAPE.1 as f32 / less) as u32)
 }
 
 fn blurred(mut p: Picture, source: &Source) -> Picture {
-    let (w, h) = (p.width as usize, p.height as usize);
-    if p.rgba.len() != w * h * 4 || w == 0 || h == 0 {
+    if p.rgba.len() != p.width as usize * p.height as usize * 4 || p.rgba.is_empty() {
         return gradient(source);
     }
-    let radius = (w as f32 * source.blur as f32 * 0.0007).round() as usize;
-    if radius > 0 {
-        // Three boxes in a row look like a Gaussian blur.
-        for _ in 0..3 {
-            line_blur(&mut p.rgba, (w, 4), (h, w * 4), radius);
-            line_blur(&mut p.rgba, (h, w * 4), (w, 4), radius);
-        }
-    }
+    blur(&mut p, source.blur);
     let part = source.reach as f32 / 100.;
     for pixel in p.rgba.as_chunks_mut::<4>().0 {
         let c = mix(source.window, vivid([pixel[0], pixel[1], pixel[2]]), part);
@@ -534,45 +765,80 @@ fn blurred(mut p: Picture, source: &Source) -> Picture {
     p
 }
 
-fn span(p: &Picture) -> Span {
-    let pixels = p.rgba.as_chunks::<4>().0;
-    let black = RgbColor::new(0, 0, 0);
-    let some = pixels.iter().step_by((pixels.len() / 4096).max(1)).map(|c| RgbColor::new(c[0], c[1], c[2]));
-    let mut some: Vec<_> = some.map(|c| (contrast(c, black), c)).collect();
-    some.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let few = some.len() / 100;
-    match (some.get(few), some.iter().nth_back(few)) {
-        (Some(dark), Some(light)) => [dark.1, light.1],
-        _ => [black; 2],
+pub(super) fn blur(p: &mut Picture, more: u32) {
+    let w = p.width as usize;
+    if more == 0 {
+        return;
+    }
+    // At least a little, or a frame with few pixels shows them.
+    let radius = ((w as f32 * more as f32 * 0.0007).round() as usize).max(1);
+    let mut other = vec![0; p.rgba.len()];
+    // Three boxes in a row look like a Gaussian blur.
+    for _ in 0..3 {
+        average(&p.rgba, &mut other, w * 4, radius);
+        for (from, to) in other.chunks_exact(w * 4).zip(p.rgba.chunks_exact_mut(w * 4)) {
+            average(from, to, 4, radius);
+        }
     }
 }
 
+/// How bright a color is, from 0 to 1. It is the luminance that the contrast is made from.
+pub(super) fn bright(rgb: [u8; 3]) -> f32 {
+    static LIGHT: LazyLock<[[f32; 256]; 3]> = LazyLock::new(|| {
+        [0.2126, 0.7152, 0.0722].map(|part| {
+            std::array::from_fn(|v| {
+                let v = v as f32 / 255.;
+                part * if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            })
+        })
+    });
+    LIGHT.iter().zip(rgb).map(|(light, v)| light[usize::from(v)]).sum()
+}
+
+pub(super) fn span(p: &Picture) -> Span {
+    let pixels = p.rgba.as_chunks::<4>().0;
+    let some = pixels.iter().step_by((pixels.len() / 4096).max(1)).map(|c| [c[0], c[1], c[2]]);
+    let mut some: Vec<_> = some.map(|c| (bright(c), c)).collect();
+    let few = some.len() / 100;
+    let Some(last) = some.len().checked_sub(few + 1) else { return [RgbColor::new(0, 0, 0); 2] };
+    [few, last].map(|at| {
+        let [r, g, b] = some.select_nth_unstable_by(at, |a, b| a.0.total_cmp(&b.0)).1 .1;
+        RgbColor::new(r, g, b)
+    })
+}
+
 /// Blurring mixes the colors of a picture to a grey. This brings some of them back.
-fn vivid(rgb: [u8; 3]) -> RgbColor {
-    let [r, g, b] = rgb.map(f32::from);
-    let grey = 0.3 * r + 0.59 * g + 0.11 * b;
-    let more = |c: f32| (grey + (c - grey) * 1.6).round().clamp(0., 255.) as u8;
+pub(super) fn vivid(rgb: [u8; 3]) -> RgbColor {
+    // In whole numbers, because a picture that moves does this for each of its pixels many times a second.
+    let [r, g, b] = rgb.map(i32::from);
+    let grey = 77 * r + 151 * g + 28 * b;
+    let more = |c: i32| ((c * 1638 * 256 - grey * 614 + (1 << 17)) >> 18).clamp(0, 255) as u8;
     RgbColor::new(more(r), more(g), more(b))
 }
 
-/// Averages along lines of `count` pixels that are `step` bytes apart. There are `lines` of them, `next` bytes apart.
-fn line_blur(rgba: &mut [u8], (count, step): (usize, usize), (lines, next): (usize, usize), radius: usize) {
-    let radius = radius.min(count - 1);
-    let width = (2 * radius + 1) as u32;
-    let mut out = vec![0u8; count];
-    for line in 0..lines {
-        for channel in 0..3 {
-            let at = |i: usize| line * next + i * step + channel;
-            // Beyond its ends the line goes on with its last pixel.
-            let read = |i: isize| u32::from(rgba[at(i.clamp(0, count as isize - 1) as usize)]);
-            let mut sum: u32 = (0..width as isize).map(|i| read(i - radius as isize)).sum();
-            for (i, out) in out.iter_mut().enumerate() {
-                *out = ((sum + width / 2) / width) as u8;
-                sum = sum + read(i as isize + radius as isize + 1) - read(i as isize - radius as isize);
-            }
-            for (i, value) in out.iter().enumerate() {
-                rgba[at(i)] = *value;
-            }
+/// When the next frame is looked for. After a rest, and when this one was late, that counts from now: a computer that
+/// cannot follow shows a slower film, and does not draw the window for nothing each time.
+fn next_due(due: Option<f64>, now: f64, stands: f64) -> f64 {
+    due.filter(|due| now - due <= stands).unwrap_or(now) + stands
+}
+
+/// Each of the lines of `size` bytes in `from` becomes the average of those up to `radius` before and after it.
+fn average(from: &[u8], to: &mut [u8], size: usize, radius: usize) {
+    let count = from.len() / size;
+    let radius = radius.min(count - 1) as isize;
+    // Before the first line and after the last one it goes on with that.
+    let line = |i: isize| &from[i.clamp(0, count as isize - 1) as usize * size..][..size];
+    let width = 2 * radius as u32 + 1;
+    let mut sums = vec![width / 2; size];
+    for i in -radius..=radius {
+        sums.iter_mut().zip(line(i)).for_each(|(sum, v)| *sum += u32::from(*v));
+    }
+    let part = 1. / width as f32;
+    for (i, out) in (0..).zip(to.chunks_exact_mut(size)) {
+        let ends = line(i + radius + 1).iter().zip(line(i - radius));
+        for ((out, sum), (more, less)) in out.iter_mut().zip(&mut sums).zip(ends) {
+            *out = (*sum as f32 * part) as u8;
+            *sum = *sum + u32::from(*more) - u32::from(*less);
         }
     }
 }
@@ -660,6 +926,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_least_blur_is_one_in_a_small_frame_too() {
+        let mut p = Picture::new(640, 1, [[0, 0, 0, 255].repeat(320), [200, 200, 200, 255].repeat(320)].concat());
+        blur(&mut p, 1);
+        let edge: Vec<u8> = p.rgba.chunks(4).skip(317).take(6).map(|p| p[0]).collect();
+        assert!(edge.is_sorted() && edge[2] > 50 && edge[3] < 150, "{edge:?}");
+    }
+
+    #[test]
+    fn a_film_that_cannot_follow_gets_slower_and_is_not_looked_for_twice() {
+        assert_eq!(next_due(Some(1.), 1.01, 0.04), 1.04, "a little late is made up for");
+        assert_eq!(next_due(Some(1.), 9., 0.04), 9.04, "after a rest");
+        assert_eq!(next_due(None, 2., 0.05), 2.05, "it was late");
+    }
+
+    #[test]
     fn a_slow_color_moves_sixty_times_a_second_and_arrives() {
         let mut ctx = Context::new();
         let mut slow = Slow::at(0.);
@@ -730,6 +1011,7 @@ mod tests {
                             reach: shine.reach,
                             song: true,
                             own: false,
+                            moves: false,
                         };
                         let light = gradient(&source);
                         let clear =
@@ -775,6 +1057,7 @@ mod tests {
             reach: shine.reach,
             song: true,
             own: false,
+            moves: false,
         });
         let row = |y: u32| (0..p.width).map(move |x| ((y * p.width + x) * 4) as usize).map(|i| &p.rgba[i..i + 3]);
         // A smooth texture takes something from the next row, so that one is dark too.
@@ -815,7 +1098,7 @@ mod tests {
                     for step in 1..=9 {
                         let mut style = theme.style.clone();
                         (style.clear, style.player_clear) = (step as f32 / 10., None);
-                        let Over { all: over, clear, veil } = Over::new(&style, all, span);
+                        let Over { all: over, clear, veil, .. } = Over::new(&style, all, span);
                         let at = format!("{} {}, picture {n}, {step}0 %: {clear:?}", theme.id, scheme.name);
                         assert!(clear[0] > last[0] + 0.01, "{at} after {last:?}");
                         assert!(clear.iter().zip(last).all(|(now, last)| *now > last), "{at} after {last:?}");
@@ -879,12 +1162,6 @@ mod tests {
         (style.clear, style.player_clear) = (0.9, None);
         let over = Over::new(&style, paper.schemes[0].colors.resolve(None), span(&pictures()[0]));
         assert_eq!(over.clear, [0.9; 3]);
-    }
-
-    #[test]
-    fn a_path_becomes_an_address() {
-        assert_eq!(address("C:\\My Pictures\\Zoë.png"), "file:///C:/My%20Pictures/Zo%C3%AB.png");
-        assert_eq!(address("/home/me/a#b.jpg"), "file:///home/me/a%23b.jpg");
     }
 
     #[test]

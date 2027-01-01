@@ -165,6 +165,26 @@ choices!(
     }
 );
 choices!(
+    /// How much of a picture of the user is in the window.
+    PictureSize {
+        /// Nothing of the window is left over, and what does not fit is cut off.
+        #[default]
+        Fill = "Fill the window",
+        /// All of it. What is left over of the window gets the colors of its edges.
+        Whole = "Show all of it",
+    }
+);
+choices!(
+    /// What one that can move does.
+    PictureMoves {
+        #[default]
+        Normal = "Normal",
+        /// Half as fast.
+        Slow = "Slow",
+        Still = "Stands still",
+    }
+);
+choices!(
     /// The part of the progress line that was played.
     Progress {
         #[default]
@@ -252,6 +272,13 @@ pub struct Style {
     /// Path of the picture for [`Backdrop::Picture`]. It stays on this computer and is never exported.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub picture: String,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub picture_size: PictureSize,
+    /// Where it sits when its shape is another one than that of the window: from 0, at the left and at the top, to 1.
+    #[serde(skip_serializing_if = "is_centered")]
+    pub picture_at: [f32; 2],
+    #[serde(skip_serializing_if = "is_usual")]
+    pub picture_moves: PictureMoves,
     /// In points. Between the panels, and around them.
     pub gap: f32,
     pub panel_radius: f32,
@@ -279,6 +306,16 @@ pub struct Style {
     pub player_clear: Option<f32>,
 }
 
+const CENTER: [f32; 2] = [0.5; 2];
+
+fn is_centered(at: &[f32; 2]) -> bool {
+    *at == CENTER
+}
+
+fn is_usual<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
 impl Default for Style {
     fn default() -> Self {
         Self {
@@ -294,6 +331,9 @@ impl Default for Style {
             menu_button: MenuButton::Dots,
             backdrop: Backdrop::Plain,
             picture: String::new(),
+            picture_size: PictureSize::Fill,
+            picture_at: CENTER,
+            picture_moves: PictureMoves::Normal,
             gap: 8.0,
             panel_radius: 8.0,
             card_radius: 6.0,
@@ -330,6 +370,18 @@ pub struct Theme {
     pub license: String,
     pub style: Style,
     pub schemes: Vec<Scheme>,
+}
+
+impl Style {
+    /// Takes a picture of the user out, with all that was chosen for it. Another background stays, although a picture was
+    /// there once.
+    pub(crate) fn forget_picture(&mut self) {
+        self.picture.clear();
+        (self.picture_size, self.picture_at, self.picture_moves) = (Default::default(), CENTER, Default::default());
+        if self.backdrop == Backdrop::Picture {
+            self.backdrop = Backdrop::Plain;
+        }
+    }
 }
 
 /// At most this many schemes of one theme, and own themes.
@@ -378,6 +430,7 @@ impl Theme {
         fit(&mut s.clear, 0.9, 0.);
         fit(&mut s.blur, 1., 0.6);
         fit(&mut s.tint, 1., 1.);
+        s.picture_at.iter_mut().for_each(|v| fit(v, 1., 0.5));
         s.player_clear.iter_mut().for_each(|v| fit(v, 0.9, 0.));
         self.schemes.iter_mut().flat_map(|s| &mut s.colors.light).for_each(|v| fit(v, 1., 1.));
         self.version = VERSION;
@@ -387,9 +440,7 @@ impl Theme {
     /// For a file. The path of a picture says something about this computer, so it is left out.
     pub fn export(&self) -> String {
         let mut theme = self.clone();
-        if !std::mem::take(&mut theme.style.picture).is_empty() || theme.style.backdrop == Backdrop::Picture {
-            theme.style.backdrop = Backdrop::Plain;
-        }
+        theme.style.forget_picture();
         serde_json::to_string_pretty(&theme).unwrap_or_default()
     }
 
@@ -636,7 +687,8 @@ impl crate::App {
             Intent::Exported(result) => self.look.notice = Some(result.map_or_else(Notice::Failed, Notice::Exported)),
             Intent::Picture(path) => {
                 if let Some(draft) = &mut self.look.draft {
-                    draft.style.picture = path;
+                    // Where the last one sat says nothing about this one.
+                    (draft.style.picture, draft.style.picture_at) = (path, CENTER);
                     draft.style.backdrop = Backdrop::Picture;
                     if draft.style.clear < 0.05 {
                         draft.style.clear = 0.3;

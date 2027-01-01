@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	{0} nummers verwijderen uit je Gelikete 
 Quit gravify	gravify afsluiten
 Estimated key: {0}	Geschatte toonsoort: {0}
 An estimate, may be wrong	Een schatting, kan fout zijn
+Picture size	Afbeeldingsgrootte
+Fill the window	Venster vullen
+Show all of it	Helemaal tonen
+Position	Positie
+Movement	Beweging
+Slow	Langzaam
+Stands still	Staat stil
+Drag to move it.	Sleep om te verplaatsen.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Deze afbeelding kan niet worden geopend. gravify leest JPEG-, PNG-, GIF- en WebP-bestanden tot 256 MB.
+A light picture shows best behind a light theme.	Een lichte afbeelding komt het best uit achter een licht thema.
+A dark picture shows best behind a dark theme.	Een donkere afbeelding komt het best uit achter een donker thema.
 Strip at the right edge	Strook aan de rechterrand
 It opens the Now playing view. Without it, the player bar has a button for that.	Opent de weergave ‘Speelt nu’. Zonder strook heeft de spelerbalk daar een knop voor.
 Buttons in the player bar	Knoppen in de spelerbalk

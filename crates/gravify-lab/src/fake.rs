@@ -4,6 +4,7 @@
 mod concerts;
 
 use gravify_model::*;
+use gravify_state::pictures::{Frames, Opened};
 use gravify_state::player::{Allowed, Context, Playing};
 use gravify_state::{Answer, Picture, PictureAnswer, PictureRequest, PlayingKind, Query, Report};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -1648,19 +1649,41 @@ pub(crate) fn answer_with_library(query: &Query, count: usize) -> Answer {
     }
 }
 
-/// A two color picture that depends only on its address.
-pub fn picture(request: PictureRequest) -> PictureAnswer {
-    // A light picture of the user: pink in the middle and nearly white at its edges.
-    if request.url.ends_with("/pastel.png") {
-        let (width, height) = request.px;
+/// A light picture of the user: pink in the middle and nearly white at its edges. Others are read from their file.
+pub fn own_picture(path: &str) -> Option<Opened> {
+    if path.ends_with("/pastel.png") {
+        return Some(Opened { frames: Box::new(Pastel { seen: false }), version: 1 });
+    }
+    gravify_runtime::own_picture::open(path)
+}
+
+struct Pastel {
+    seen: bool,
+}
+
+impl Frames for Pastel {
+    fn next(&mut self) -> Option<std::time::Duration> {
+        (!std::mem::replace(&mut self.seen, true)).then_some(std::time::Duration::from_millis(100))
+    }
+
+    fn size(&self) -> (u32, u32) {
+        (1920, 1200)
+    }
+
+    fn picture(&self, within: (u32, u32)) -> Picture {
+        let height = within.1.min(within.0 * 10 / 16).max(1);
+        let width = height * 16 / 10;
         let at = |i: u32, size: u32| i as f32 / size as f32 * 2.0 - 1.0;
         let pixel = |i: u32| {
             let away = at(i % width, width).hypot(at(i / width, height) * 0.6).min(1.0);
             [255, 145 + (100.0 * away) as u8, 184 + (56.0 * away) as u8, 255]
         };
-        let rgba = (0..width * height).flat_map(pixel).collect();
-        return PictureAnswer { picture: Some(Picture::new(width, height, rgba)), request };
+        Picture::new(width, height, (0..width * height).flat_map(pixel).collect())
     }
+}
+
+/// A two color picture that depends only on its address.
+pub fn picture(request: PictureRequest) -> PictureAnswer {
     let seed = request.url.rsplit_once('/').map_or(&*request.url, |(name, _)| name);
     let [a, b] = [0u32, 1].map(|n| [0u32, 1, 2].map(|c| 30.0 + number((seed, n, c), 200) as f32));
     let (width, height) = request.px;

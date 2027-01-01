@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	从已点赞的歌曲中移除 {0} 首�
 Quit gravify	退出 gravify
 Estimated key: {0}	估计调性：{0}
 An estimate, may be wrong	估计值，可能有误
+Picture size	图片大小
+Fill the window	填满窗口
+Show all of it	显示全部
+Position	位置
+Movement	动态
+Slow	慢速
+Stands still	静止
+Drag to move it.	拖动即可移动。
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	无法打开这张图片。gravify 支持最大 256 MB 的 JPEG、PNG、GIF 和 WebP 文件。
+A light picture shows best behind a light theme.	浅色图片在浅色主题后面显示效果最好。
+A dark picture shows best behind a dark theme.	深色图片在深色主题后面显示效果最好。
 Strip at the right edge	右侧边缘的窄条
 It opens the Now playing view. Without it, the player bar has a button for that.	点击可打开“正在播放”视图。没有它时，播放栏会有相应的按钮。
 Buttons in the player bar	播放栏中的按钮

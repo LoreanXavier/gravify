@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	お気に入りの曲から{0}曲を削�
 Quit gravify	gravifyを終了
 Estimated key: {0}	推定キー: {0}
 An estimate, may be wrong	推定のため、違う場合があります
+Picture size	画像のサイズ
+Fill the window	ウィンドウ全体に表示
+Show all of it	全体を表示
+Position	位置
+Movement	動き
+Slow	ゆっくり
+Stands still	静止
+Drag to move it.	ドラッグして動かせます。
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	この画像は開けません。gravifyは256 MBまでのJPEG、PNG、GIF、WebPファイルに対応しています。
+A light picture shows best behind a light theme.	明るい画像は明るいテーマの後ろで一番よく見えます。
+A dark picture shows best behind a dark theme.	暗い画像は暗いテーマの後ろで一番よく見えます。
 Strip at the right edge	右端の帯
 It opens the Now playing view. Without it, the player bar has a button for that.	再生中ビューを開きます。帯がないときは、プレイヤーバーにそのためのボタンが出ます。
 Buttons in the player bar	プレイヤーバーのボタン

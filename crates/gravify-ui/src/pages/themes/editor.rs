@@ -1,6 +1,6 @@
 //! The editor of an own theme. It has no picture of its own: the whole window shows every step at once.
 
-use super::{change, color, fonts, switch};
+use super::{change, color, fonts, own_picture, switch};
 use crate::theme::{font_found, from_hsv as whole, hsv as parts, Found, Text, DARK, TEXT_NEGATIVE};
 use crate::widgets::{self, Fill, Size, Slider};
 use crate::words::{percent, put, t};
@@ -170,9 +170,17 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
         if r.clicked {
             v.act(Action::SettingsTask(SettingsTask::PickBackdrop));
         }
+        own_picture::draw(ui, v, left, width, style);
     }
     if style.backdrop != Backdrop::Plain {
         number(ui, v, left, width, "See-through panels", &mut style.clear, 0.9, "%");
+    }
+    if let Some(light) = v.local.look.light_behind_dark().filter(|_| style.backdrop == Backdrop::Picture) {
+        let text = match light {
+            true => "A light picture shows best behind a light theme.",
+            false => "A dark picture shows best behind a dark theme.",
+        };
+        note(ui, v, left, width, "theme-picture-note", t(text), DARK.subdued);
     }
     if matches!(style.backdrop, Backdrop::Cover | Backdrop::Picture) {
         number(ui, v, left, width, "Blur", &mut style.blur, 1., "%");
@@ -211,7 +219,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     {
         style.menu_button = new;
     }
-    let row = rect(left, ui.next_pos().y, width.min(LABEL + 42.), ROW);
+    let row = rect(left, ui.next_pos().y, width.min(LABEL.min(width * 0.4) + 42.), ROW);
     if switch(ui, v, "theme-animated", row, t("Change smoothly"), style.animated) {
         style.animated = !style.animated;
     }
@@ -246,13 +254,23 @@ fn heading(ui: &mut Ui, v: &mut View, left: f32, text: &'static str) {
 }
 
 /// A row with a label in front. Returns the room behind it.
-fn label(ui: &mut Ui, v: &mut View, left: f32, width: f32, text: &'static str) -> Rect {
+pub(super) fn label(ui: &mut Ui, v: &mut View, left: f32, width: f32, text: &'static str) -> Rect {
     let row = rect(left, ui.next_pos().y, width, ROW);
     let side = LABEL.min(width * 0.4);
     let text = v.fit(ui, t(text), Text::Small, side - 12.);
     ui.painter().text(vec2(left, row.center().y - text.size.y * 0.5), &text, DARK.subdued);
     ui.space(ROW);
     rect(left + side, row.min.y, width - side, ROW)
+}
+
+/// A line below a row, where the controls begin.
+pub(super) fn note(ui: &mut Ui, v: &mut View, left: f32, width: f32, mark: &str, text: &str, ink: Color) {
+    let side = LABEL.min(width * 0.4);
+    let text = v.wrapped(ui, text, Text::Small, width - side, 3);
+    let at = vec2(left + side, ui.next_pos().y);
+    ui.painter().text(at, &text, ink);
+    v.mark(ui, mark, Rect::from_min_size(at, text.size));
+    ui.space(text.size.y + 12.);
 }
 
 /// Returns whether it changed. A share is shown in percent.
@@ -342,7 +360,7 @@ fn font(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn choices<T: Copy + PartialEq + std::fmt::Debug>(
+pub(super) fn choices<T: Copy + PartialEq + std::fmt::Debug>(
     ui: &mut Ui,
     v: &mut View,
     left: f32,

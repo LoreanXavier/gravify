@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Elimini {0} melodie din Melodii apreciat
 Quit gravify	Ieși din gravify
 Estimated key: {0}	Tonalitate estimată: {0}
 An estimate, may be wrong	Estimare, poate fi greșită
+Picture size	Dimensiunea imaginii
+Fill the window	Umple fereastra
+Show all of it	Arată toată imaginea
+Position	Poziție
+Movement	Mișcare
+Slow	Lent
+Stands still	Stă pe loc
+Drag to move it.	Trage pentru a o muta.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Imaginea nu poate fi deschisă. gravify citește fișiere JPEG, PNG, GIF și WebP de până la 256 MB.
+A light picture shows best behind a light theme.	O imagine deschisă se vede cel mai bine în spatele unei teme deschise.
+A dark picture shows best behind a dark theme.	O imagine închisă se vede cel mai bine în spatele unei teme închise.
 Strip at the right edge	Banda de la marginea dreaptă
 It opens the Now playing view. Without it, the player bar has a button for that.	Deschide panoul Se redă acum. Fără ea, bara playerului are un buton pentru asta.
 Buttons in the player bar	Butoanele din bara playerului

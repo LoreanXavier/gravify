@@ -55,6 +55,9 @@ that, gravify moves the text color towards black or white until it does. The sam
 | `font` | `spotify` (read from the installed official client, Figtree where it is not found), `system`, `mono`, `serif` |
 | `font_family` | The name of a font that is installed on the PC. It goes before `font`. Left out when there is none |
 | `backdrop` | `plain`, `gradient`, `cover` (of the playing song), `picture` (of the user), `playing` (light in the color of the playing cover) |
+| `picture_size` | `fill` (the window is full, what does not fit is cut off), `whole` (all of it is seen, and what is left of the window gets the colors of its edges) |
+| `picture_at` | Two numbers from 0 to 1: where an own picture sits from left to right and from top to bottom, when its shape is not that of the window. `[0.5, 0.5]` is the middle |
+| `picture_moves` | `normal`, `slow` (half as fast), `still`: what a GIF, an animated WebP or an animated PNG does |
 | `gap`, `panel_radius`, `card_radius`, `control_radius`, `cover_radius` | Points |
 | `clear`, `blur`, `tint` | 0 to 1: how much of the backdrop is seen through panels, how blurred it is, how much of a cover's color a page takes |
 | `animated` | Whether the change to it is animated |
@@ -99,12 +102,20 @@ there, and keeps its strength when that is enough to read it.
 With `"backdrop": "picture"` gravify measures the darkest and the lightest place of the picture. As long as text has its
 4.5 to 1 on both, `clear` counts as it is. Otherwise text and signs first get stronger, and the share of the picture
 that can still be seen is spread over the rest of the slider. So a light picture is seen in full behind light panels, and
-about a third of it behind dark ones.
+about a third of it behind dark ones. The editor says so in a line when it is the case.
 
 On panels that let a background through, cards, fields and lit rows are as clear as the panel: they are as much lighter
 or darker than it as `raised` and `hover` are on a solid one. Menus and windows stay solid.
 
-Values out of range are brought into it. The path of an own picture never gets into an exported file.
+An own picture is a JPEG, PNG, WebP or GIF file of up to 256 MB and 80 megapixels. One that moves and has more than 9.4
+megapixels stands still. Any other begins to move at once. Meanwhile a second reader looks at all of its frames for the darkest and the
+lightest place. It is always ahead of what is seen, so no frame comes before text and panels are ready for it. They go over
+into that within a moment, a few times at most while the film is new, and do not change any more afterwards. It stands while
+the window is minimized, hidden or not in front, in full screen, and with "Reduce motion". A frame that asks for 10 ms or less stays for
+100 ms, as in browsers.
+
+Values out of range are brought into it. The path of an own picture never gets into an exported file, and
+neither do the three settings for it.
 
 "Accent from the playing cover" is a setting and works with every theme.
 
@@ -159,7 +170,9 @@ import and names schemes that were left out.
   present look, so reading one costs an index. `enter(Region::Side)` changes the colors for what is drawn while its
   result lives, because the library may stand on another color than the page.
 - `gravify-ui/src/theme/apply.rs`: goes over from one look to the next. `circle.rs`: opens another theme as a circle. `backdrop.rs`: makes one small blurred texture
-  on a thread of its own. Nothing is blurred in a frame. The light of the song is such a texture too, of 160 x 100.
+  on a thread of its own. `film.rs`: the same for a picture of the user. One that moves is read frame by frame, one ahead of
+  what is seen. Only blurred frames are kept, and none of them when all would take more than 32 MiB. `gravify-runtime/src/own_picture.rs` reads the files. A GIF has one canvas that
+  stays, and its colors are worked out for its palette and not for each pixel. Nothing is blurred in a frame. The light of the song is such a texture too, of 160 x 100.
 - `gravify-ui/src/widgets/eye.rs`: the line of the song and the handle. How loud the parts of a song are is
   worked out in `ThreeBandWaveform::shape`, once per song.
 - The color of a cover comes from `Picture::new`, where the picture is decoded, and `Pictures::color` remembers it.

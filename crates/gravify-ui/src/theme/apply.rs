@@ -31,6 +31,8 @@ pub(crate) struct Window {
     pub mini: bool,
     /// Windows asks for high contrast, which goes before any theme.
     pub plain: bool,
+    /// Full screen lies over all of it.
+    pub covered: bool,
 }
 
 pub(crate) struct Engine {
@@ -44,8 +46,10 @@ pub(crate) struct Engine {
     /// The present theme came in a circle, so the main window does not go over into it again when that is through.
     opened: bool,
     limits: Option<Limits>,
-    /// How much of the window's color lies over a picture of the user.
-    veil: Option<f32>,
+    /// How much of the window's color lies over a picture of the user, before and after the change.
+    veil: Option<[f32; 2]>,
+    /// A picture of the user is behind panels that let less of it through than the theme asks for.
+    dimmed: bool,
     pub backdrop: Backdrop,
 }
 
@@ -61,6 +65,7 @@ impl Default for Engine {
             opened: false,
             limits: None,
             veil: None,
+            dimmed: false,
             backdrop: Backdrop::default(),
         }
     }
@@ -68,7 +73,7 @@ impl Default for Engine {
 
 impl Engine {
     pub fn begin(&mut self, ctx: &mut Context, app: &App, palette: &Palette, window: Window, pictures: &mut Pictures) {
-        let Window { mini, plain } = window;
+        let Window { mini, plain, covered } = window;
         let (theme, scheme) = app.theme();
         let changed = palette.over(&scheme.colors);
         let original = plain || theme.id == ORIGINAL && changed.is_none();
@@ -88,7 +93,7 @@ impl Engine {
             let all = made.colors.resolve(made.accent);
             let over = span.map(|span| Over::new(&made.style, all, span));
             let looks = made.looks(&all, over.as_ref());
-            self.veil = over.map(|over| over.veil);
+            self.dimmed = over.as_ref().is_some_and(|over| over.dimmed);
             self.limits = (!original).then(|| Limits::new(&made.style, &all, made.colors.light));
             let still = self.made.is_none() || ctx.theme.reduce_motion || !made.style.animated;
             self.from = match (still, self.opened) {
@@ -96,6 +101,8 @@ impl Engine {
                 (_, true) => self.to,
                 _ => self.at(ctx.time),
             };
+            let before = self.veil_at(ctx.time).filter(|_| !still);
+            self.veil = over.map(|over| [before.unwrap_or(over.veil), over.veil]);
             self.to = looks;
             // A theme that is being edited, or a song that brings its own color, changes too often for that.
             self.other =
@@ -117,11 +124,14 @@ impl Engine {
         let (named, family) =
             if plain { (Font::Spotify, "") } else { (theme.style.font, theme.style.font_family.as_str()) };
         font(ctx, named, family);
-        if ctx.time < self.began + f64::from(THEME_MS) / 1000. && self.from != self.to {
+        if ctx.time < self.began + f64::from(THEME_MS) / 1000.
+            && (self.from != self.to || self.veil.is_some_and(|[from, to]| from != to))
+        {
             ctx.request_repaint();
         }
+        self.backdrop.watched = !mini && !covered && ctx.input.focused;
         match &self.limits {
-            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits, self.veil),
+            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits, self.veil_at(ctx.time)),
             None => self.backdrop.clear(),
         }
         if self.circle.is_none() && !self.other {
@@ -140,6 +150,13 @@ impl Engine {
         put(&now);
     }
 
+    /// Whether a dark picture of the user would be seen better behind a light theme, `false`, or a light one behind a dark
+    /// theme, `true`. Nothing where it is seen as well as it can be.
+    pub fn light_behind_dark(&self) -> Option<bool> {
+        let (theme, picture) = (self.to[0].shape.dark, self.backdrop.is_dark()?);
+        (self.dimmed && theme != picture).then_some(theme)
+    }
+
     pub fn is_opening(&self) -> bool {
         self.circle.is_some()
     }
@@ -155,12 +172,25 @@ impl Engine {
         self.backdrop.forget();
     }
 
-    fn at(&self, now: f64) -> Looks {
+    /// How far the change is, from 0 to 1.
+    fn part(&self, now: f64) -> f32 {
         let part = ((now - self.began) * 1000. / f64::from(THEME_MS)) as f32;
+        if part >= 1. {
+            1.
+        } else {
+            Curve::EASE_OUT.at(part)
+        }
+    }
+
+    fn veil_at(&self, now: f64) -> Option<f32> {
+        self.veil.map(|[from, to]| from + (to - from) * self.part(now))
+    }
+
+    fn at(&self, now: f64) -> Looks {
+        let part = self.part(now);
         if part >= 1. || self.from == self.to {
             return self.to;
         }
-        let part = Curve::EASE_OUT.at(part);
         std::array::from_fn(|i| self.from[i].lerp(&self.to[i], part))
     }
 }
@@ -436,5 +466,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A film begins before all of its colors are known.
+    #[test]
+    fn other_colors_in_a_film_change_panels_veil_and_text_over_a_moment() {
+        let mut app = App::new(1440, &Default::default());
+        app.act(Action::Set(Setting::Theme(Intent::Edit)), 0.);
+        app.act(Action::Set(Setting::Theme(Intent::Picture("film.gif".into()))), 0.);
+        let mut draft = app.look.draft.clone().unwrap();
+        draft.style.clear = 0.9;
+        app.act(Action::Set(Setting::Theme(Intent::Draft(draft))), 0.);
+        let mut engine = Engine::default();
+        frame(&mut engine, &app, 0.);
+        // Nobody reads the file here, so there is a gradient first.
+        engine.backdrop.finish();
+        frame(&mut engine, &app, 0.5);
+        engine.backdrop.span = Some([RgbColor::from_u32(0x101010), RgbColor::from_u32(0x202020)]);
+        frame(&mut engine, &app, 1.);
+        frame(&mut engine, &app, 2.);
+        let mut last = (engine.veil_at(2.).unwrap(), engine.at(2.)[0].shape.clear);
+        let begun = last;
+        engine.backdrop.span = Some([RgbColor::from_u32(0), RgbColor::from_u32(0xffffff)]);
+        for n in 0..=30 {
+            let at = 3. + f64::from(n) / 60.;
+            frame(&mut engine, &app, at);
+            let seen = (engine.veil_at(at).unwrap(), engine.at(at)[0].shape.clear);
+            assert!(seen.0 >= last.0 && seen.0 - last.0 < 0.2, "the veil goes from {} to {}", last.0, seen.0);
+            assert!(seen.1 <= last.1 && last.1 - seen.1 < 0.2, "the panels go from {} to {}", last.1, seen.1);
+            last = seen;
+        }
+        assert!(last.0 - begun.0 > 0.4 && begun.1 - last.1 > 0.4, "{begun:?} {last:?}");
     }
 }

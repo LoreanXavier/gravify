@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Xóa {0} bài hát khỏi Bài hát ưa 
 Quit gravify	Thoát gravify
 Estimated key: {0}	Tông ước tính: {0}
 An estimate, may be wrong	Ước tính, có thể sai
+Picture size	Kích thước hình ảnh
+Fill the window	Lấp đầy cửa sổ
+Show all of it	Hiện toàn bộ
+Position	Vị trí
+Movement	Chuyển động
+Slow	Chậm
+Stands still	Đứng yên
+Drag to move it.	Kéo để di chuyển.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Không thể mở hình ảnh này. gravify đọc tệp JPEG, PNG, GIF và WebP tối đa 256 MB.
+A light picture shows best behind a light theme.	Hình ảnh sáng hiện rõ nhất phía sau chủ đề sáng.
+A dark picture shows best behind a dark theme.	Hình ảnh tối hiện rõ nhất phía sau chủ đề tối.
 Strip at the right edge	Dải ở cạnh phải
 It opens the Now playing view. Without it, the player bar has a button for that.	Dải này mở chế độ xem Đang phát. Khi không có dải, thanh phát có nút cho việc đó.
 Buttons in the player bar	Các nút trên thanh phát

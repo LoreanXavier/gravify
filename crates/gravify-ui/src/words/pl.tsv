@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Usunąć {0} utwór z polubionych utwor�
 Quit gravify	Zakończ gravify
 Estimated key: {0}	Szacowana tonacja: {0}
 An estimate, may be wrong	Szacunek, może być błędny
+Picture size	Rozmiar obrazu
+Fill the window	Wypełnij okno
+Show all of it	Pokaż cały
+Position	Położenie
+Movement	Ruch
+Slow	Wolno
+Stands still	Nieruchomy
+Drag to move it.	Przeciągnij, aby przesunąć.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Nie można otworzyć tego obrazu. gravify odczytuje pliki JPEG, PNG, GIF i WebP do 256 MB.
+A light picture shows best behind a light theme.	Jasny obraz najlepiej widać za jasnym motywem.
+A dark picture shows best behind a dark theme.	Ciemny obraz najlepiej widać za ciemnym motywem.
 Strip at the right edge	Pasek przy prawej krawędzi
 It opens the Now playing view. Without it, the player bar has a button for that.	Otwiera widok „Teraz odtwarzane”. Bez niego służy do tego przycisk na pasku odtwarzacza.
 Buttons in the player bar	Przyciski na pasku odtwarzacza

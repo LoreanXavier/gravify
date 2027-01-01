@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	¿Quitar {0} canciones de Canciones que 
 Quit gravify	Salir de gravify
 Estimated key: {0}	Tonalidad estimada: {0}
 An estimate, may be wrong	Estimación, puede ser incorrecta
+Picture size	Tamaño de la imagen
+Fill the window	Llenar la ventana
+Show all of it	Mostrarla entera
+Position	Posición
+Movement	Movimiento
+Slow	Lento
+Stands still	Quieta
+Drag to move it.	Arrastra para moverla.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	No se puede abrir esta imagen. gravify lee archivos JPEG, PNG, GIF y WebP de hasta 256 MB.
+A light picture shows best behind a light theme.	Una imagen clara se ve mejor detrás de un tema claro.
+A dark picture shows best behind a dark theme.	Una imagen oscura se ve mejor detrás de un tema oscuro.
 Strip at the right edge	Franja en el borde derecho
 It opens the Now playing view. Without it, the player bar has a button for that.	Abre la vista Ahora suena. Sin ella, la barra del reproductor tiene un botón para eso.
 Buttons in the player bar	Botones de la barra del reproductor

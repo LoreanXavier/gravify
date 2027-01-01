@@ -5,6 +5,7 @@ pub mod content;
 mod covers;
 mod ear;
 pub mod fake;
+pub mod films;
 pub mod frames;
 pub mod jam;
 #[cfg(test)]
@@ -450,6 +451,7 @@ impl Lab {
         }
         asked.extend(app.act(Action::Replace(page), 0.0));
         let mut ui = Interface::new(app);
+        ui.read_own_pictures(fake::own_picture);
         jam::seed(&mut ui.app, mode);
         let tier = if mode.is_empty() { gravify_model::jam::Tier::Premium } else { ui.app.jam.tier };
         ui.marks = Some(Vec::new());

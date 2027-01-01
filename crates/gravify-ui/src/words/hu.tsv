@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Eltávolítasz {0} dalt a kedvelt dalokb
 Quit gravify	Kilépés a gravify programból
 Estimated key: {0}	Becsült hangnem: {0}
 An estimate, may be wrong	Becslés, tévedhet
+Picture size	Kép mérete
+Fill the window	Ablak kitöltése
+Show all of it	Teljes kép
+Position	Elhelyezés
+Movement	Mozgás
+Slow	Lassú
+Stands still	Áll
+Drag to move it.	Húzd az áthelyezéshez.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Ez a kép nem nyitható meg. A gravify legfeljebb 256 MB-os JPEG, PNG, GIF és WebP fájlokat olvas.
+A light picture shows best behind a light theme.	Egy világos kép világos téma mögött látszik a legjobban.
+A dark picture shows best behind a dark theme.	Egy sötét kép sötét téma mögött látszik a legjobban.
 Strip at the right edge	Sáv a jobb szélen
 It opens the Now playing view. Without it, the player bar has a button for that.	A „Most szól” nézetet nyitja meg. Nélküle a lejátszósávon van erre gomb.
 Buttons in the player bar	A lejátszósáv gombjai

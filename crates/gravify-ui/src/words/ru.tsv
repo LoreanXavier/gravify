@@ -1808,6 +1808,17 @@ Remove {0} songs from your Liked Songs?	Убрать {0} трек из люби�
 Quit gravify	Завершить gravify
 Estimated key: {0}	Предполагаемая тональность: {0}
 An estimate, may be wrong	Оценка, возможна ошибка
+Picture size	Размер картинки
+Fill the window	Заполнить окно
+Show all of it	Показать целиком
+Position	Положение
+Movement	Движение
+Slow	Медленно
+Stands still	Неподвижно
+Drag to move it.	Перетащите, чтобы сдвинуть.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Не удаётся открыть эту картинку. gravify читает файлы JPEG, PNG, GIF и WebP размером до 256 МБ.
+A light picture shows best behind a light theme.	Светлую картинку лучше всего видно за светлой темой.
+A dark picture shows best behind a dark theme.	Тёмную картинку лучше всего видно за тёмной темой.
 Strip at the right edge	Полоса у правого края
 It opens the Now playing view. Without it, the player bar has a button for that.	Открывает экран «Сейчас играет». Без неё для этого есть кнопка на панели плеера.
 Buttons in the player bar	Кнопки на панели плеера
