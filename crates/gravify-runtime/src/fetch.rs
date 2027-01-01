@@ -137,7 +137,8 @@ fn add_local_files(page: &mut LibraryPage, here: bool) {
     let rows = &page.items;
     let pinned = rows.iter().take_while(|i| i.pinned || i.folder_depth > 0).count();
     // A folder that goes on in the next page is not cut in two.
-    let at = if pinned == rows.len() && rows.last().is_some_and(|i| i.folder_depth > 0) { 0 } else { pinned };
+    let cut = page.next_cursor.is_some() && pinned == rows.len() && rows.last().is_some_and(|i| i.folder_depth > 0);
+    let at = if cut { 0 } else { pinned };
     let row = LibraryItem {
         uri: Uri::parse(LOCAL_FILES_URI).expect("the address of a collection"),
         kind: LibraryItemKind::Other,

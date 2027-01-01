@@ -221,3 +221,61 @@ async fn the_songs_on_this_pc_are_a_row_below_the_pinned_ones() {
         assert_eq!(places(view.clone(), vec![page(0, 49, few, Value::Null)]).await, expected(few), "{few}");
     }
 }
+
+/// Every row is there once, whatever asks for the pages: the order of the pins and the reversed list take other ways.
+#[tokio::test]
+async fn no_row_is_lost_or_doubled_where_the_pages_meet() {
+    for total in [2, 48, 49, 50, 51, 98, 99, 100, 101, 149] {
+        for (ordered, reversed) in [(false, false), (true, false), (false, true), (true, true)] {
+            let mut answers = vec![page(0, 49, total, Value::Null), page(0, 50, total, Value::Null)];
+            for (start, end) in [(0, 49), (49, 99), (99, 149)].map(|(a, b)| (a, b.min(total))).into_iter() {
+                answers.push(page(start, 50, total, Value::Null));
+                let from = start.max(2);
+                if from < end {
+                    answers.push(page(if reversed { total - end + 2 } else { from }, end - from, total, Value::Null));
+                }
+            }
+            let (_dir, client) = fixture(answers);
+            let pins: &[Uri] = if ordered { &[Uri::playlist("1"), Uri::playlist("0")] } else { &[] };
+            let view = LibraryView {
+                order: LibrarySortOrder::Alphabetical,
+                local: true,
+                reversed,
+                pin_order: Arc::from(pins),
+                ..Default::default()
+            };
+            let mut rows = Vec::new();
+            for offset in (0..total + 1).step_by(50) {
+                let query = Query::Library(view.clone(), offset);
+                let answer = fetch::fetch(&client, &query, "UTC", &Default::default(), &Default::default()).await;
+                let Ok(Answer::Library(list)) = answer else {
+                    panic!("{total} {ordered} {reversed} {offset}: {answer:?}")
+                };
+                assert_eq!(list.total_count, total as u64 + 1);
+                rows.extend(list.items.iter().map(|i| i.name.to_string()));
+            }
+            let mut rest: Vec<_> = (2..total).map(|i| i.to_string()).collect();
+            if reversed {
+                rest.reverse();
+            }
+            let first = if ordered { ["1", "0", "Local Files"] } else { ["0", "1", "Local Files"] };
+            let all: Vec<_> = first.into_iter().map(String::from).chain(rest).collect();
+            assert_eq!(rows, all, "{total} {ordered} {reversed}");
+        }
+    }
+}
+
+/// With nothing but pinned rows, the row of this PC stands below them, also when a folder is open at the end.
+#[tokio::test]
+async fn the_songs_on_this_pc_are_below_a_pinned_folder_that_is_open() {
+    let folder = Uri::folder("lab", "one");
+    let mut answer = page(0, 49, 4, json!([folder.as_str()]));
+    answer.1["data"]["me"]["libraryV3"]["items"][2]["pinned"] = json!(true);
+    let (_dir, client) = fixture(vec![answer]);
+    let order = LibrarySortOrder::Alphabetical;
+    let view = LibraryView { order, local: true, expanded: vec![folder].into(), ..Default::default() };
+    let query = Query::Library(view, 0);
+    let answer = fetch::fetch(&client, &query, "UTC", &Default::default(), &Default::default()).await.unwrap();
+    let Answer::Library(list) = answer else { panic!() };
+    assert_eq!(list.items.iter().map(|i| &*i.name).collect::<Vec<_>>(), ["0", "1", "2", "3", "Local Files"]);
+}
