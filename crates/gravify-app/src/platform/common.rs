@@ -80,6 +80,16 @@ pub fn link(text: &str) -> Option<Uri> {
     page(rest.chars().all(allowed).then_some(text)?)
 }
 
+/// What another program hands over while this one runs: a link as above, or the address of a page on the web.
+pub fn handed(text: &str) -> Option<Uri> {
+    let text = text.trim();
+    if text.starts_with("spotify:") {
+        link(text)
+    } else {
+        page(text)
+    }
+}
+
 /// Runs in the lab never collide with the installed program or with each other.
 pub fn apart(start: &Start, lab: Option<&Path>) -> Option<String> {
     let lab = lab.map(|p| {
@@ -632,6 +642,9 @@ mod tests {
     fn a_link_has_slashes_only_in_place_of_colons() {
         assert_eq!(link("spotify://user/somebody"), Some(Uri::user("somebody")));
         assert_eq!(link("spotify:playlist:a/../../b"), None);
+        assert_eq!(handed("spotify:playlist:a/../../b"), None);
+        assert_eq!(handed(" spotify:user:somebody"), Some(Uri::user("somebody")));
+        assert_eq!(handed("https://open.spotify.com/user/somebody?si=x"), Some(Uri::user("somebody")));
     }
 
     #[test]

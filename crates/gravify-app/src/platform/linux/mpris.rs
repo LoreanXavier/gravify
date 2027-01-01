@@ -194,7 +194,7 @@ impl Player {
     }
 
     fn open_uri(&self, uri: &str) {
-        if let Some(parsed) = common::link(uri).or_else(|| common::page(uri)) {
+        if let Some(parsed) = common::handed(uri) {
             self.shared.ask.ask(Ask::Open(Some(parsed)));
         }
     }

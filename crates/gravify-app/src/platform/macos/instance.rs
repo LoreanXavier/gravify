@@ -169,7 +169,7 @@ define_class!(
                     let url_str: Option<Retained<NSString>> = msg_send![&*param, stringValue];
                     if let Some(url_str) = url_str {
                         let raw = url_str.to_string();
-                        if let Some(uri) = common::link(&raw).or_else(|| common::page(&raw)) {
+                        if let Some(uri) = common::handed(&raw) {
                             self.ivars().ask.ask(Ask::Open(Some(uri)));
                         }
                     }
