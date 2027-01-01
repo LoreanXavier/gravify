@@ -456,6 +456,7 @@ Your listening history will appear here	Istoricul ascultărilor va apărea aici
 Can't play the current song.	Melodia nu poate fi redată.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Nu am găsit nicio ieșire audio, așa că nu se aude nimic. Pornește PipeWire sau PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Nu am găsit nicio ieșire audio, așa că nu se aude nimic. Conectează căști sau boxe.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Căștile sau boxele nu răspund, așa că melodia așteaptă. Apasă pe redare ca să încerci din nou.
 The player didn't start, so nothing can be played.	Playerul nu a pornit, așa că nu se poate reda nimic.
 Unable to play	Nu se poate reda
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify limitează melodiile noi în acest moment. Reîncercăm peste {0}.
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	A fost făcută pentru o versiune ma
 It has no colors.	Nu are culori.
 Edit theme	Editează tema
 My {0}	{0} (a mea)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Fiecare schimbare se vede imediat în toată fereastra. Poți să te uiți pe alte pagini și să revii.
+Every change is seen in the whole window at once.	Fiecare schimbare se vede imediat în toată fereastra.
+Do you want to save your unsaved changes?	Vrei să salvezi modificările nesalvate?
+If you don't save them, the changes to {0} are lost.	Dacă nu le salvezi, modificările din {0} se pierd.
+Don't save	Nu salva
 Colors	Culori
 Accent	Accent
 Background	Fundal

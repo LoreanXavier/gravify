@@ -760,6 +760,7 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                 });
             }
             Output::Refused => (self.tell)(Event::PlayerRefused),
+            Output::Mute => (self.tell)(Event::PlayerMute),
             Output::Rests { seconds, again } => {
                 gravify_log::note!("queue", "no more songs for {seconds} s, tries again by itself: {again}");
                 (self.tell)(Event::PlayerRests { seconds, again });

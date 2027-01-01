@@ -210,6 +210,8 @@ pub enum Message {
     CantPlay,
     /// There is nothing on this computer that a song could be heard on.
     NoOutput,
+    /// It is there and does not open.
+    OutputSilent,
     /// The part that plays did not start, for another reason.
     NoPlayer,
     /// Spotify wants a rest of so many seconds; whether the song is tried again by itself.
@@ -249,6 +251,8 @@ pub enum Dialog {
         links: Text,
     },
     ConfirmClearQueue,
+    /// The user wants to go elsewhere, and the editor of the themes has changes.
+    UnsavedTheme,
     /// Gives a place in a song a name.
     Mark {
         song: Uri,
@@ -330,6 +334,10 @@ pub enum Action {
     BuiltIn(crate::builtin::Intent),
     Jam(crate::jam::Intent),
     Go(Location),
+    /// The answer to [`Dialog::UnsavedTheme`].
+    LeaveTheme {
+        save: bool,
+    },
     /// Opens the page of an item, if it has one.
     Open(Uri),
     Replace(Location),
@@ -467,6 +475,8 @@ pub enum Event {
     },
     /// The player had only explicit content to play and that is turned off.
     PlayerRefused,
+    /// The output did not open, also after some tries. The song waits on pause.
+    PlayerMute,
     /// Spotify wants no more songs to be asked for during the next `seconds`. With `again` the player tries it once more.
     PlayerRests {
         seconds: u32,
@@ -759,6 +769,9 @@ impl App {
             self.jam_notice(crate::jam::Notice::Restricted, now);
             return;
         }
+        if self.asks_about_theme(&action) {
+            return;
+        }
         match action {
             Action::Translation(intent) => self.translate(intent, out),
             Action::KeyTempo(intent) => self.handle_key_tempo(intent, out),
@@ -974,6 +987,17 @@ impl App {
                 self.cover = None;
                 self.choosing_cover = false;
                 self.dialog = dialog;
+                self.stay_with_theme();
+            }
+            Action::LeaveTheme { save } => {
+                if self.dialog == Some(Dialog::UnsavedTheme) {
+                    self.dialog = None;
+                    let to = self.leave_theme(save);
+                    out.push(Effect::SaveSettings);
+                    if let Some(to) = to {
+                        self.apply(to, now, out);
+                    }
+                }
             }
             Action::Confirmed => match self.dialog.take() {
                 Some(Dialog::Confirm(change)) if self.may_fetch() => self.start(change, out),
@@ -1427,6 +1451,13 @@ impl App {
                     self.pending_episode = None;
                     self.player.revert_optimistic();
                     self.toasts.show(Message::Rests(seconds, again), None, now);
+                }
+            }
+            Event::PlayerMute => {
+                if self.may_fetch() {
+                    self.pending_episode = None;
+                    self.player.revert_optimistic();
+                    self.toasts.show(Message::OutputSilent, None, now);
                 }
             }
             Event::PlayerRefused => {
@@ -3195,6 +3226,13 @@ mod tests {
         let mut a = app();
         a.handle(Event::PlayerRefused, 0.0);
         assert_eq!(a.dialog, Some(Dialog::Explicit));
+    }
+
+    #[test]
+    fn a_song_that_waits_for_the_headphones_is_not_called_broken() {
+        let mut a = app();
+        assert_eq!(a.handle(Event::PlayerMute, 0.0), []);
+        assert_eq!(a.toasts.shown().last().map(|t| &t.text), Some(&Message::OutputSilent));
     }
 
     #[test]

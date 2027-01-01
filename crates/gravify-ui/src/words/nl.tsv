@@ -456,6 +456,7 @@ Your listening history will appear here	Hier komt je luistergeschiedenis te staa
 Can't play the current song.	Dit nummer kan niet worden afgespeeld.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Geen geluidsuitvoer gevonden, dus er is niets te horen. Start PipeWire of PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Geen geluidsuitvoer gevonden, dus er is niets te horen. Sluit een koptelefoon of speakers aan.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Je koptelefoon of speakers reageren niet, dus het nummer wacht. Druk op afspelen om het opnieuw te proberen.
 The player didn't start, so nothing can be played.	De speler is niet gestart, dus er kan niets worden afgespeeld.
 Unable to play	Kan niet afspelen
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify beperkt op dit moment nieuwe nummers. Nieuwe poging over {0}.
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	Het is gemaakt voor een nieuwere ver
 It has no colors.	Het heeft geen kleuren.
 Edit theme	Thema bewerken
 My {0}	Mijn {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Elke wijziging zie je meteen in het hele venster. Je kunt andere pagina’s bekijken en weer terugkomen.
+Every change is seen in the whole window at once.	Elke wijziging zie je meteen in het hele venster.
+Do you want to save your unsaved changes?	Wil je je niet-opgeslagen wijzigingen opslaan?
+If you don't save them, the changes to {0} are lost.	Als je ze niet opslaat, gaan de wijzigingen in {0} verloren.
+Don't save	Niet opslaan
 Colors	Kleuren
 Accent	Accent
 Background	Achtergrond

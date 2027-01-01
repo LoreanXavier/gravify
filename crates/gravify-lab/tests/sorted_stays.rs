@@ -263,6 +263,33 @@ fn a_song_is_removed_while_the_list_is_fetched_again() {
     }
 }
 
+/// The focus goes along with a song that is moved, so that the arrow keys go on from there. The white ring around it is
+/// for people who use the keys.
+#[test]
+fn a_song_that_was_dragged_has_no_ring_at_its_new_place() {
+    let mut list = Slow::open(false, 40, 0.1);
+    let to = list.place("tracklist-row", 3);
+    list.press("tracklist-row", 1, &[Event::PointerDown]);
+    for y in [10., 40., 120., to.max.y - list.place("tracklist-row", 1).center().y - 4.] {
+        let at = list.place("tracklist-row", 1).center();
+        list.frame(&[Event::PointerMoved(gravify_ui::rust_glass::prelude::vec2(at.x, at.y + y))]);
+    }
+    list.frame(&[Event::PointerUp]);
+    let moved = |e: &gravify_state::Effect| matches!(e, gravify_state::Effect::Change(Change::MoveInPlaylist { uids, .. }) if *uids[0] == *uid(1));
+    assert!(list.done().iter().any(moved));
+    // The server does the same.
+    let song = list.server().songs.remove(1);
+    list.server().songs.insert(3, song);
+    list.server().version += 1;
+    list.watch(1.);
+    let rows = list.place("tracklist-row", 3);
+    assert_eq!(list.place("focused-track-row", 0), rows, "the focus went along");
+    assert!(!list.sees("track-focus-ring"));
+    list.key(Key::Down, false);
+    list.watch(0.2);
+    assert!(list.sees("track-focus-ring"), "the keys show where they are");
+}
+
 #[test]
 fn a_move_that_is_refused_is_taken_back() {
     use gravify_model::PlaylistPosition::AfterUid;

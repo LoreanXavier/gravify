@@ -254,6 +254,10 @@ pub fn draw(ctx: &mut Context, v: &mut View) {
         Dialog::InstallExtension | Dialog::RemoveExtension(_) => vec2(480., 260.),
         Dialog::Jam(gravify_state::jam::Prompt::Join) => vec2(490., 440.),
         Dialog::Jam(_) => vec2(460., 240.),
+        Dialog::UnsavedTheme => {
+            let light = light.as_ref().unwrap();
+            vec2(light.width(&mut ui, v), light.height(&mut ui, v))
+        }
         Dialog::RestrictedDevice => vec2(544.0, light.as_ref().unwrap().height(&mut ui, v)),
         Dialog::EditPlaylist(_) => vec2(524.0, if state.editor.banner(v).is_some() { 432.0 } else { 384.0 }),
         Dialog::RenameFolder(_) | Dialog::Rename { .. } => vec2(420.0, 244.0),

@@ -456,6 +456,7 @@ Your listening history will appear here	Lịch sử nghe của bạn sẽ xuất
 Can't play the current song.	Không thể phát bài hát hiện tại.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Không tìm thấy đầu ra âm thanh nên không có tiếng. Hãy khởi động PipeWire hoặc PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Không tìm thấy đầu ra âm thanh nên không có tiếng. Hãy kết nối tai nghe hoặc loa.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Tai nghe hoặc loa không phản hồi nên bài hát đang chờ. Nhấn phát để thử lại.
 The player didn't start, so nothing can be played.	Trình phát không khởi động nên không thể phát nội dung nào.
 Unable to play	Không thể phát
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify hiện đang giới hạn việc phát bài hát mới. Sẽ thử lại sau {0}.
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	Chủ đề này dành cho phiên b�
 It has no colors.	Chủ đề này không có màu nào.
 Edit theme	Chỉnh sửa chủ đề
 My {0}	{0} của tôi
-Every change is seen in the whole window at once. You can look at other pages and come back.	Mọi thay đổi đều hiện ngay trên cả cửa sổ. Bạn có thể xem các trang khác rồi quay lại.
+Every change is seen in the whole window at once.	Mọi thay đổi đều hiện ngay trên cả cửa sổ.
+Do you want to save your unsaved changes?	Bạn có muốn lưu các thay đổi chưa lưu không?
+If you don't save them, the changes to {0} are lost.	Nếu không lưu, các thay đổi trong {0} sẽ mất.
+Don't save	Không lưu
 Colors	Màu sắc
 Accent	Màu nhấn
 Background	Nền

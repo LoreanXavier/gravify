@@ -51,8 +51,8 @@ fn film(dir: &Path, film: &Film) -> PathBuf {
 }
 
 const SMALL: Film = Film { size: (160, 90), frames: 8, ms: 100, light: true };
-/// Frames in a second that say that it moves. It has ten, but a busy computer leaves some out.
-const MOVES: usize = 3;
+/// Frames in a second that say that it moves. It has ten.
+const MOVES: usize = 8;
 
 /// Left half red, right half blue.
 fn halves(dir: &Path, size: (u32, u32)) -> PathBuf {

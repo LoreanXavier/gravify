@@ -86,7 +86,8 @@ pub(crate) struct Local {
     pub edit_transition: Option<(Uri, Arc<str>, Arc<str>)>,
     pub column_widths: [f32; 10],
     pub cell: usize,
-    pub focus_next: Option<usize>,
+    /// The row that gets the focus, and whether a key brought it there. Only then it has a ring.
+    pub focus_next: Option<(usize, bool)>,
     pub last_hit: Option<(Id, f64)>,
     pub tag: Option<Arc<gravify_state::music::Tag>>,
     pub searching: bool,
@@ -560,7 +561,7 @@ pub fn locate<T>(
     v.local.music.landed = None;
     if let Some(i) = target.filter(|i| *i < rows.len()).and_then(|i| v.local.music.gaps.shown(i)) {
         if page.param("highlight").is_some() {
-            v.local.music.focus_next = Some(i);
+            v.local.music.focus_next = Some((i, true));
         }
         let n = i + discs.partition_point(|s| *s <= i);
         let height = crate::theme::row(if compact { 32. } else { 56. });

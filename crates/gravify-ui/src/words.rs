@@ -697,6 +697,9 @@ pub fn message(m: &Message) -> Cow<'static, str> {
             "No sound output found, so nothing can be heard. Start PipeWire or PulseAudio."
         }
         Message::NoOutput => "No sound output found, so nothing can be heard. Connect headphones or speakers.",
+        Message::OutputSilent => {
+            "Your headphones or speakers don't respond, so the song waits. Press play to try again."
+        }
         Message::NoPlayer => "The player didn't start, so nothing can be played.",
         // The official client has no such limit and so no words for it.
         Message::Rests(seconds, again) => {

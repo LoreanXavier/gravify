@@ -1,5 +1,8 @@
 //! Plays on a device that no other program can use meanwhile. gravify's own output opens it; this hands it the frames.
 //! When Windows does not allow it, or another program was first, that output shares the device.
+//!
+//! It is also the second way to a device that the usual output does not open. It asks Windows anew for everything, tries
+//! for as long as it takes, and goes along when another device becomes the usual one.
 
 use gravify_audio::ring::{ring, Feeder, Knobs};
 #[cfg(not(any(test, feature = "lab")))]
@@ -17,9 +20,9 @@ const BLOCK: usize = 441;
 const QUIET: Duration = Duration::from_secs(5);
 
 #[cfg(not(any(test, feature = "lab")))]
-pub fn play(id: String, fill: impl FnMut(&mut [f32], Option<Duration>) + Send + 'static) -> Arc<()> {
+pub fn play(choice: Choice, fill: impl FnMut(&mut [f32], Option<Duration>) + Send + 'static) -> Arc<()> {
     let (feeder, knobs, feed) = ring(AHEAD, RATE, 1.);
-    let (output, _) = wasapi::start(feed, Choice { id: Some(id), exclusive: true }, |_| {});
+    let (output, _) = wasapi::start(feed, choice, |_| {});
     let playing = Arc::new(());
     let alive = Arc::downgrade(&playing);
     std::thread::spawn(move || pump(feeder, &knobs, || output.wake(), QUIET, &alive, fill));

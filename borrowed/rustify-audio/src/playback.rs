@@ -1124,7 +1124,7 @@ enum Output {
     Server(pulseaudio::Client, Option<String>),
     /// A device that no other program can use meanwhile.
     #[cfg(all(windows, not(any(test, feature = "lab"))))]
-    Alone(String),
+    Alone(gravify_audio::device::Choice),
     Device(cpal::Device, cpal::StreamConfig),
 }
 
@@ -1335,15 +1335,20 @@ enum Stream {
 }
 
 impl Output {
-    fn find(id: Option<&str>, #[allow(unused_variables)] alone: bool) -> Result<Self, String> {
+    fn find(
+        id: Option<&str>,
+        #[allow(unused_variables)] alone: bool,
+        #[allow(unused_variables)] own: bool,
+    ) -> Result<Self, String> {
         #[cfg(any(test, feature = "lab"))]
         if silent() {
             return Ok(Self::Silent);
         }
         #[cfg(all(windows, not(any(test, feature = "lab"))))]
-        if let Some(id) = id.filter(|_| alone) {
+        if own || alone && id.is_some() {
             // Ids of cpal begin with the name of the system.
-            return Ok(Self::Alone(id.split_once(':').map_or(id, |(_, id)| id).to_owned()));
+            let id = id.map(|id| id.split_once(':').map_or(id, |(_, id)| id).to_owned());
+            return Ok(Self::Alone(gravify_audio::device::Choice { id, exclusive: alone }));
         }
         #[cfg(target_os = "linux")]
         if id.is_none_or(|id| id.starts_with(pulse::SCHEME)) {
@@ -1359,10 +1364,21 @@ impl Output {
             .and_then(|id| host.device_by_id(&id))
             .or_else(|| host.default_output_device())
             .ok_or("audio output device unavailable")?;
-        let mut config = device
-            .default_output_config()
-            .map_err(|e| format!("default output config: {e}"))?
-            .config();
+        // The usual device is opened by a name that stands for whichever it is. Where that fails, its own one may do.
+        let by_itself = || host.device_by_id(&device.id().ok()?);
+        let asked = device.default_output_config().or_else(|first| {
+            gravify_log::trouble!("output", "the format of the device: {first} ({:?})", first.kind());
+            by_itself().ok_or(first)?.default_output_config()
+        });
+        let mut config = match asked {
+            Ok(config) => config.config(),
+            // Windows turns every format into that of the device.
+            Err(e) if cfg!(windows) => {
+                gravify_log::trouble!("output", "it does not tell its format: {e} ({:?})", e.kind());
+                cpal::StreamConfig { channels: 2, sample_rate: 48_000, buffer_size: cpal::BufferSize::Default }
+            }
+            Err(e) => return Err(format!("default output config: {e}")),
+        };
         #[cfg(target_os = "windows")]
         {
             config.buffer_size =
@@ -1455,10 +1471,10 @@ impl Output {
                 pulse::play(&server, sink.as_deref(), rate, title, fill).map(Stream::Server)
             }
             #[cfg(all(windows, not(any(test, feature = "lab"))))]
-            Self::Alone(id) => Ok(Stream::Alone { _stream: crate::alone::play(id, fill) }),
+            Self::Alone(choice) => Ok(Stream::Alone { _stream: crate::alone::play(choice, fill) }),
             Self::Device(device, config) => {
                 let fill = Arc::new(Mutex::new(fill));
-                let build = |config: cpal::StreamConfig| {
+                let build = |device: &cpal::Device, config: cpal::StreamConfig| {
                     let fill = fill.clone();
                     #[cfg(target_os = "windows")]
                     let mut boost = mmcss::Boost::new();
@@ -1478,21 +1494,15 @@ impl Output {
                         None,
                     )
                 };
-                let stream = match build(config) {
-                    Ok(stream) => stream,
-                    Err(first) => {
-                        if config.buffer_size != cpal::BufferSize::Default {
-                            let retry = cpal::StreamConfig {
-                                buffer_size: cpal::BufferSize::Default,
-                                ..config
-                            };
-                            build(retry)
-                                .map_err(|e| format!("build output stream: {first}; retry: {e}"))?
-                        } else {
-                            return Err(format!("build output stream: {first}"));
-                        }
-                    }
-                };
+                let stream = build(&device, config).or_else(|first| {
+                    gravify_log::trouble!("output", "the device does not open: {first} ({:?})", first.kind());
+                    let plain = cpal::StreamConfig { buffer_size: cpal::BufferSize::Default, ..config };
+                    build(&device, plain).or_else(|second| {
+                        let itself = device.id().ok().and_then(|id| cpal::default_host().device_by_id(&id));
+                        let third = itself.as_ref().ok_or(second).and_then(|device| build(device, plain));
+                        third.map_err(|e| format!("build output stream: {first}; retry: {e} ({:?})", e.kind()))
+                    })
+                })?;
                 stream.play().map_err(|e| format!("play stream: {e}"))?;
                 Ok(Stream::Device {
                     _stream: stream,
@@ -1565,12 +1575,13 @@ impl Player {
         initial_volume: f32,
         title: &str,
     ) -> Result<Self, String> {
-        Self::play_on((id, false), reader, way, duration_ms, eq, initial_volume, title)
+        Self::play_on((id, false, false), reader, way, duration_ms, eq, initial_volume, title)
     }
 
-    /// Plays on a device, and with `true` so that no other program can use that device meanwhile.
+    /// Plays on a device, with `alone` so that no other program can use that device meanwhile, and with `own` through
+    /// gravify's own output, where there is one.
     pub fn play_on(
-        (id, alone): (Option<&str>, bool),
+        (id, alone, own): (Option<&str>, bool, bool),
         reader: StreamDecoder,
         way: Way,
         duration_ms: u64,
@@ -1583,11 +1594,11 @@ impl Player {
         } else {
             duration_ms
         };
-        let output = Output::find(id, alone)?;
+        let output = Output::find(id, alone, own)?;
         let (out_rate, out_channels) = output.format(reader.rate);
         let out_ch = out_channels.max(1) as usize;
         let device = if id.is_some() { "a chosen device" } else { "the usual device" };
-        let whose = if alone { ", for gravify alone" } else { "" };
+        let whose = if alone { ", for gravify alone" } else if own { ", the second way" } else { "" };
         gravify_log::note!("output", "{device}{whose}: {out_rate} Hz, {out_ch} channels, volume {initial_volume:.2}, way {way:?}");
         let beat = eq.beat.clone();
         let song = Arc::new(Song::new(out_rate, out_ch, duration_ms, reader.gain, way).heard_by(beat.ear()));
@@ -1833,7 +1844,7 @@ impl Player {
             #[cfg(target_os = "linux")]
             Stream::Server(_) => "PulseAudio protocol",
             #[cfg(all(windows, not(any(test, feature = "lab"))))]
-            Stream::Alone { .. } => "WASAPI, exclusive",
+            Stream::Alone { .. } => "WASAPI, gravify's own",
             Stream::Device { .. } => cpal::default_host().id().name(),
         }
     }

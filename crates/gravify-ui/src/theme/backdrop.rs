@@ -115,6 +115,8 @@ pub(crate) struct Backdrop {
     pub open: Option<OpenPicture>,
     readers: Readers,
     film: Option<Film>,
+    /// See [`Self::finish`]: time stands still there while a frame is made.
+    untimed: bool,
     /// When the next frame of it is shown. Nothing before its first one is there.
     due: Option<f64>,
     /// The next frame was looked for before it was there.
@@ -493,7 +495,8 @@ impl Backdrop {
                     if let Some(texture) = self.images[0] {
                         ctx.upload_rgba(Some(texture.image), picture.width, picture.height, picture.rgba);
                     }
-                    let stands = (stands.as_secs_f64() * slow).max(took.as_secs_f64() * 1.1);
+                    let took = if self.untimed { 0. } else { took.as_secs_f64() * 1.1 };
+                    let stands = (stands.as_secs_f64() * slow).max(took);
                     let late = std::mem::take(&mut self.late);
                     self.due = Some(next_due(self.due.filter(|_| !late), ctx.time, stands));
                 }
@@ -593,6 +596,7 @@ impl Backdrop {
         if let Some(job) = &mut self.job {
             job.finish();
         }
+        self.untimed = true;
         if let Some(film) = &self.film {
             film.finish();
         }

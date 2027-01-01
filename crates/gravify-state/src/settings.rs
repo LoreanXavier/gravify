@@ -856,6 +856,11 @@ impl App {
             settings.streaming_quality = AudioQuality::Normal;
         }
         settings.appearance.tidy();
+        if settings.appearance.draft.is_some() {
+            // The program ended in the editor, so it goes on there.
+            self.look.draft.clone_from(&settings.appearance.draft);
+            self.go(crate::Route::Themes.into());
+        }
         settings.end_old_session();
         self.open_now_playing = settings.open_now_playing_on_play;
         self.show_canvas = settings.canvas;

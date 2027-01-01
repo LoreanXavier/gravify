@@ -1458,6 +1458,8 @@ impl Runtime {
         self.picture_service.close();
         let _ = self.commands.send(Command::Stop);
         rt.block_on(async {
+            // First of all. When the PC shuts down, the system may not wait for the rest.
+            let _ = self.settings.flush().await;
             self.picture_service.flush_writes(Duration::from_millis(300)).await;
             let _ = (&mut self.dispatcher).await;
             let _ = self.settings.shutdown().await;

@@ -456,6 +456,7 @@ Your listening history will appear here	你的收聽紀錄會顯示在這裡
 Can't play the current song.	無法播放目前的歌曲。
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	找不到音訊輸出裝置，所以沒有聲音。請啟動 PipeWire 或 PulseAudio。
 No sound output found, so nothing can be heard. Connect headphones or speakers.	找不到音訊輸出裝置，所以沒有聲音。請連接耳機或喇叭。
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	耳機或喇叭沒有回應，歌曲正在等待。按播放鍵再試一次。
 The player didn't start, so nothing can be played.	播放器沒有啟動，所以無法播放。
 Unable to play	無法播放
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify 目前限制播放新歌曲。{0}後會再試一次。
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	這是為較新版本的 gravify 製
 It has no colors.	裡面沒有顏色。
 Edit theme	編輯主題
 My {0}	我的 {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	每項變更都會立刻顯示在整個視窗中。你可以先看看其他頁面再回來。
+Every change is seen in the whole window at once.	每項變更都會立刻顯示在整個視窗中。
+Do you want to save your unsaved changes?	要儲存未儲存的變更嗎？
+If you don't save them, the changes to {0} are lost.	如果不儲存，對{0}的變更將會遺失。
+Don't save	不儲存
 Colors	顏色
 Accent	強調色
 Background	背景

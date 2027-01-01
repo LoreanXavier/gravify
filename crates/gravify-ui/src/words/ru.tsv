@@ -456,6 +456,7 @@ Your listening history will appear here	Здесь появится истори
 Can't play the current song.	Не удаётся включить этот трек.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Не найдено устройство вывода, поэтому звука нет. Запустите PipeWire или PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Не найдено устройство вывода, поэтому звука нет. Подключите наушники или колонки.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Наушники или колонки не отвечают, поэтому трек ждёт. Нажмите «Слушать», чтобы попробовать ещё раз.
 The player didn't start, so nothing can be played.	Плеер не запустился, поэтому включить ничего нельзя.
 Unable to play	Не удаётся включить
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify сейчас ограничивает новые треки. Повторим через {0}.
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	Она сделана для бол�
 It has no colors.	В ней нет цветов.
 Edit theme	Изменить тему
 My {0}	{0} (моя)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Каждое изменение сразу видно во всём окне. Можно посмотреть другие страницы и вернуться.
+Every change is seen in the whole window at once.	Каждое изменение сразу видно во всём окне.
+Do you want to save your unsaved changes?	Сохранить несохранённые изменения?
+If you don't save them, the changes to {0} are lost.	Если их не сохранить, изменения в теме {0} пропадут.
+Don't save	Не сохранять
 Colors	Цвета
 Accent	Акцент
 Background	Фон

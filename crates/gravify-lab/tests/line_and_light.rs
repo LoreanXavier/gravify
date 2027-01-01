@@ -108,6 +108,7 @@ fn without_a_song_the_window_is_as_it_was() {
         let mut draft = l.app().look.draft.clone().unwrap();
         draft.style.backdrop = backdrop;
         l.act(Action::Set(Setting::Theme(Intent::Draft(draft))));
+        l.act(Action::Set(Setting::Theme(Intent::Save)));
         l.act(Action::Go(gravify_state::Route::Home.into()));
         l.wait(2000);
         l.pixels()

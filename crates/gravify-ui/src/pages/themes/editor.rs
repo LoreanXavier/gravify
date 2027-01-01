@@ -87,15 +87,19 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     if state.theme != theme.id {
         let look = &v.app.settings.appearance;
         let name = match look.find(&look.theme) {
-            Some(source) if !source.is_own() => put("My {0}", &source.name),
+            // Only until somebody gives it a name: a theme from the last time may have one.
+            Some(source) if theme.is_unnamed_copy_of(source) => put("My {0}", &source.name),
             _ => theme.name.clone(),
         };
+        if name != theme.name {
+            change(v, Intent::Called(name.clone()));
+        }
         *state = Local { theme: theme.id.clone(), name, ..Local::default() };
     }
 
     let top = ui.next_pos().y;
     v.write(ui, vec2(left, top), t("Edit theme"), Text::TitleMedium, DARK.text);
-    let hint = t("Every change is seen in the whole window at once. You can look at other pages and come back.");
+    let hint = t("Every change is seen in the whole window at once.");
     let hint = v.wrapped(ui, hint, Text::Small, width, 3);
     ui.painter().text(vec2(left, top + 48.), &hint, DARK.subdued);
     ui.space(48. + hint.size.y + 16.);

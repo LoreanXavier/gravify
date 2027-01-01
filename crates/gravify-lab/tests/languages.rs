@@ -310,6 +310,7 @@ fn dialogs(language: Language) {
         Dialog::Confirm(Change::RemoveFromPlaylist { playlist: list(), uids: ["1".into(), "2".into()].into() }),
         Dialog::Confirm(Change::Save { uris: [Uri::track("x"), Uri::track("y")].into(), to: false }),
         Dialog::ConfirmClearQueue,
+        Dialog::UnsavedTheme,
         Dialog::RestrictedDevice,
         Dialog::SavePreset,
         Dialog::EditPlaylist(list()),

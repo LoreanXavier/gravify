@@ -628,6 +628,11 @@ mod tests {
             seen.push(grey);
         }
         assert_eq!(seen, [200, 30, 120, 90, 90, 200, 30, 120, 90, 90, 200, 30]);
+        // Another thread looks at all of it, and nobody says how fast that one is.
+        let end = Instant::now() + Duration::from_secs(20);
+        while !known.as_ref().is_some_and(|known| known.all) && Instant::now() < end {
+            known = next(&film).known.or(known);
+        }
         let known = known.filter(|known| known.all).unwrap();
         for blur in [0, 50, 100] {
             assert_eq!(known.span(blur).map(|c| c.r), [30, 200], "over all frames");

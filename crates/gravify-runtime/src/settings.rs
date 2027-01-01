@@ -21,6 +21,10 @@ use tokio::sync::{mpsc, oneshot};
 
 pub const DEFAULT_SAVE_DEBOUNCE: Duration = Duration::from_secs(1);
 
+/// When a write that failed is tried again. Each time that fails too doubles it, up to the second one: a folder may be
+/// closed for writing for good.
+const AGAIN: [Duration; 2] = [Duration::from_secs(3), Duration::from_secs(300)];
+
 /// The least and the most that Ctrl+- and Ctrl++ reach.
 const MIN_ZOOM: u16 = 69;
 const MAX_ZOOM: u16 = 207;
@@ -63,6 +67,8 @@ pub struct LoadedSettings {
     pub broken_backup: Option<PathBuf>,
     /// Nobody was here before.
     pub first: bool,
+    /// The file is there, but could be neither read nor moved aside. Nothing may be written over it.
+    pub held: bool,
 }
 
 /// Disk operations stay in the runtime. The data and defaults belong to state.
@@ -74,7 +80,7 @@ pub trait SettingsFile {
 impl SettingsFile for Settings {
     /// Loads settings from `path`. Missing files return defaults; broken files are moved aside and never fail.
     fn load(path: &Path) -> LoadedSettings {
-        let bytes = match fs::read(path) {
+        let bytes = match read_patiently(path) {
             Ok(b) => b,
             Err(e) => {
                 // A file that is there but cannot be read now would be overwritten by the first save.
@@ -86,13 +92,15 @@ impl SettingsFile for Settings {
                     // Somebody new. Whoever has settings keeps the theme they had, also if they never chose one.
                     settings.appearance.theme = FIRST_THEME.into();
                 }
-                return LoadedSettings { settings, broken_backup, first };
+                let held = there && broken_backup.is_none();
+                return LoadedSettings { settings, broken_backup, first, held };
             }
         };
 
         let Some(mut raw) = serde_json::from_slice::<Value>(&bytes).ok().filter(Value::is_object) else {
             let broken_backup = set_aside_broken(path);
-            return LoadedSettings { settings: Settings::default(), broken_backup, first: false };
+            let held = broken_backup.is_none();
+            return LoadedSettings { settings: Settings::default(), broken_backup, first: false, held };
         };
         let whole = Settings::deserialize(&raw).ok();
         let damaged = whole.is_none();
@@ -109,11 +117,12 @@ impl SettingsFile for Settings {
             settings.version = SETTINGS_VERSION;
         }
         let broken_backup = damaged.then(|| set_aside_broken(path)).flatten();
-        if damaged {
+        let held = damaged && broken_backup.is_none();
+        if damaged && !held {
             // Without it the next start would find no file, unless something is changed before.
             let _ = settings.write_atomic(path);
         }
-        LoadedSettings { settings, broken_backup, first: false }
+        LoadedSettings { settings, broken_backup, first: false, held }
     }
 
     /// Writes settings atomically to `path`.
@@ -128,23 +137,87 @@ impl SettingsFile for Settings {
     }
 }
 
-/// Everything of a file that can be read, value by value. Each one that cannot keeps its default.
+/// A virus scanner, a backup or a program that syncs folders can hold the file for a moment.
+fn read_patiently(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut left = 10;
+    loop {
+        match fs::read(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound && left > 0 => {
+                left -= 1;
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            done => return done,
+        }
+    }
+}
+
+/// Everything of a file that can be read, value by value. Each one that cannot keeps its default. In a list only those
+/// are missing of which nothing can be used.
 fn mended(raw: &Value) -> Settings {
+    fn fine(whole: &Value) -> bool {
+        Settings::deserialize(whole).is_ok()
+    }
     fn put(whole: &mut Value, at: &str, value: &Value) {
         let Some((parent, key)) = at.rsplit_once('/') else { return };
         let Some(fields) = whole.pointer_mut(parent).and_then(Value::as_object_mut) else { return };
         let before = fields.insert(key.to_owned(), value.clone());
-        if Settings::deserialize(&*whole).is_ok() {
+        if fine(whole) {
             return;
         }
-        let Some(fields) = whole.pointer_mut(parent).and_then(Value::as_object_mut) else { return };
-        match before {
-            Some(before) => fields.insert(key.to_owned(), before),
-            None => fields.remove(key),
+        // What is inside needs a place to stand in.
+        let empty = match value {
+            Value::Object(_) if before.is_none() => Some(Value::Object(Default::default())),
+            Value::Array(_) => Some(Value::Array(Vec::new())),
+            _ => None,
         };
+        let stands = empty.is_some_and(|empty| {
+            if let Some(place) = whole.pointer_mut(at) {
+                *place = empty;
+            }
+            fine(whole)
+        });
+        if !stands {
+            let Some(fields) = whole.pointer_mut(parent).and_then(Value::as_object_mut) else { return };
+            match before {
+                Some(before) => fields.insert(key.to_owned(), before),
+                None => fields.remove(key),
+            };
+        } else if let Value::Array(items) = value {
+            items.iter().for_each(|item| push(whole, at, item));
+        }
         // One wrong value in it does not take the others along.
         for (name, value) in value.as_object().into_iter().flatten().filter(|(name, _)| !name.contains(['/', '~'])) {
             put(whole, &format!("{at}/{name}"), value);
+        }
+    }
+    fn push(whole: &mut Value, at: &str, item: &Value) {
+        let Some(items) = whole.pointer_mut(at).and_then(Value::as_array_mut) else { return };
+        let place = format!("{at}/{}", items.len());
+        items.push(item.clone());
+        if fine(whole) {
+            return;
+        }
+        let mut try_with = |new: Value| {
+            if let Some(place) = whole.pointer_mut(&place) {
+                *place = new;
+            }
+            fine(whole)
+        };
+        let fields = item.as_object();
+        if fields.is_some() && try_with(Value::Object(Default::default())) {
+            for (name, value) in fields.into_iter().flatten().filter(|(name, _)| !name.contains(['/', '~'])) {
+                put(whole, &format!("{place}/{name}"), value);
+            }
+            return;
+        }
+        // It cannot do without some of its values, but perhaps without the wrong one.
+        let without = |name: &String| {
+            let mut rest = item.clone();
+            rest.as_object_mut().map(|fields| fields.remove(name));
+            rest
+        };
+        if !fields.is_some_and(|fields| fields.keys().any(|name| try_with(without(name)))) {
+            whole.pointer_mut(at).and_then(Value::as_array_mut).map(Vec::pop);
         }
     }
     let mut whole = serde_json::to_value(Settings::default()).unwrap_or_default();
@@ -310,6 +383,8 @@ enum WriterCmd {
 struct SharedSettings {
     current: RwLock<Settings>,
     dirty: Mutex<bool>,
+    /// See [`LoadedSettings::held`].
+    held: Mutex<bool>,
 }
 
 /// Manages in-memory [`Settings`] and coalesces disk writes over a debounce window (default 1 s).
@@ -328,7 +403,11 @@ impl SettingsStore {
         if loaded.first {
             loaded.settings.language = language.map(|l| l.code().to_owned());
         }
-        let shared = Arc::new(SharedSettings { current: RwLock::new(loaded.settings), dirty: Mutex::new(false) });
+        let shared = Arc::new(SharedSettings {
+            current: RwLock::new(loaded.settings),
+            dirty: Mutex::new(false),
+            held: Mutex::new(loaded.held),
+        });
         let (tx, rx) = mpsc::unbounded_channel();
         let writer_path = path.clone();
         let writer_shared = shared.clone();
@@ -417,7 +496,16 @@ fn flush_now(path: &Path, shared: &SharedSettings) -> std::io::Result<()> {
         return Ok(());
     }
     let snapshot = shared.current.read().unwrap_or_else(|e| e.into_inner()).clone();
-    if let Err(err) = snapshot.write_atomic(path) {
+    let clear_the_way = || {
+        let mut held = shared.held.lock().unwrap_or_else(|e| e.into_inner());
+        if *held && path.exists() && set_aside_broken(path).is_none() {
+            return Err(std::io::Error::other("the settings of the last time can be neither read nor moved"));
+        }
+        *held = false;
+        Ok(())
+    };
+    if let Err(err) = clear_the_way().and_then(|()| snapshot.write_atomic(path)) {
+        gravify_log::trouble!("runtime", "the settings were not written: {}", err.kind());
         let mut dirty = shared.dirty.lock().unwrap_or_else(|e| e.into_inner());
         *dirty = true;
         return Err(err);
@@ -432,13 +520,20 @@ async fn run_writer(
     debounce: Duration,
 ) {
     let mut deadline = None;
+    let mut pause = AGAIN[0];
+    let mut next = |written: bool| {
+        let wait = pause;
+        pause = if written { AGAIN[0] } else { (wait * 2).min(AGAIN[1]) };
+        (!written).then(|| tokio::time::Instant::now() + wait)
+    };
     loop {
         let cmd = match deadline {
             Some(at) => match tokio::time::timeout_at(at, rx.recv()).await {
                 Ok(cmd) => cmd,
                 Err(_) => {
-                    deadline = None;
-                    let _ = flush_in_background(path.clone(), shared.clone()).await;
+                    // Whoever holds the file lets go of it some time.
+                    let written = flush_in_background(path.clone(), shared.clone()).await.is_ok();
+                    deadline = next(written);
                     continue;
                 }
             },
@@ -449,8 +544,9 @@ async fn run_writer(
                 deadline.get_or_insert_with(|| tokio::time::Instant::now() + debounce);
             }
             Some(WriterCmd::Flush(reply)) => {
-                deadline = None;
-                let _ = reply.send(flush_in_background(path.clone(), shared.clone()).await);
+                let done = flush_in_background(path.clone(), shared.clone()).await;
+                deadline = next(done.is_ok());
+                let _ = reply.send(done);
             }
             Some(WriterCmd::Shutdown(reply)) => {
                 let _ = reply.send(flush_in_background(path, shared).await);

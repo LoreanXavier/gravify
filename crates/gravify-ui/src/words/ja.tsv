@@ -456,6 +456,7 @@ Your listening history will appear here	再生履歴がここに表示されま�
 Can't play the current song.	現在の曲を再生できません。
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	音声の出力先が見つからないため、音が出ません。PipeWireかPulseAudioを起動してください。
 No sound output found, so nothing can be heard. Connect headphones or speakers.	音声の出力先が見つからないため、音が出ません。ヘッドホンかスピーカーを接続してください。
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	ヘッドホンかスピーカーが応答しないため、曲は待機中です。再生を押すともう一度試します。
 The player didn't start, so nothing can be played.	プレイヤーが起動しなかったため、再生できません。
 Unable to play	再生できません
 Spotify is limiting new songs right now. Trying again in {0}.	Spotifyが新しい曲の再生を一時的に制限しています。{0}後に再試行します。
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	これは新しいバージョンの
 It has no colors.	色が含まれていません。
 Edit theme	テーマを編集
 My {0}	マイ{0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	変更はすぐにウィンドウ全体に反映されます。ほかのページを見てから戻ってくることもできます。
+Every change is seen in the whole window at once.	変更はすぐにウィンドウ全体に反映されます。
+Do you want to save your unsaved changes?	保存していない変更を保存しますか？
+If you don't save them, the changes to {0} are lost.	保存しないと、{0}の変更は失われます。
+Don't save	保存しない
 Colors	色
 Accent	アクセント
 Background	背景

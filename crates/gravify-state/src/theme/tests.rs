@@ -129,7 +129,8 @@ fn the_editor_changes_a_copy() {
     draft.style.panel_radius = 900.;
     draft.style.gap = f32::NAN;
     draft.schemes[0].colors.accent = Hex::new(0x3366ff);
-    assert!(set(&mut a, Intent::Draft(draft)).is_empty());
+    assert_eq!(set(&mut a, Intent::Draft(draft)), [Effect::SaveSettings]);
+    assert!(a.settings.appearance.own.is_empty(), "the list has it only after Save");
     assert_eq!(a.theme().0.style.panel_radius, 32.);
     assert_eq!(a.panels.gap(), 8);
     assert_eq!(set(&mut a, Intent::Save), [Effect::SaveSettings]);
@@ -142,6 +143,110 @@ fn the_editor_changes_a_copy() {
     assert_eq!(a.theme().0.id, ORIGINAL);
 }
 
+/// Somebody made a theme, saw it in the whole window, closed the program without Save, and it was gone.
+#[test]
+fn a_theme_that_is_being_made_is_still_there_at_the_next_start() {
+    let again = |a: &App| {
+        let mut b = app();
+        b.restore_settings(serde_json::from_str(&serde_json::to_string(&a.settings).unwrap()).unwrap());
+        b
+    };
+    let mut a = app();
+    set(&mut a, Intent::Choose { theme: "dribbblish".into(), scheme: "Dark".into() });
+    set(&mut a, Intent::Edit);
+    let mut draft = a.look.draft.clone().unwrap();
+    draft.name = "Tea time".into();
+    draft.style.gap = 20.;
+    draft.schemes[0].colors.accent = Hex::new(0x3366ff);
+    set(&mut a, Intent::Draft(draft));
+    set(&mut a, Intent::Picture("C:/a.gif".into()));
+
+    let mut b = again(&a);
+    assert_eq!(b.look.draft, a.look.draft);
+    assert_eq!((b.theme().0.name.as_str(), b.theme().1.colors.accent), ("Tea time", Hex::new(0x3366ff)));
+    assert_eq!((b.theme().0.style.picture.as_str(), b.panels.gap()), ("C:/a.gif", 20));
+    // Save and Cancel do there what they would have done before.
+    let mut c = again(&b);
+    assert_eq!(set(&mut c, Intent::Discard), [Effect::SaveSettings]);
+    assert_eq!((c.theme().0.id.as_str(), c.look.draft.is_none()), ("dribbblish", true));
+    assert_eq!(again(&c).theme().0.id, "dribbblish");
+    assert_eq!(set(&mut b, Intent::Save), [Effect::SaveSettings]);
+    let b = again(&b);
+    assert_eq!((b.theme().0.name.as_str(), b.settings.appearance.own.len()), ("Tea time", 1));
+    assert!(b.look.draft.is_none() && b.settings.appearance.draft.is_none());
+}
+
+#[test]
+fn leaving_the_editor_asks_only_when_something_would_be_lost() {
+    use crate::{Dialog, Route};
+    let editor = |change: bool| {
+        let mut a = app();
+        a.act(Action::Go(Route::Themes.into()), 0.);
+        set(&mut a, Intent::Edit);
+        // The name in the language of the user is no change of theirs.
+        set(&mut a, Intent::Called("Original kopyas".into()));
+        if change {
+            let mut draft = a.look.draft.clone().unwrap();
+            draft.style.gap = 20.;
+            set(&mut a, Intent::Draft(draft));
+        }
+        a
+    };
+    let browse = || Action::Go(Route::Browse.into());
+    let asks = |a: &App| a.dialog == Some(Dialog::UnsavedTheme);
+
+    let mut a = editor(false);
+    assert!(a.settings.appearance.draft.is_none(), "nothing to keep for the next start");
+    a.act(browse(), 1.);
+    assert!(!asks(&a) && a.look.draft.is_none() && a.page().route == Route::Browse);
+
+    // What was changed and changed back is no change.
+    let mut a = editor(true);
+    let mut draft = a.look.draft.clone().unwrap();
+    draft.style.gap = original().style.gap;
+    set(&mut a, Intent::Draft(draft));
+    a.act(browse(), 1.);
+    assert!(!asks(&a) && a.page().route == Route::Browse);
+
+    // Every way out asks: a page, something to open, back. A way to nowhere does not.
+    for way in [browse(), Action::Open(gravify_model::Uri::album("x")), Action::Travel(-1)] {
+        let mut a = editor(true);
+        a.act(Action::Travel(1), 1.);
+        a.act(Action::Go(Route::Themes.into()), 1.);
+        assert!(!asks(&a));
+        a.act(way.clone(), 1.);
+        assert!(asks(&a) && a.look.draft.is_some() && a.page().route == Route::Themes, "{way:?}");
+
+        // Stay, and go on with it.
+        a.act(Action::ShowDialog(None), 2.);
+        assert!(a.look.draft.is_some() && a.page().route == Route::Themes);
+        a.act(Action::LeaveTheme { save: true }, 2.);
+        assert!(a.look.draft.is_some(), "nobody asked");
+
+        let mut b = editor(true);
+        b.act(way.clone(), 3.);
+        let out = b.act(Action::LeaveTheme { save: true }, 3.);
+        assert!(out.contains(&Effect::SaveSettings));
+        assert_eq!((b.settings.appearance.own.len(), b.theme().0.style.gap), (1, 20.));
+        assert!(b.dialog.is_none() && b.look.draft.is_none() && b.page().route != Route::Themes, "{way:?}");
+
+        a.act(way.clone(), 3.);
+        let out = a.act(Action::LeaveTheme { save: false }, 3.);
+        assert!(out.contains(&Effect::SaveSettings));
+        assert!(a.settings.appearance.own.is_empty() && a.settings.appearance.draft.is_none());
+        assert_eq!(a.theme().0.id, ORIGINAL);
+        assert!(a.dialog.is_none() && a.look.draft.is_none() && a.page().route != Route::Themes, "{way:?}");
+    }
+
+    // The program ended in the editor: the next start goes on there and asks as well.
+    let a = editor(true);
+    let mut b = app();
+    b.restore_settings(serde_json::from_str(&serde_json::to_string(&a.settings).unwrap()).unwrap());
+    assert_eq!(b.page().route, Route::Themes);
+    b.act(browse(), 1.);
+    assert!(asks(&b));
+}
+
 #[test]
 fn a_file_changed_by_hand_cannot_break_anything() {
     let mut a = app();
@@ -149,9 +254,10 @@ fn a_file_changed_by_hand_cannot_break_anything() {
     settings.appearance.theme = "gone".into();
     settings.appearance.own =
         vec![Theme { id: "own-1".into(), ..Theme::default() }, Theme { id: "nord".into(), ..built_in()[0].clone() }];
+    settings.appearance.draft = Some(Box::new(Theme { id: "own-2".into(), ..Theme::default() }));
     a.restore_settings(settings);
     assert_eq!(a.theme().0.id, ORIGINAL);
-    assert!(a.settings.appearance.own.is_empty());
+    assert!(a.settings.appearance.own.is_empty() && a.look.draft.is_none());
 }
 
 #[test]

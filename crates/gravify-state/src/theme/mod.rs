@@ -444,6 +444,11 @@ impl Theme {
         serde_json::to_string_pretty(&theme).unwrap_or_default()
     }
 
+    /// Whether it still has the name that the editor gave it.
+    pub fn is_unnamed_copy_of(&self, source: &Self) -> bool {
+        !source.is_own() && self.name == copy_name(source)
+    }
+
     pub fn is_own(&self) -> bool {
         self.id.starts_with("own-")
     }
@@ -502,12 +507,20 @@ pub struct Appearance {
     pub from_cover: bool,
     /// Themes the user made or imported.
     pub own: Vec<Theme>,
+    /// What the editor had when the program ended. The whole window shows it, so nobody expects to lose it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub draft: Option<Box<Theme>>,
 }
 
 impl Default for Appearance {
     fn default() -> Self {
-        Self { theme: ORIGINAL.into(), scheme: String::new(), from_cover: false, own: Vec::new() }
+        Self { theme: ORIGINAL.into(), scheme: String::new(), from_cover: false, own: Vec::new(), draft: None }
     }
+}
+
+/// What a copy is called until somebody gives it a name.
+fn copy_name(of: &Theme) -> String {
+    format!("My {}", of.name)
 }
 
 impl Appearance {
@@ -517,7 +530,9 @@ impl Appearance {
 
     /// After loading: files can be changed by hand.
     pub(crate) fn tidy(&mut self) {
-        self.own.retain(|t| t.is_own() && !t.schemes.is_empty());
+        let usable = |t: &Theme| t.is_own() && !t.schemes.is_empty();
+        self.own.retain(usable);
+        self.draft = self.draft.take().filter(|t| usable(t)).map(|t| Box::new(t.tidy()));
         self.own.truncate(MOST);
         self.own = std::mem::take(&mut self.own).into_iter().map(Theme::tidy).collect();
     }
@@ -542,6 +557,8 @@ pub enum Intent {
     FromCover(bool),
     /// Opens the editor with a copy of the theme that is on.
     Edit,
+    /// What a new copy is called in the language of the user. That is no change of theirs.
+    Called(String),
     /// The editor changed something. It is seen at once.
     Draft(Box<Theme>),
     /// Keeps what the editor has and turns it on.
@@ -576,7 +593,18 @@ pub struct Live {
     /// Like `preview`, and it stays when the page changes.
     pub held: Option<(String, String)>,
     pub draft: Option<Box<Theme>>,
+    /// What the editor began with. Not known for a draft of the last time, which was kept because it had changes.
+    begun: Option<Box<Theme>>,
+    /// Where the user wanted to go. It waits for the answer to [`crate::Dialog::UnsavedTheme`].
+    leaving: Option<Box<crate::Action>>,
     pub notice: Option<Notice>,
+}
+
+impl Live {
+    /// The editor has something that would be lost.
+    pub fn unsaved(&self) -> bool {
+        self.draft.is_some() && self.draft != self.begun
+    }
 }
 
 impl crate::App {
@@ -612,6 +640,38 @@ impl crate::App {
         self.panels.set_gap(self.theme().0.style.gap.round() as i32);
     }
 
+    /// Whether `action` has to wait, because it leads away from a theme with changes that are not saved.
+    pub(crate) fn asks_about_theme(&mut self, action: &crate::Action) -> bool {
+        use crate::{Action, Dialog, Route};
+        let leaves = match action {
+            Action::Go(to) => to.route != Route::Themes,
+            Action::Open(uri) => Route::of(uri).is_some(),
+            Action::Travel(by) => self.history.can_go(*by),
+            _ => false,
+        };
+        if !leaves || self.look.draft.is_none() {
+            return false;
+        }
+        if !self.look.unsaved() {
+            self.change_theme(Intent::Discard);
+            return false;
+        }
+        self.look.leaving = Some(Box::new(action.clone()));
+        self.dialog = Some(Dialog::UnsavedTheme);
+        true
+    }
+
+    /// The answer. Gives back what has waited for it.
+    pub(crate) fn leave_theme(&mut self, save: bool) -> Option<crate::Action> {
+        let to = self.look.leaving.take();
+        self.change_theme(if save { Intent::Save } else { Intent::Discard });
+        to.map(|to| *to)
+    }
+
+    pub(crate) fn stay_with_theme(&mut self) {
+        self.look.leaving = None;
+    }
+
     /// Returns whether the settings have to be written.
     pub(crate) fn change_theme(&mut self, intent: Intent) -> bool {
         let look = &mut self.settings.appearance;
@@ -640,13 +700,17 @@ impl crate::App {
                     if !theme.credit.is_empty() {
                         theme.credit = format!("Made from {}. {}", theme.name, theme.credit);
                     }
-                    theme.name = format!("My {}", theme.name);
+                    theme.name = copy_name(&theme);
                     look.scheme = scheme.name.clone();
                     theme.schemes = vec![scheme];
                 }
-                self.look = Live { draft: Some(Box::new(theme)), ..Live::default() };
-                self.use_theme();
-                return false;
+                let theme = Box::new(theme.tidy());
+                self.look = Live { draft: Some(theme.clone()), begun: Some(theme), ..Live::default() };
+            }
+            Intent::Called(name) => {
+                for theme in [&mut self.look.draft, &mut self.look.begun].into_iter().flatten() {
+                    theme.name.clone_from(&name);
+                }
             }
             Intent::Draft(theme) => {
                 if self.look.draft.is_some() && !theme.schemes.is_empty() {
@@ -696,6 +760,7 @@ impl crate::App {
                 }
             }
         }
+        self.settings.appearance.draft = self.look.draft.clone().filter(|_| self.look.unsaved());
         let saved = self.settings.appearance != before;
         self.use_theme();
         saved

@@ -253,6 +253,8 @@ pub enum Output {
     Failed,
     /// Nothing is left to play but explicit content, which is turned off.
     Refused,
+    /// The output does not open, so the song waits on pause.
+    Mute,
     /// The service wants a rest before the next song.
     Rests {
         seconds: u32,
@@ -1245,7 +1247,7 @@ impl Core {
         if let Some(item) = self.queue.current() {
             // What ended or failed since the last look is not this song.
             let before = deck.state();
-            (self.deck.ends, self.deck.failures) = (before.ends, before.failures);
+            (self.deck.ends, self.deck.failures, self.deck.mutes) = (before.ends, before.failures, before.mutes);
             deck.set_context(self.queue.context());
             deck.load(item, self.names.get(&item.uri), at_ms, play);
             self.did = Some("loads a song");
@@ -1295,6 +1297,13 @@ impl Core {
                 self.go_on(deck, out);
                 return;
             }
+        }
+        if self.deck.mutes != before.mutes {
+            // Any other song would be as quiet as this one.
+            gravify_log::note!("queue", "the output does not open, so it waits");
+            (self.failures, self.loading, self.load_plays) = (0, false, false);
+            out.push(Output::Mute);
+            return;
         }
         if rests {
             let again = self.load_plays && !self.rested && self.deck.rest_ms <= LONGEST_REST;
@@ -2475,6 +2484,32 @@ mod tests {
         }
         assert_eq!(failed, 1);
         assert!(!b.deck.state.playing);
+    }
+
+    #[test]
+    fn a_song_that_has_no_output_is_not_passed_over() {
+        let mut b = Bench::play(5, None);
+        let mute = |b: &mut Bench| {
+            b.deck.state.mutes += 1;
+            b.deck.state.playing = false;
+            let state = b.deck.state();
+            b.give(Input::Deck(state))
+        };
+        for _ in 0..7 {
+            let out = mute(&mut b);
+            assert_eq!(
+                out.iter().filter(|o| matches!(o, Output::Mute | Output::Failed)).collect::<Vec<_>>(),
+                [&Output::Mute]
+            );
+            assert_eq!((b.now().as_str(), b.core.is_playing()), ("s0", false));
+            b.command(Command::Resume);
+            assert!(b.deck.state.playing, "play tries it again");
+        }
+        // The deck had just gone on to the next one.
+        b.deck.state.starts += 1;
+        b.deck.state.uri = Some(Uri::track("s1"));
+        mute(&mut b);
+        assert_eq!(b.now(), "s1");
     }
 
     #[test]

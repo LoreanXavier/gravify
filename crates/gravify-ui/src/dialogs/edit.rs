@@ -188,9 +188,9 @@ impl Editor {
             let first = !ui.ctx.has_focus(confirm_id) && !ui.ctx.has_focus(cancel_id);
             if close || (ui.ctx.input.pressed && !ui.pointer_in(box_area)) {
                 self.confirm = false;
-            } else if let Some(yes) = content.answer(ui, v, box_area, first) {
+            } else if let Some(answer) = content.answer(ui, v, box_area, first) {
                 self.confirm = false;
-                if yes {
+                if matches!(answer, confirm::Answer::Yes) {
                     self.save(v, u);
                     return true;
                 }

@@ -151,6 +151,99 @@ fn every_theme_can_be_edited_from_its_card() {
     assert_eq!(l.app().settings.appearance.own.len(), 1, "an own theme is changed and not copied");
 }
 
+/// Where the topmost thing with this name is: x, y, width and height.
+fn last(l: &Lab, name: &str) -> [f32; 4] {
+    let all = l.outcome().elements;
+    all.iter().rev().find(|m| m.name == name).unwrap_or_else(|| panic!("no {name}")).rect
+}
+
+#[test]
+fn leaving_an_unsaved_theme_asks_first() {
+    let edited = |change: bool| {
+        let mut l = page("/themes");
+        click(&mut l, "theme-edit");
+        if change {
+            l.step(&Step::Drag(mark("theme-number:Space between panels"), Target::At(2000., 0.))).unwrap();
+        }
+        click(&mut l, "home-button");
+        l.wait(400);
+        l
+    };
+    let asks = |l: &Lab| l.app().dialog == Some(gravify_state::Dialog::UnsavedTheme);
+
+    let l = edited(false);
+    assert!(!asks(&l) && l.app().page().route == Route::Home && l.app().look.draft.is_none());
+
+    for (button, goes, own) in [("Save", true, 1), ("Don't save", true, 0), ("Cancel", false, 0)] {
+        let mut l = edited(true);
+        assert!(asks(&l) && l.app().page().route == Route::Themes, "{button}");
+        // The editor below has buttons of the same names. Those of the question come last.
+        let at = last(&l, button);
+        l.step(&Step::Click(Target::At(at[0] + at[2] / 2., at[1] + at[3] / 2.))).unwrap();
+        l.wait(400);
+        let app = l.app();
+        assert_eq!((app.page().route == Route::Home, app.settings.appearance.own.len()), (goes, own), "{button}");
+        assert_eq!((app.dialog.is_none(), app.look.draft.is_some()), (true, !goes), "{button}");
+    }
+
+    // Escape is a no, and Enter saves.
+    let mut l = edited(true);
+    l.step(&Step::Key("Escape".into())).unwrap();
+    l.wait(400);
+    assert!(!asks(&l) && l.app().look.draft.is_some() && l.app().page().route == Route::Themes);
+    click(&mut l, "home-button");
+    l.wait(400);
+    l.step(&Step::Key("Enter".into())).unwrap();
+    l.wait(400);
+    assert_eq!((l.app().page().route == Route::Home, l.app().settings.appearance.own.len()), (true, 1));
+}
+
+#[test]
+fn the_question_about_an_unsaved_theme_fits_in_every_language() {
+    for &language in gravify_state::settings::Language::ALL {
+        let mut l = page("/themes");
+        l.act(Action::Set(Setting::Language(language.code().into())));
+        click(&mut l, "theme-edit");
+        l.step(&Step::Drag(mark("theme-number:Space between panels"), Target::At(2000., 0.))).unwrap();
+        click(&mut l, "home-button");
+        l.wait(400);
+        let dialog = last(&l, "dialog");
+        let mut left = dialog[0] + dialog[2];
+        for button in ["Save", "Don't save", "Cancel"] {
+            let [x, y, w, h] = last(&l, button);
+            assert!(x + w <= left && x >= dialog[0] + 16. && y + h <= dialog[1] + dialog[3], "{language:?} {button}");
+            left = x;
+        }
+    }
+}
+
+#[test]
+fn the_editor_goes_on_where_it_was_when_the_program_ended() {
+    let mut l = page("/themes");
+    click(&mut l, "theme-edit");
+    click(&mut l, "theme-name");
+    l.step(&Step::Key("ctrl+a".into())).unwrap();
+    l.step(&Step::Type("Tea time".into())).unwrap();
+    click(&mut l, "theme-hex");
+    l.step(&Step::Key("ctrl+a".into())).unwrap();
+    l.step(&Step::Type("#ff8800".into())).unwrap();
+    l.wait(50);
+    let file = serde_json::to_string(&l.app().settings).unwrap();
+
+    let mut l = page("/");
+    // It opens the editor again, also when it usually begins elsewhere.
+    l.event(gravify_state::Event::SettingsLoaded(Box::new(serde_json::from_str(&file).unwrap())));
+    l.wait(100);
+    let (theme, scheme) = l.app().theme();
+    assert_eq!((theme.name.as_str(), scheme.colors.accent.0.to_u32()), ("Tea time", 0xff8800));
+    l.wait(300);
+    assert_eq!(l.app().page().route, Route::Themes);
+    assert_eq!(l.app().theme().0.name, "Tea time", "the page gives it no other name");
+    click(&mut l, "theme-save");
+    let look = &l.app().settings.appearance;
+    assert_eq!((look.own.len(), look.own[0].name.as_str(), &look.draft), (1, "Tea time", &None));
+}
+
 #[test]
 fn the_editor_shows_each_step_and_saves_only_when_asked() {
     let mut l = page("/themes");

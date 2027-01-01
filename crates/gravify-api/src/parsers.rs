@@ -105,9 +105,30 @@ fn parse_release_date(v: &Value) -> ReleaseDate {
         .and_then(Value::as_u64)
         .and_then(|y| u32::try_from(y).ok())
         .or_else(|| iso.as_deref().and_then(|s| s.get(..4)).and_then(|s| s.parse().ok()));
-    let month = date.get("month").and_then(Value::as_u64).and_then(|m| u8::try_from(m).ok());
-    let day = date.get("day").and_then(Value::as_u64).and_then(|d| u8::try_from(d).ok());
+    // The page of an album has only the text, in which also those have a month and a day of which just the year is known.
+    let known = match date.get("precision").and_then(Value::as_str) {
+        Some("YEAR") => 0,
+        Some("MONTH") => 1,
+        _ => 2,
+    };
+    let part = |name: &str, n: usize, most: u8| {
+        let told = date.get(name).and_then(Value::as_u64).and_then(|v| u8::try_from(v).ok());
+        let text = || iso.as_deref()?.split('T').next()?.split('-').nth(n)?.parse().ok();
+        told.or_else(text).filter(|v| n <= known && (1..=most).contains(v))
+    };
+    let (month, day) = (part("month", 1, 12), part("day", 2, 31));
     ReleaseDate { year, month, day, iso }
+}
+
+/// A line about the rights, with the sign of its kind in front. The text can have that sign as well, in several forms.
+fn copyright(line: &Value) -> Option<Arc<str>> {
+    let text = line.get("text").and_then(Value::as_str)?;
+    Some(match line.get("type").and_then(Value::as_str) {
+        Some("C") => format!("© {text}").into(),
+        Some("P") => format!("℗ {text}").into(),
+        Some(other) if !other.is_empty() => format!("({other}) {text}").into(),
+        _ => arc_str(text),
+    })
 }
 
 fn parse_artists_slice(arr: &[Value]) -> Vec<ArtistRef> {
@@ -994,7 +1015,7 @@ pub fn parse_album(v: &Value, cursor: PageCursor) -> Result<Album, ApiError> {
     let copyrights = a
         .pointer("/copyright/items")
         .and_then(Value::as_array)
-        .map(|arr| arr.iter().filter_map(|c| c.get("text").and_then(Value::as_str)).map(arc_str).collect())
+        .map(|all| all.iter().filter_map(copyright).collect())
         .unwrap_or_default();
     let saved = a.get("saved").and_then(Value::as_bool);
 
@@ -2648,6 +2669,39 @@ pub use music_pages::*;
 mod discover_tests {
     use super::*;
     use serde_json::json;
+
+    /// As the page of an album is answered: the date only as a text, and the kind of a right beside it.
+    #[test]
+    fn an_album_has_its_whole_date_and_the_signs_of_its_rights() {
+        let album = |date: Value| {
+            let page = json!({ "data": { "albumUnion": {
+                "uri": "spotify:album:a", "name": "A", "date": date,
+                "copyright": { "items": [
+                    { "type": "C", "text": "2024 broke" }, { "type": "P", "text": "2024 broke" },
+                    { "type": "X", "text": "other" }, { "text": "untyped" }
+                ] }
+            } } });
+            album_page(&page, PageCursor::default(), 0).unwrap().album
+        };
+        let day = |date: Value| {
+            let d = album(date).release_date;
+            (d.year, d.month, d.day)
+        };
+        let iso = "2024-04-04T00:00:00Z";
+        assert_eq!(day(json!({ "isoString": iso, "precision": "DAY" })), (Some(2024), Some(4), Some(4)));
+        assert_eq!(day(json!({ "isoString": iso })), (Some(2024), Some(4), Some(4)));
+        assert_eq!(day(json!({ "isoString": iso, "precision": "MONTH" })), (Some(2024), Some(4), None));
+        assert_eq!(day(json!({ "isoString": "1970-01-01T00:00:00Z", "precision": "YEAR" })), (Some(1970), None, None));
+        assert_eq!(day(json!({ "isoString": "2024" })), (Some(2024), None, None));
+        assert_eq!(
+            day(json!({ "year": 2024, "month": 4, "day": 4, "precision": "DAY" })),
+            (Some(2024), Some(4), Some(4))
+        );
+        assert_eq!(
+            *album(json!({})).copyrights,
+            ["© 2024 broke", "℗ 2024 broke", "(X) other", "untyped"].map(Into::into)
+        );
+    }
 
     #[test]
     fn characters_that_are_written_as_numbers_become_letters_again() {

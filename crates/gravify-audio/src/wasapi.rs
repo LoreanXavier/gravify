@@ -248,7 +248,10 @@ impl System for Windows {
     fn open(&mut self, id: &str, exclusive: bool) -> Option<Open> {
         let device = self.device(id).ok()?;
         // Windows can forbid it, or another program was first.
-        exclusive.then(|| self.alone(&device).ok()).flatten().or_else(|| self.shared(&device).ok())
+        exclusive.then(|| self.alone(&device).ok()).flatten().or_else(|| {
+            let said = |e: &windows::core::Error| gravify_log::note!("output", "Windows refuses: {:#010x}", e.code().0);
+            self.shared(&device).inspect_err(said).ok()
+        })
     }
 
     fn sleep(&mut self, longest: Option<Duration>) {

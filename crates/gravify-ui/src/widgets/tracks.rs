@@ -823,15 +823,17 @@ fn draw_row(
 ) -> Option<RowMenu> {
     let id = ui.make_id(("row", list.context.as_str(), i));
     ui.focusable(id);
-    if v.local.music.focus_next == Some(i) {
+    if let Some((_, by_key)) = v.local.music.focus_next.filter(|(next, _)| *next == i) {
         v.local.music.focus_next = None;
         v.local.music.focus = Some(i);
         if v.app.page().param("highlight") == Some(song.uri.as_str()) && !selection.is_selected(i) {
             selection.click(i, Mods { ctrl: false, shift: false });
             // The address brought the focus here, not a key. Only the arrow keys show the ring.
             ui.ctx.set_focus(Some(id));
-        } else {
+        } else if by_key {
             ui.ctx.focus_with_keys(id);
+        } else {
+            ui.ctx.set_focus(Some(id));
         }
     }
     let r = ui.interact(id, row, Sense::Drag);
@@ -886,6 +888,7 @@ fn draw_row(
             let area = rect(x, row.min.y, w, row.height());
             v.mark(ui, "focused-track-cell", area);
             if ui.ctx.shows_focus(id) {
+                v.mark(ui, "track-focus-ring", area);
                 ui.painter().stroke(area.shrink(1.), *radius::BASE, 2., DARK.text);
             }
         }

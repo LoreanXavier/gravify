@@ -456,6 +456,7 @@ Your listening history will appear here	Тут з’явиться історі�
 Can't play the current song.	Не вдається увімкнути цю пісню.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Не знайдено пристрою виведення, тому звуку немає. Запустіть PipeWire або PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Не знайдено пристрою виведення, тому звуку немає. Підключіть навушники або колонки.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Навушники або колонки не відповідають, тому трек чекає. Натисніть «Слухати», щоб спробувати ще раз.
 The player didn't start, so nothing can be played.	Програвач не запустився, тому нічого не можна увімкнути.
 Unable to play	Не вдається увімкнути
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify зараз обмежує нові пісні. Повторимо через {0}.
@@ -1401,7 +1402,10 @@ It was made for a newer version of gravify.	Її створено для нов�
 It has no colors.	У ній немає кольорів.
 Edit theme	Змінити тему
 My {0}	{0} (моя)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Кожну зміну одразу видно в усьому вікні. Можна переглянути інші сторінки й повернутися.
+Every change is seen in the whole window at once.	Кожну зміну одразу видно в усьому вікні.
+Do you want to save your unsaved changes?	Зберегти незбережені зміни?
+If you don't save them, the changes to {0} are lost.	Якщо їх не зберегти, зміни в темі {0} буде втрачено.
+Don't save	Не зберігати
 Colors	Кольори
 Accent	Акцент
 Background	Тло
