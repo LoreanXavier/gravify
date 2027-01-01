@@ -4,7 +4,7 @@ use super::{centered, header, song};
 use crate::hover;
 use crate::menus::{drag, Subject};
 use crate::selection::{Caps, Mods, Selection};
-use crate::theme::{self, radius, Text, DARK, DISABLED, GREEN, OVER_MEDIA, TINTED};
+use crate::theme::{self, radius, Text, DARK, DISABLED, GREEN, OVER_MEDIA, RAISED, TINTED};
 use crate::view::View;
 use crate::widgets::{self, Fill, Shape, Size, Song};
 use crate::words::{called, t};
@@ -40,9 +40,6 @@ enum Column {
 }
 
 pub fn draw(ui: &mut Ui, v: &mut View) {
-    if v.app.jam.members && v.app.jam.session.is_some() {
-        return crate::jam::participants(ui, v);
-    }
     let head = header(ui, v, "");
     let mut state = std::mem::take(&mut v.local.queue);
     let mut x = head.min.x + 8.0;
@@ -79,7 +76,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             state.selection = Some(Selection::new(rows.len(), Caps { multiple: true, select_mode: false }));
             state.focused = None;
             state.rows = Some(snapshot.clone());
-            state.length_ms = rows.iter().map(|r| r.item.duration_ms()).sum();
+            state.length_ms = rows.iter().map(|r| r.item.duration_ms()).fold(0, u64::saturating_add);
         }
         if rows.is_empty() && (state.history || p.playing.is_none() && v.app.jam.session.is_none()) {
             empty(ui, v, state.history);
@@ -450,7 +447,7 @@ fn row(ui: &mut Ui, v: &mut View, a: Rect, s: &Song, flags: Row) -> Interaction 
         ui.clip = clip;
         v.mark(ui, "queue-selected", a);
     }
-    let ground = if flags.selected { Color::TRANSPARENT } else { DARK.highlight };
+    let ground = if flags.selected { Color::TRANSPARENT } else { RAISED.base };
     let rows = ui.make_id("queue-rows");
     let lit = hover::row(ui, rows, a, over, *radius::CARD, ground);
     let cover = rect(a.min.x + 8.0, a.min.y + 8.0, 48.0, 48.0);

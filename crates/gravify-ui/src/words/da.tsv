@@ -456,6 +456,7 @@ Your listening history will appear here	Din lyttehistorik vises her
 Can't play the current song.	Sangen kan ikke afspilles.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Der er ingen lydudgang, så intet kan høres. Start PipeWire eller PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Der er ingen lydudgang, så intet kan høres. Tilslut hovedtelefoner eller højttalere.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Dine hovedtelefoner eller højttalere svarer ikke, så sangen venter. Tryk på afspil for at prøve igen.
 The player didn't start, so nothing can be played.	Afspilleren startede ikke, så intet kan afspilles.
 Unable to play	Kan ikke afspilles
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify begrænser nye sange lige nu. Prøver igen om {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mikset kunne ikke duplikeres. Prøv igen.
 # Jam
 Start a Jam	Start en Jam
+Starting a Jam needs Premium. With a link you can join one.	Du skal have Premium for at starte et Jam. Med et link kan du deltage i et.
+A Jam is not available for this account.	Jam er ikke tilgængeligt for denne konto.
+This is not the link of a Jam.	Det er ikke et link til et Jam.
+Paste the link you were sent.	Indsæt det link, du har fået.
+Join a Jam	Deltag i et Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	På en telefon åbner linket Spotify. I gravify indsætter dine venner det i dette panel.
+Link	Link
 Guest	Gæst
 Host	Vært
 Join	Deltag
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Vælg dette, hvis du er med på afstand
 Choose if you're joining in person	Vælg dette, hvis du er til stede
 Auto-invite people nearby to a Jam	Inviter automatisk folk i nærheden til en Jam
 Let others change what's playing	Lad andre ændre, hvad der afspilles
-Let others change the volume	Lad andre ændre lydstyrken
 You can start a Jam anytime by using the right-click menu.	Du kan altid starte en Jam fra højreklikmenuen.
 Only the host can do this. You can right click on a track to add it to the queue.	Det kan kun værten gøre. Du kan højreklikke på en sang for at føje den til køen.
 You’ve left the Jam.	Du har forladt denne Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Alle kan nu styre,
 Only you can control what's playing now. Guests can still add to the Queue.	Kun du kan nu styre, hvad der afspilles. Gæster kan stadig føje til køen.
 You can now control what's playing and add to the Queue.	Du kan nu styre, hvad der afspilles, og føje til køen.
 Only the host can control what's playing now. You can still add to the Queue.	Kun værten kan nu styre, hvad der afspilles. Du kan stadig føje til køen.
-Everyone on this speaker can now change its volume.	Alle på denne højttaler kan nu ændre lydstyrken.
-Only you can change the speaker volume for this session.	Kun du kan ændre højttalerens lydstyrke i denne Jam.
-Only the host can change the speaker volume.	Kun værten kan ændre højttalerens lydstyrke.
 # Questions and forms
 Delete from Your Library?	Vil du slette fra Dit bibliotek?
 This will delete {0} from Your Library.	Det sletter {0} fra Dit bibliotek.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Det er lavet til en nyere version af
 It has no colors.	Det har ingen farver.
 Edit theme	Rediger tema
 My {0}	Min {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Alle ændringer ses straks i hele vinduet. Du kan se på andre sider og komme tilbage.
+Every change is seen in the whole window at once.	Alle ændringer ses straks i hele vinduet.
+Do you want to save your unsaved changes?	Vil du gemme dine ikke-gemte ændringer?
+If you don't save them, the changes to {0} are lost.	Hvis du ikke gemmer dem, går ændringerne i {0} tabt.
+Don't save	Gem ikke
 Colors	Farver
 Accent	Accent
 Background	Baggrund
@@ -1570,7 +1577,6 @@ Show the lyrics later	Vis teksten senere
 Show the lyrics earlier	Vis teksten tidligere
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Over 0 kommer teksten tidligere. gravify husker det for denne sang.
 Back to the usual timing	Tilbage til normal timing
-Full screen	Fuld skærm
 Mode	Tilstand
 Synced	Synkroniseret
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Vil du fjerne {0} sange fra dine Likede 
 Quit gravify	Slut gravify
 Estimated key: {0}	Anslået toneart: {0}
 An estimate, may be wrong	Et skøn, kan være forkert
+Picture size	Billedstørrelse
+Fill the window	Fyld vinduet
+Show all of it	Vis det hele
+Position	Placering
+Movement	Bevægelse
+Slow	Langsom
+Stands still	Står stille
+Drag to move it.	Træk for at flytte det.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Billedet kan ikke åbnes. gravify læser JPEG-, PNG-, GIF- og WebP-filer på op til 256 MB.
+A light picture shows best behind a light theme.	Et lyst billede ses bedst bag et lyst tema.
+A dark picture shows best behind a dark theme.	Et mørkt billede ses bedst bag et mørkt tema.
+Strip at the right edge	Stribe ved højre kant
+It opens the Now playing view. Without it, the player bar has a button for that.	Den åbner visningen ”Afspilles nu”. Uden den har afspillerlinjen en knap til det.
+Buttons in the player bar	Knapper i afspillerlinjen
+A right click on the bar opens the same list.	Højreklik på linjen for at åbne den samme liste.
+Miniplayer	Miniafspiller
+Full screen	Fuld skærm
+Other font	Anden skrifttype
+Find a font	Find en skrifttype
+No installed font has this name.	Ingen installeret skrifttype har det navn.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} er ikke installeret på denne pc. gravify bruger sin egen skrifttype i stedet.
+{0} has no letters. gravify uses its own font instead.	{0} har ingen bogstaver. gravify bruger sin egen skrifttype i stedet.

@@ -59,7 +59,7 @@ body:
     attributes:
       label: The log
       description: |
-        In the settings, under gravify, click "Copy log" soon after it happened and paste it here. It says what gravify did and what went wrong, without names, songs or sign-in data. Please read over it before you send it.
+        In the settings, under gravify, click "Copy log" soon after it happened and paste it here. It says what gravify did and what went wrong, without names, songs or sign-in data. After a crash, start gravify again and do the same: from 0.9.2 on the last notes about crashes are at the end of it. Please read over it before you send it.
       render: text
 
   - type: textarea
@@ -67,7 +67,7 @@ body:
     attributes:
       label: After a crash, the end of crash.txt
       description: |
-        The last entry is enough. The file is here:
+        Only if gravify does not start any more, or for 0.9.1. The last entry is enough. The file is here:
         - Windows: `%LOCALAPPDATA%\gravify\crash.txt`
         - Windows, portable: `data\cache\crash.txt` beside `gravify.exe`
         - Linux: `~/.cache/gravify/crash.txt`

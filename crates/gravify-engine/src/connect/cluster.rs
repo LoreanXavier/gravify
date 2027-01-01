@@ -214,7 +214,7 @@ fn allowed(of: [&Value; 2]) -> Allowed {
 }
 
 impl PlayerState {
-    fn read(v: &Value) -> Self {
+    pub(super) fn read(v: &Value) -> Self {
         let songs = |key: &str| field(v, key).as_array().into_iter().flatten().filter_map(Song::read).collect();
         let options = field(v, "options");
         let speed = field(v, "playback_speed").as_f64().filter(|s| s.is_finite() && *s > 0.0);
@@ -415,6 +415,7 @@ impl Remote {
             repeat: Some(p.repeat),
             queued: Some(of(&p.next, QueueSource::User).into_iter().map(|s| s.uri).collect()),
             from_queue,
+            anew: false,
         })
     }
 

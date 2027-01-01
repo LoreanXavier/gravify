@@ -5,6 +5,7 @@ pub mod content;
 mod covers;
 mod ear;
 pub mod fake;
+pub mod films;
 pub mod frames;
 pub mod jam;
 #[cfg(test)]
@@ -190,8 +191,12 @@ pub struct Outcome {
     pub effects: Vec<String>,
 }
 
+/// Changes an answer before the interface gets it.
+pub type Bend = Box<dyn FnMut(gravify_state::Answer) -> gravify_state::Answer>;
+
 /// The interface with answers that arrive one frame after they were asked for.
 struct Screen {
+    bend: Option<Bend>,
     library_size: usize,
     showcase: bool,
     content: Option<std::sync::Arc<content::Content>>,
@@ -283,6 +288,10 @@ impl Screen {
                         }
                         other => other,
                     });
+                    let answer = match &mut self.bend {
+                        Some(bend) => answer.map(bend),
+                        None => answer,
+                    };
                     events.push(AppEvent::Answer(query, answer));
                 }
                 Effect::Player(order) => {
@@ -387,6 +396,11 @@ impl Lab {
         &self.screen.ui.local.extensions.catalog
     }
 
+    /// As if this font file had been installed before the start.
+    pub fn install_font(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        self.host.ctx.text.add_installed_font(path)
+    }
+
     pub fn new(setup: &Setup) -> Result<Self, String> {
         Self::with_library(setup, fake::LIBRARY)
     }
@@ -445,6 +459,7 @@ impl Lab {
         }
         asked.extend(app.act(Action::Replace(page), 0.0));
         let mut ui = Interface::new(app);
+        ui.read_own_pictures(fake::own_picture);
         jam::seed(&mut ui.app, mode);
         let tier = if mode.is_empty() { gravify_model::jam::Tier::Premium } else { ui.app.jam.tier };
         ui.marks = Some(Vec::new());
@@ -465,11 +480,14 @@ impl Lab {
                 let image = fake::picture(PictureRequest { url: "lab/video".into(), px: (416, 234), high: false })
                     .picture
                     .unwrap();
+                let size = gravify_ui::rust_glass::vec2(image.width as f32, image.height as f32);
                 let texture = host.ctx.add_image(image.width, image.height, image.rgba);
-                ui.local.video.frame = Some((gravify_ui::panel::VideoSource::Item(now.item.uri().clone()), texture));
+                ui.local.video.frame =
+                    Some((gravify_ui::panel::VideoSource::Item(now.item.uri().clone()), texture, size));
             }
         }
         let screen = Screen {
+            bend: None,
             library_size,
             showcase: setup.showcase,
             content: setup.content.clone(),
@@ -674,8 +692,14 @@ impl Lab {
 
     /// Shows a frame of one colour for the clip at `url`, as the decoder of the program does.
     pub fn seed_canvas_frame(&mut self, url: &str, color: [u8; 4]) {
-        let image = self.host.ctx.add_image(9, 16, color.repeat(9 * 16));
-        self.video().frame = Some((gravify_ui::panel::VideoSource::Canvas(url.into()), image));
+        self.seed_clip(url, (9, 16), color.repeat(9 * 16));
+    }
+
+    /// The same with the pixels of a frame of any shape.
+    pub fn seed_clip(&mut self, url: &str, (width, height): (u32, u32), rgba: Vec<u8>) {
+        let image = self.host.ctx.add_image(width, height, rgba);
+        let size = gravify_ui::rust_glass::vec2(width as f32, height as f32);
+        self.video().frame = Some((gravify_ui::panel::VideoSource::Canvas(url.into()), image, size));
         self.wait(50);
     }
 
@@ -1026,6 +1050,23 @@ impl Lab {
     /// Drops the state of all widgets, as it happens to a page that has not been drawn for some minutes.
     pub fn forget_widgets(&mut self) {
         self.host.ctx.clear_states();
+    }
+
+    /// From now on every answer goes through `bend`. What was answered before is forgotten.
+    pub fn bend_answers(&mut self, bend: Bend) {
+        self.screen.bend = Some(bend);
+        self.screen.ui.app.store = Default::default();
+    }
+
+    /// Draws no pictures from now on. Everything else happens as before.
+    pub fn without_pictures(&mut self) {
+        self.host.set_on_demand(true);
+    }
+
+    /// The names of everything that is marked and on screen.
+    pub fn names(&self) -> Vec<String> {
+        let seen = self.screen.ui.marks.iter().flatten().filter(|m| m.visible.is_positive());
+        seen.map(|m| m.name.clone()).collect()
     }
 
     /// While this is on, questions and pictures stay unanswered.

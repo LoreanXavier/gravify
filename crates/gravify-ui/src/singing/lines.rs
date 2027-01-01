@@ -318,7 +318,8 @@ pub(super) fn draw(
     let h = area.height();
     if !state.free && !fresh && !still && (changed || was_free) {
         // The place changes at once and every line runs after it. Far ways are cut short.
-        let delta = (offset - old).clamp(-h * 0.7, h * 0.7);
+        let far = h.max(0.) * 0.7;
+        let delta = (offset - old).clamp(-far, far);
         state.up = delta >= 0.;
         let near = |rows: &[(usize, Row)], i: usize| {
             rows.iter().min_by_key(|(n, _)| n.abs_diff(i)).map_or(0., |(_, row)| row.lag.value)

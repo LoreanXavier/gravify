@@ -1,6 +1,6 @@
 //! Connect destinations: the current device, the others in the order of docs/spec/devices.md, and two links.
 use crate::motion::{self, Curve};
-use crate::theme::{radius, Text, DARK, ELEVATED, GREEN};
+use crate::theme::{radius, Text, DARK, GREEN, RAISED};
 use crate::view::View;
 use crate::widgets::{self, Entry, Open};
 use crate::words::t;
@@ -52,7 +52,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             56.0
         };
         let card = ui.allocate(vec2(ui.available_width(), height)).shrink2(vec2(8.0, 0.0));
-        ui.painter().fill(card, *radius::PANEL, ELEVATED.base);
+        ui.painter().fill(card, *radius::PANEL, RAISED.base);
         let a = rect(card.min.x, card.min.y + 8.0, card.width(), 48.0);
         if jam {
             let at = card.min + vec2(20.0, if narrow { 76.0 } else { 82.0 });
@@ -126,14 +126,7 @@ fn heading(ui: &mut Ui, v: &mut View, title: &'static str, mark: &str) {
 fn ground(ui: &mut Ui, r: &Response, a: Rect, tinted: bool) {
     let pressed = motion::fade(ui.ctx, r.id.with("press"), r.held, motion::CONTROL_MS, Curve::PRODUCTIVE);
     let over = r.hovered || r.held || ui.pointer_in(a);
-    crate::hover::row(
-        ui,
-        Id::new("devices"),
-        a,
-        over,
-        *radius::BASE,
-        ELEVATED.base.lerp(*crate::theme::SHADE, pressed),
-    );
+    crate::hover::row(ui, Id::new("devices"), a, over, *radius::BASE, RAISED.base.lerp(*crate::theme::SHADE, pressed));
     if tinted {
         ui.painter().fill(a, *radius::BASE, crate::theme::HAIR.alpha(0.05));
     }

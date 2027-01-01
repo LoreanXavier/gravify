@@ -565,3 +565,80 @@ fn canvas_window() -> Result<()> {
     .unwrap();
     Ok(())
 }
+
+/// A device on each graphics card, set up as the decoder's own one.
+fn devices() -> Vec<windows::Win32::Graphics::Direct3D11::ID3D11Device> {
+    use windows::Win32::Foundation::HMODULE;
+    use windows::Win32::Graphics::{Direct3D::D3D_DRIVER_TYPE_UNKNOWN, Direct3D11::*};
+    let mut all = Vec::new();
+    unsafe {
+        let Ok(factory) = CreateDXGIFactory1::<IDXGIFactory1>() else { return all };
+        for card in (0..).map_while(|i| factory.EnumAdapters1(i).ok()) {
+            let mut device = None;
+            let desc = card.GetDesc1().unwrap();
+            let flags = D3D11_CREATE_DEVICE_VIDEO_SUPPORT | D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+            let (kind, none) = (D3D_DRIVER_TYPE_UNKNOWN, HMODULE::default());
+            let made =
+                D3D11CreateDevice(&card, kind, none, flags, None, D3D11_SDK_VERSION, Some(&mut device), None, None);
+            if made.is_ok() && desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0 {
+                eprintln!("maker {:#x}", desc.VendorId);
+                all.extend(device);
+            }
+        }
+    }
+    all
+}
+
+/// The window may keep the last picture, or only get round to dropping it, long after the decoder has gone.
+#[test]
+fn a_picture_on_the_card_outlives_its_decoder() -> Result<()> {
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+    let dir = TempDir::new().unwrap();
+    let bytes = {
+        let _mf = Foundation::start()?;
+        generate(&dir.path().join("generated.mp4"))?
+    };
+    let rt = runtime(dir.path());
+    rt.picture_service().cache().put(&DiskCache::key_for_url(URL), &bytes);
+    // Without COM on this thread the decoder takes the last of it away. With it as on the thread of the window.
+    for (device, window) in devices().iter().flat_map(|d| [(d, false), (d, true)]) {
+        if window {
+            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? }
+        }
+        for round in 0..4 {
+            let (tx, rx) = mpsc::channel();
+            let wake = move || {
+                let _ = tx.send(());
+            };
+            let mut video = Video::start(wake, true);
+            video.want(Some(Request::new(&rt, URL.into(), 480).on(Some(device.clone()))));
+            let mut kept = Vec::new();
+            for _ in 0..1 + round % 3 {
+                rx.recv_timeout(Duration::from_secs(60)).unwrap();
+                kept.push(video.frame().unwrap());
+            }
+            let on_card = kept.iter().filter(|f| f.surface.is_some()).count();
+            if round == 0 {
+                eprintln!("{on_card} of {} stay on the card", kept.len());
+            }
+            video.want(None);
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while !video.worker.idle() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert!(video.worker.idle());
+            std::thread::sleep(Duration::from_millis(50));
+            if round % 2 == 0 {
+                drop(video);
+                drop(kept);
+            } else {
+                drop(kept);
+                drop(video);
+            }
+        }
+        if window {
+            unsafe { CoUninitialize() };
+        }
+    }
+    Ok(())
+}

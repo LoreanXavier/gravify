@@ -456,6 +456,7 @@ Your listening history will appear here	Lịch sử nghe của bạn sẽ xuất
 Can't play the current song.	Không thể phát bài hát hiện tại.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Không tìm thấy đầu ra âm thanh nên không có tiếng. Hãy khởi động PipeWire hoặc PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Không tìm thấy đầu ra âm thanh nên không có tiếng. Hãy kết nối tai nghe hoặc loa.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Tai nghe hoặc loa không phản hồi nên bài hát đang chờ. Nhấn phát để thử lại.
 The player didn't start, so nothing can be played.	Trình phát không khởi động nên không thể phát nội dung nào.
 Unable to play	Không thể phát
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify hiện đang giới hạn việc phát bài hát mới. Sẽ thử lại sau {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Không thể nhân bản Mix này. Vui lòng thử lại.
 # Jam
 Start a Jam	Bắt đầu Jam
+Starting a Jam needs Premium. With a link you can join one.	Bạn cần Premium để bắt đầu Jam. Có liên kết thì bạn có thể tham gia.
+A Jam is not available for this account.	Tài khoản này không dùng được Jam.
+This is not the link of a Jam.	Đây không phải là liên kết của một Jam.
+Paste the link you were sent.	Dán liên kết bạn nhận được.
+Join a Jam	Tham gia một Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Trên điện thoại, liên kết sẽ mở Spotify. Trong gravify, bạn bè dán liên kết vào bảng này.
+Link	Liên kết
 Guest	Khách
 Host	Chủ phiên
 Join	Tham gia
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Chọn nếu bạn tham gia từ xa
 Choose if you're joining in person	Chọn nếu bạn tham gia trực tiếp
 Auto-invite people nearby to a Jam	Tự động mời người ở gần vào Jam
 Let others change what's playing	Cho phép người khác thay đổi nội dung đang phát
-Let others change the volume	Cho phép người khác thay đổi âm lượng
 You can start a Jam anytime by using the right-click menu.	Bạn có thể bắt đầu Jam bất cứ lúc nào từ menu chuột phải.
 Only the host can do this. You can right click on a track to add it to the queue.	Chỉ chủ phiên mới làm được việc này. Bạn có thể nhấp chuột phải vào bản nhạc để thêm vào danh sách chờ.
 You’ve left the Jam.	Bạn đã rời Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Giờ mọi ngư�
 Only you can control what's playing now. Guests can still add to the Queue.	Giờ chỉ bạn mới điều khiển được nội dung phát. Khách vẫn có thể thêm vào danh sách chờ.
 You can now control what's playing and add to the Queue.	Giờ bạn có thể điều khiển nội dung phát và thêm vào danh sách chờ.
 Only the host can control what's playing now. You can still add to the Queue.	Giờ chỉ chủ phiên mới điều khiển được nội dung phát. Bạn vẫn có thể thêm vào danh sách chờ.
-Everyone on this speaker can now change its volume.	Giờ mọi người dùng loa này đều có thể thay đổi âm lượng của loa.
-Only you can change the speaker volume for this session.	Chỉ bạn mới thay đổi được âm lượng loa trong phiên này.
-Only the host can change the speaker volume.	Chỉ chủ phiên mới thay đổi được âm lượng loa.
 # Questions and forms
 Delete from Your Library?	Xóa khỏi Thư viện?
 This will delete {0} from Your Library.	{0} sẽ bị xóa khỏi Thư viện.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Chủ đề này dành cho phiên b�
 It has no colors.	Chủ đề này không có màu nào.
 Edit theme	Chỉnh sửa chủ đề
 My {0}	{0} của tôi
-Every change is seen in the whole window at once. You can look at other pages and come back.	Mọi thay đổi đều hiện ngay trên cả cửa sổ. Bạn có thể xem các trang khác rồi quay lại.
+Every change is seen in the whole window at once.	Mọi thay đổi đều hiện ngay trên cả cửa sổ.
+Do you want to save your unsaved changes?	Bạn có muốn lưu các thay đổi chưa lưu không?
+If you don't save them, the changes to {0} are lost.	Nếu không lưu, các thay đổi trong {0} sẽ mất.
+Don't save	Không lưu
 Colors	Màu sắc
 Accent	Màu nhấn
 Background	Nền
@@ -1570,7 +1577,6 @@ Show the lyrics later	Hiện lời muộn hơn
 Show the lyrics earlier	Hiện lời sớm hơn
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Trên 0, lời xuất hiện sớm hơn. gravify ghi nhớ điều này cho bài hát.
 Back to the usual timing	Trở về thời điểm thường
-Full screen	Toàn màn hình
 Mode	Chế độ
 Synced	Đồng bộ
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Xóa {0} bài hát khỏi Bài hát ưa 
 Quit gravify	Thoát gravify
 Estimated key: {0}	Tông ước tính: {0}
 An estimate, may be wrong	Ước tính, có thể sai
+Picture size	Kích thước hình ảnh
+Fill the window	Lấp đầy cửa sổ
+Show all of it	Hiện toàn bộ
+Position	Vị trí
+Movement	Chuyển động
+Slow	Chậm
+Stands still	Đứng yên
+Drag to move it.	Kéo để di chuyển.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Không thể mở hình ảnh này. gravify đọc tệp JPEG, PNG, GIF và WebP tối đa 256 MB.
+A light picture shows best behind a light theme.	Hình ảnh sáng hiện rõ nhất phía sau chủ đề sáng.
+A dark picture shows best behind a dark theme.	Hình ảnh tối hiện rõ nhất phía sau chủ đề tối.
+Strip at the right edge	Dải ở cạnh phải
+It opens the Now playing view. Without it, the player bar has a button for that.	Dải này mở chế độ xem Đang phát. Khi không có dải, thanh phát có nút cho việc đó.
+Buttons in the player bar	Các nút trên thanh phát
+A right click on the bar opens the same list.	Nhấp chuột phải vào thanh phát để mở cùng danh sách này.
+Miniplayer	Trình phát thu nhỏ
+Full screen	Toàn màn hình
+Other font	Phông chữ khác
+Find a font	Tìm phông chữ
+No installed font has this name.	Không có phông chữ nào đã cài có tên này.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} chưa được cài trên PC này. gravify dùng phông chữ của mình thay thế.
+{0} has no letters. gravify uses its own font instead.	{0} không có chữ cái. gravify dùng phông chữ của mình thay thế.

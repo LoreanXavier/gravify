@@ -12,13 +12,13 @@ use rust_glass::input::Key;
 use rust_glass::prelude::*;
 
 /// Returns where the next button goes.
-pub(super) fn buttons(ui: &mut Ui, v: &mut View, mut x: f32, y: f32, shown: InPlayer) -> f32 {
+pub(super) fn buttons(ui: &mut Ui, v: &mut View, mut x: f32, y: f32, shown: InPlayer, apart: f32) -> f32 {
     for (one, button) in
         [(BuiltIn::LoopPart, loop_button as fn(&mut Ui, &mut View, Rect)), (BuiltIn::SongMarks, marks_button)]
     {
         if shown.has(one) {
             button(ui, v, rect(x, y, 32., 32.));
-            x += 32.;
+            x += 32. + apart;
         }
     }
     x

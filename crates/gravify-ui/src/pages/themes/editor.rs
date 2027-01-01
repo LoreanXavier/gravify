@@ -1,7 +1,7 @@
 //! The editor of an own theme. It has no picture of its own: the whole window shows every step at once.
 
-use super::{change, color, switch};
-use crate::theme::{from_hsv as whole, hsv as parts, Text, DARK, TEXT_NEGATIVE};
+use super::{change, color, fonts, own_picture, switch};
+use crate::theme::{font_found, from_hsv as whole, hsv as parts, Found, Text, DARK, TEXT_NEGATIVE};
 use crate::widgets::{self, Fill, Size, Slider};
 use crate::words::{percent, put, t};
 use crate::View;
@@ -42,6 +42,8 @@ pub(crate) struct Local {
     /// them on the way.
     parts: [f32; 3],
     hex: String,
+    /// The list of installed fonts, while it is open.
+    fonts: Option<fonts::List>,
 }
 
 impl Role {
@@ -85,15 +87,19 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     if state.theme != theme.id {
         let look = &v.app.settings.appearance;
         let name = match look.find(&look.theme) {
-            Some(source) if !source.is_own() => put("My {0}", &source.name),
+            // Only until somebody gives it a name: a theme from the last time may have one.
+            Some(source) if theme.is_unnamed_copy_of(source) => put("My {0}", &source.name),
             _ => theme.name.clone(),
         };
+        if name != theme.name {
+            change(v, Intent::Called(name.clone()));
+        }
         *state = Local { theme: theme.id.clone(), name, ..Local::default() };
     }
 
     let top = ui.next_pos().y;
     v.write(ui, vec2(left, top), t("Edit theme"), Text::TitleMedium, DARK.text);
-    let hint = t("Every change is seen in the whole window at once. You can look at other pages and come back.");
+    let hint = t("Every change is seen in the whole window at once.");
     let hint = v.wrapped(ui, hint, Text::Small, width, 3);
     ui.painter().text(vec2(left, top + 48.), &hint, DARK.subdued);
     ui.space(48. + hint.size.y + 16.);
@@ -168,9 +174,17 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
         if r.clicked {
             v.act(Action::SettingsTask(SettingsTask::PickBackdrop));
         }
+        own_picture::draw(ui, v, left, width, style);
     }
     if style.backdrop != Backdrop::Plain {
         number(ui, v, left, width, "See-through panels", &mut style.clear, 0.9, "%");
+    }
+    if let Some(light) = v.local.look.light_behind_dark().filter(|_| style.backdrop == Backdrop::Picture) {
+        let text = match light {
+            true => "A light picture shows best behind a light theme.",
+            false => "A dark picture shows best behind a dark theme.",
+        };
+        note(ui, v, left, width, "theme-picture-note", t(text), DARK.subdued);
     }
     if matches!(style.backdrop, Backdrop::Cover | Backdrop::Picture) {
         number(ui, v, left, width, "Blur", &mut style.blur, 1., "%");
@@ -196,9 +210,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     if let Some(new) = choices(ui, v, left, width, "Rows", Density::ALL, Density::label, style.density) {
         style.density = new;
     }
-    if let Some(new) = choices(ui, v, left, width, "Font", Font::ALL, Font::label, style.font) {
-        style.font = new;
-    }
+    font(ui, v, left, width, &mut style.font, &mut style.font_family, &mut state.fonts);
     if let Some(new) = choices(ui, v, left, width, "Play button", PlayShape::ALL, PlayShape::label, style.play_shape) {
         style.play_shape = new;
     }
@@ -211,7 +223,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     {
         style.menu_button = new;
     }
-    let row = rect(left, ui.next_pos().y, width.min(LABEL + 42.), ROW);
+    let row = rect(left, ui.next_pos().y, width.min(LABEL.min(width * 0.4) + 42.), ROW);
     if switch(ui, v, "theme-animated", row, t("Change smoothly"), style.animated) {
         style.animated = !style.animated;
     }
@@ -246,13 +258,23 @@ fn heading(ui: &mut Ui, v: &mut View, left: f32, text: &'static str) {
 }
 
 /// A row with a label in front. Returns the room behind it.
-fn label(ui: &mut Ui, v: &mut View, left: f32, width: f32, text: &'static str) -> Rect {
+pub(super) fn label(ui: &mut Ui, v: &mut View, left: f32, width: f32, text: &'static str) -> Rect {
     let row = rect(left, ui.next_pos().y, width, ROW);
     let side = LABEL.min(width * 0.4);
     let text = v.fit(ui, t(text), Text::Small, side - 12.);
     ui.painter().text(vec2(left, row.center().y - text.size.y * 0.5), &text, DARK.subdued);
     ui.space(ROW);
     rect(left + side, row.min.y, width - side, ROW)
+}
+
+/// A line below a row, where the controls begin.
+pub(super) fn note(ui: &mut Ui, v: &mut View, left: f32, width: f32, mark: &str, text: &str, ink: Color) {
+    let side = LABEL.min(width * 0.4);
+    let text = v.wrapped(ui, text, Text::Small, width - side, 3);
+    let at = vec2(left + side, ui.next_pos().y);
+    ui.painter().text(at, &text, ink);
+    v.mark(ui, mark, Rect::from_min_size(at, text.size));
+    ui.space(text.size.y + 12.);
 }
 
 /// Returns whether it changed. A share is shown in percent.
@@ -293,8 +315,56 @@ fn number(
     changed
 }
 
+/// The fonts that gravify names, and behind them any other that is installed.
+fn font(
+    ui: &mut Ui,
+    v: &mut View,
+    left: f32,
+    width: f32,
+    font: &mut Font,
+    family: &mut String,
+    list: &mut Option<fonts::List>,
+) {
+    let on = family.is_empty().then_some(*font);
+    let (new, mut at, row) = chips(ui, v, left, width, "Font", Font::ALL, Font::label, on);
+    if let Some(new) = new {
+        (*font, *list) = (new, None);
+        family.clear();
+    }
+    let other = if family.is_empty() { t("Other font") } else { family.as_str() };
+    let most = (row.width() - 24.).clamp(1., 240.);
+    let mut label = other.to_owned();
+    while v.text(ui, &label, Text::Small).size.x > most && label.chars().count() > 2 {
+        label.truncate(label.trim_end_matches('…').char_indices().next_back().map_or(0, |(at, _)| at));
+        label.push('…');
+    }
+    let wide = v.text(ui, &label, Text::Small).size.x + 24.;
+    if at.x > row.min.x && at.x + wide > row.max.x {
+        at = vec2(row.min.x, at.y + 40.);
+        ui.space(40.);
+    }
+    let r = widgets::chip(ui, v, "theme-font-other", at, &label, !family.is_empty());
+    v.mark(ui, "theme-font-other", r.rect);
+    if r.clicked {
+        *list = if list.is_some() { None } else { Some(fonts::List::open(ui.ctx, family)) };
+    }
+    if let Some(new) = fonts::draw(ui, v, list, r.rect, family) {
+        *family = new;
+    }
+    let note = match font_found(ui.ctx, family) {
+        Found::Yes => return,
+        Found::Missing => "{0} is not installed on this PC. gravify uses its own font instead.",
+        Found::NoLetters => "{0} has no letters. gravify uses its own font instead.",
+    };
+    let note = v.wrapped(ui, &put(note, family), Text::Marginal, row.width(), 3);
+    let at = vec2(row.min.x, ui.next_pos().y);
+    ui.painter().text(at, &note, *TEXT_NEGATIVE);
+    v.mark(ui, "theme-font-note", Rect::from_min_size(at, note.size));
+    ui.space(note.size.y + 8.);
+}
+
 #[allow(clippy::too_many_arguments)]
-fn choices<T: Copy + PartialEq + std::fmt::Debug>(
+pub(super) fn choices<T: Copy + PartialEq + std::fmt::Debug>(
     ui: &mut Ui,
     v: &mut View,
     left: f32,
@@ -304,6 +374,21 @@ fn choices<T: Copy + PartialEq + std::fmt::Debug>(
     words: fn(T) -> &'static str,
     on: T,
 ) -> Option<T> {
+    chips(ui, v, left, width, name, all, words, Some(on)).0
+}
+
+/// Returns what was clicked, where another one would stand, and the room of the row.
+#[allow(clippy::too_many_arguments)]
+fn chips<T: Copy + PartialEq + std::fmt::Debug>(
+    ui: &mut Ui,
+    v: &mut View,
+    left: f32,
+    width: f32,
+    name: &'static str,
+    all: &[T],
+    words: fn(T) -> &'static str,
+    on: Option<T>,
+) -> (Option<T>, Vec2, Rect) {
     let row = label(ui, v, left, width, name);
     let mut at = vec2(row.min.x, row.min.y + 6.);
     let mut new = None;
@@ -314,14 +399,14 @@ fn choices<T: Copy + PartialEq + std::fmt::Debug>(
             ui.space(40.);
         }
         let mark = format!("theme-choice:{name}:{one:?}");
-        let r = widgets::chip(ui, v, &mark, at, t(words(one)), one == on);
+        let r = widgets::chip(ui, v, &mark, at, t(words(one)), Some(one) == on);
         v.mark(ui, mark, r.rect);
         at.x = r.rect.max.x + 8.;
-        if r.clicked && one != on {
+        if r.clicked && Some(one) != on {
             new = Some(one);
         }
     }
-    new
+    (new, at, row)
 }
 
 fn colors(ui: &mut Ui, v: &mut View, left: f32, width: f32, colors: &mut Colors, state: &mut Local) {

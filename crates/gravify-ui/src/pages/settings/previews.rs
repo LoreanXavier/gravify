@@ -91,7 +91,7 @@ const PICTURES: [(f32, [Tiles; 2]); 3] = [
 pub(super) fn zoom(ui: &mut Ui, v: &mut View, area: Rect) {
     let value = nearest_zoom(v.app.settings.zoom_percent);
     let panel = rect(area.min.x, ui.next_pos().y + 16., area.width(), 209.);
-    ui.painter().fill(panel, *radius::PANEL, theme::ELEVATED.base);
+    ui.painter().fill(panel, *radius::PANEL, theme::RAISED.base);
     let start = panel.min.x + 64.;
     let step = (panel.width() - 128.) / 6.;
     for (n, (i, label)) in [(0, "Dense"), (3, "Default"), (6, "Spacious")].into_iter().enumerate() {

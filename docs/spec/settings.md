@@ -309,5 +309,7 @@ translation of lyrics (the button beside the lyrics is one).
 - **Crossfade**: begins at 5 s. The official client begins at 0 s, where the switch alone is not heard. An old 0 becomes 5 s.
 - **Cache size**: a row of our own, 256 MB to 8 GB. It is for songs; pictures keep up to 256 MB beside it. A smaller size
   makes room at once.
+- **Buttons in the player bar**: a row of our own, see `now-playing-bar.md`, 5.11. "Choose" opens the list of the right click.
+- **Strip at the right edge**: a row of our own, on at first. See `right-panel.md`, 5.
 - **Links**: a row of our own. `spotify:` addresses open in gravify, and go back to the program that had them.
 - **A damaged value** in the settings file falls back to its default; the others stay.

@@ -73,6 +73,7 @@ pub struct Local {
     pub(crate) air: crate::singing::place::Air,
     pub shell: crate::shell::Shell,
     pub(crate) queue: crate::panel::queue::Local,
+    pub(crate) jam: crate::jam::Local,
     pub autoscroll: Autoscroll<Id>,
     /// The one of the miniplayer, while its window is not being drawn.
     pub(crate) mini_autoscroll: Autoscroll<Id>,

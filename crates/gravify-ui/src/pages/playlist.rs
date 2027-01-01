@@ -658,7 +658,8 @@ pub(super) fn table<T: Item + Clone + Send + Sync + 'static>(
             let to = moved(&near);
             if let Some(next) = v.local.music.focus.and_then(|i| to.get(&i).copied()).filter(|_| stays) {
                 if v.local.music.focus != Some(next) && v.local.music.row_focused {
-                    v.local.music.focus_next = Some(next);
+                    // A row that was dragged with the pointer shows no ring at its new place.
+                    v.local.music.focus_next = Some((next, ui.ctx.key_focus().is_some()));
                 }
                 v.local.music.focus = Some(next);
             }
@@ -912,7 +913,7 @@ fn keys<'a>(ui: &mut Ui, v: &mut View, uri: &Uri, edit: Option<&Playlist>, get: 
             let focus = v.local.music.focus.unwrap_or(0);
             let next = sel.arrow(focus, key == Key::Down, m.shift);
             v.local.music.focus = Some(next);
-            v.local.music.focus_next = Some(next);
+            v.local.music.focus_next = Some((next, true));
             let tall = crate::theme::row(if v.app.music.compact { 32. } else { 56. });
             let y = ui.next_pos().y - (v.local.music.count.saturating_sub(next)) as f32 * tall;
             let low = ui.clip.min.y + 64.;

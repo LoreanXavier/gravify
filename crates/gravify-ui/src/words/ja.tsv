@@ -456,6 +456,7 @@ Your listening history will appear here	再生履歴がここに表示されま�
 Can't play the current song.	現在の曲を再生できません。
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	音声の出力先が見つからないため、音が出ません。PipeWireかPulseAudioを起動してください。
 No sound output found, so nothing can be heard. Connect headphones or speakers.	音声の出力先が見つからないため、音が出ません。ヘッドホンかスピーカーを接続してください。
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	ヘッドホンかスピーカーが応答しないため、曲は待機中です。再生を押すともう一度試します。
 The player didn't start, so nothing can be played.	プレイヤーが起動しなかったため、再生できません。
 Unable to play	再生できません
 Spotify is limiting new songs right now. Trying again in {0}.	Spotifyが新しい曲の再生を一時的に制限しています。{0}後に再試行します。
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	このミックスを複製できませんでした。もう一度お試しください。
 # Jam
 Start a Jam	Jamを開始
+Starting a Jam needs Premium. With a link you can join one.	Jamを始めるにはPremiumが必要です。リンクがあれば参加できます。
+A Jam is not available for this account.	このアカウントではJamを利用できません。
+This is not the link of a Jam.	これはJamのリンクではありません。
+Paste the link you were sent.	受け取ったリンクを貼り付けてください。
+Join a Jam	Jamに参加
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	スマホではリンクからSpotifyが開きます。gravifyでは、友だちがこのパネルに貼り付けます。
+Link	リンク
 Guest	ゲスト
 Host	ホスト
 Join	参加
@@ -652,7 +660,6 @@ Choose if you're joining remotely	離れた場所から参加する場合はこ�
 Choose if you're joining in person	同じ場所で参加する場合はこちら
 Auto-invite people nearby to a Jam	近くの人をJamに自動で招待
 Let others change what's playing	ほかの人が再生中の曲を変更できるようにする
-Let others change the volume	ほかの人が音量を変更できるようにする
 You can start a Jam anytime by using the right-click menu.	右クリックメニューから、いつでもJamを始められます。
 Only the host can do this. You can right click on a track to add it to the queue.	この操作はホストだけができます。トラックを右クリックすると、キューに追加できます。
 You’ve left the Jam.	Jamから退出しました。
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	全員が再生を
 Only you can control what's playing now. Guests can still add to the Queue.	再生を操作できるのはあなただけになりました。ゲストは引き続きキューに追加できます。
 You can now control what's playing and add to the Queue.	再生を操作したり、キューに追加したりできるようになりました。
 Only the host can control what's playing now. You can still add to the Queue.	再生を操作できるのはホストだけになりました。引き続きキューに追加できます。
-Everyone on this speaker can now change its volume.	このスピーカーを使っている全員が音量を変更できるようになりました。
-Only you can change the speaker volume for this session.	このセッションでスピーカーの音量を変更できるのは、あなただけです。
-Only the host can change the speaker volume.	スピーカーの音量を変更できるのはホストだけです。
 # Questions and forms
 Delete from Your Library?	マイライブラリから削除しますか？
 This will delete {0} from Your Library.	{0}をマイライブラリから削除します。
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	これは新しいバージョンの
 It has no colors.	色が含まれていません。
 Edit theme	テーマを編集
 My {0}	マイ{0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	変更はすぐにウィンドウ全体に反映されます。ほかのページを見てから戻ってくることもできます。
+Every change is seen in the whole window at once.	変更はすぐにウィンドウ全体に反映されます。
+Do you want to save your unsaved changes?	保存していない変更を保存しますか？
+If you don't save them, the changes to {0} are lost.	保存しないと、{0}の変更は失われます。
+Don't save	保存しない
 Colors	色
 Accent	アクセント
 Background	背景
@@ -1570,7 +1577,6 @@ Show the lyrics later	歌詞を遅らせる
 Show the lyrics earlier	歌詞を早める
 Above 0 the lyrics come earlier. gravify remembers it for this song.	0より大きいと歌詞が早く表示されます。gravifyはこの曲の設定を記憶します。
 Back to the usual timing	通常のタイミングに戻す
-Full screen	全画面表示
 Mode	モード
 Synced	同期
 Karaoke	カラオケ
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	お気に入りの曲から{0}曲を削�
 Quit gravify	gravifyを終了
 Estimated key: {0}	推定キー: {0}
 An estimate, may be wrong	推定のため、違う場合があります
+Picture size	画像のサイズ
+Fill the window	ウィンドウ全体に表示
+Show all of it	全体を表示
+Position	位置
+Movement	動き
+Slow	ゆっくり
+Stands still	静止
+Drag to move it.	ドラッグして動かせます。
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	この画像は開けません。gravifyは256 MBまでのJPEG、PNG、GIF、WebPファイルに対応しています。
+A light picture shows best behind a light theme.	明るい画像は明るいテーマの後ろで一番よく見えます。
+A dark picture shows best behind a dark theme.	暗い画像は暗いテーマの後ろで一番よく見えます。
+Strip at the right edge	右端の帯
+It opens the Now playing view. Without it, the player bar has a button for that.	再生中ビューを開きます。帯がないときは、プレイヤーバーにそのためのボタンが出ます。
+Buttons in the player bar	プレイヤーバーのボタン
+A right click on the bar opens the same list.	バーを右クリックしても同じリストが開きます。
+Miniplayer	ミニプレイヤー
+Full screen	全画面表示
+Other font	ほかのフォント
+Find a font	フォントを検索
+No installed font has this name.	この名前のフォントはインストールされていません。
+{0} is not installed on this PC. gravify uses its own font instead.	{0}はこのPCにインストールされていません。代わりにgravifyのフォントを使います。
+{0} has no letters. gravify uses its own font instead.	{0}には文字がありません。代わりにgravifyのフォントを使います。

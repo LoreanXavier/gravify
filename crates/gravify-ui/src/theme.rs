@@ -2,8 +2,10 @@
 //! color or a font size by hand.
 
 mod apply;
+pub(crate) use apply::{font_found, Found};
 pub(crate) mod backdrop;
 mod circle;
+mod film;
 mod slot;
 
 pub(crate) use apply::{Engine, Window};
@@ -53,6 +55,7 @@ const DARK_ORIGINAL: Colors = Colors {
 pub(crate) struct Look {
     dark: Colors,
     elevated: Colors,
+    raised: Colors,
     tinted: Colors,
     accent: Colors,
     outline: Colors,
@@ -118,6 +121,7 @@ impl Look {
     pub(crate) const ORIGINAL: Self = Self {
         dark: DARK_ORIGINAL,
         elevated: Colors { base: rgb(0x1f1f1f), highlight: rgb(0x2a2a2a), press: rgb(0x191919), ..DARK_ORIGINAL },
+        raised: Colors { base: rgb(0x1f1f1f), highlight: rgb(0x2a2a2a), press: rgb(0x191919), ..DARK_ORIGINAL },
         tinted: Colors {
             base: rgba(0xffffff1a),
             highlight: rgba(0xffffff24),
@@ -189,6 +193,7 @@ impl Look {
         Self {
             dark,
             elevated: Colors { base: c(g.raised), highlight: c(g.hover), press: c(g.press), ..dark },
+            raised: dark,
             tinted: Colors { base: ink.alpha(0.1), highlight: ink.alpha(0.14), press: ink.alpha(0.21), ..dark },
             accent: Colors {
                 base: c(g.accent),
@@ -231,6 +236,7 @@ impl Look {
                 open_cover: style.open_row == gravify_state::theme::Tone::Cover,
             },
         }
+        .settled()
     }
 
     fn lerp(&self, to: &Self, t: f32) -> Self {
@@ -247,6 +253,7 @@ impl Look {
         Self {
             dark: mix(self.dark, to.dark),
             elevated: mix(self.elevated, to.elevated),
+            raised: self.raised,
             tinted: mix(self.tinted, to.tinted),
             accent: mix(self.accent, to.accent),
             outline: mix(self.outline, to.outline),
@@ -261,11 +268,44 @@ impl Look {
                 ..to.shape
             },
         }
+        .settled()
+    }
+
+    /// What lies on a panel that lets the background through is as clear as the panel. A grey made for a solid one would
+    /// stand out on it like a patch. On a colorful ground it takes a little more than that to be seen.
+    fn settled(mut self) -> Self {
+        let (ground, ink) = (self.dark.base, self.dark.text);
+        let through = self.shape.clear > 0.;
+        // White on paper would need all of it, and then nothing comes through.
+        const MOST: f32 = 0.45;
+        let seen = (self.shape.clear * 3.).min(1.);
+        let over = |color: Color, least: f32| {
+            let more = color.luma() - ground.luma();
+            let end = match (more > 0., ink.luma() > ground.luma()) {
+                (up, lighter) if up == lighter => ink,
+                (true, _) => Color::WHITE,
+                (false, _) => Color::BLACK,
+            };
+            end.alpha((more / (end.luma() - ground.luma())).clamp(least * seen, MOST))
+        };
+        self.raised = self.elevated;
+        if through {
+            let Colors { base, highlight, press, .. } = self.elevated;
+            self.raised = Colors {
+                base: over(base, 0.08),
+                highlight: over(highlight, 0.1),
+                press: over(press, 0.05),
+                ..self.elevated
+            };
+        }
+        self
     }
 }
 
 pub static DARK: Slot<Colors> = Slot(|l| &l.dark);
 pub static ELEVATED: Slot<Colors> = Slot(|l| &l.elevated);
+/// Cards, fields and lit rows on a panel, [`ELEVATED`] is for what floats above the panels. See [`Look::settled`].
+pub static RAISED: Slot<Colors> = Slot(|l| &l.raised);
 pub static TINTED: Slot<Colors> = Slot(|l| &l.tinted);
 pub static ACCENT: Slot<Colors> = Slot(|l| &l.accent);
 /// Only a line around the control.
@@ -1009,6 +1049,32 @@ mod tests {
         }
         slot::put(&[Look::ORIGINAL; 6]);
         assert_eq!((shortcut(Some(BLACK)), open_row(Some(BLACK))), (None, None));
+    }
+
+    /// A card on panels of a dark red was once a patch of grey.
+    #[test]
+    fn cards_let_as_much_through_as_the_panel_below_them() {
+        use gravify_state::theme::{Backdrop, Style};
+        for theme in built_in() {
+            for scheme in &theme.schemes {
+                let all = scheme.colors.resolve(None);
+                let of = |backdrop, clear| {
+                    Look::of(&all.page, all.window.base, &Style { backdrop, clear, ..theme.style.clone() })
+                };
+                let (solid, open) = (of(Backdrop::Plain, 0.), of(Backdrop::Gradient, 0.5));
+                assert_eq!(solid.raised, solid.elevated);
+                let want = [solid.elevated.base, solid.elevated.highlight];
+                for (is, want) in [open.raised.base, open.raised.highlight].into_iter().zip(want) {
+                    assert!(is.a < 0.5, "{}: {is:?}", scheme.name);
+                    // It can still be told from the panel.
+                    let on = open.dark.base.lerp(is.alpha(1.), is.a);
+                    let apart = |c: Color| (c.luma() - open.dark.base.luma()).abs();
+                    assert!(apart(on) > apart(want) * 0.44 - 0.005, "{}: {on:?} {want:?}", scheme.name);
+                }
+                assert_eq!(open.elevated, solid.elevated, "menus stay solid");
+            }
+        }
+        assert_eq!(Look::ORIGINAL.raised, Look::ORIGINAL.elevated);
     }
 
     #[test]

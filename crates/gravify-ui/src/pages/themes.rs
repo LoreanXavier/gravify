@@ -1,6 +1,6 @@
 //! The Themes page: a small picture of every theme, its schemes as dots, and the editor for an own one.
 
-use crate::theme::{radius, Text, DARK, ELEVATED, GREEN, SHADOW, TEXT_NEGATIVE};
+use crate::theme::{radius, Text, DARK, GREEN, RAISED, SHADOW, TEXT_NEGATIVE};
 use crate::widgets::solid as color;
 use crate::widgets::{self, Fill, Size};
 use crate::words::{put, t};
@@ -13,6 +13,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 mod editor;
+mod fonts;
+mod own_picture;
 mod thumbnail;
 
 /// A theme and one of its schemes.
@@ -115,7 +117,7 @@ pub(crate) fn held_bar(ctx: &mut Context, v: &mut View) -> f32 {
         node.label(put("Preview of {0}", name));
     }
     ui.painter().shadow(area.translate(vec2(0., 4.)), *radius::CARD, 16., *SHADOW);
-    ui.painter().fill(area, *radius::CARD, ELEVATED.highlight);
+    ui.painter().fill(area, *radius::CARD, RAISED.highlight);
     ui.painter().text(vec2(area.min.x + 16., area.center().y - text.size.y / 2.), &text, DARK.text);
     v.mark(&ui, "held-theme", area);
     let at = vec2(area.max.x - 12. - buttons, area.center().y - 16.);
@@ -320,7 +322,7 @@ fn card(
         choose(v, scheme);
     }
     let corner = *radius::CARD;
-    let ground = if r.hovered { ELEVATED.highlight } else { ELEVATED.base };
+    let ground = if r.hovered { RAISED.highlight } else { RAISED.base };
     ui.painter().fill(area, corner, ground);
     if on || focused {
         ui.painter().stroke(area, corner, 2., if on { *GREEN } else { DARK.text });

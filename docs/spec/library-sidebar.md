@@ -145,7 +145,7 @@ Evidence: `xpui-routes-your-library-x.css`, modules `7773`, `52016`.
   - **Folder**: dropping playlists/folders moves them into the folder (with unpin confirmation if pinned); dropping tracks/local tracks/episodes or an album creates a new playlist inside the folder; **long drag-over** expands the folder inline (list view) or enters it (grid view).
   - **Liked Songs**: dropping tracks/local tracks adds them and pulses for **`500 ms`**.
   - **Your Episodes**: dropping episodes adds them and pulses for **`500 ms`**.
-  - **Other items (hovering drag)**: long drag-over navigates to the hovered item; hovering a drag over the **collapsed** sidebar expands it to `DEFAULT`.
+  - **Other items (hovering drag)**: long drag-over navigates to the hovered item; hovering a drag over the **collapsed** sidebar expands it to `DEFAULT`. Ours: in the collapsed sidebar that comes first, also over a row. What the row does follows when the drag stays over one in the wide sidebar.
 - **Dropping ON sidebar background**:
   - Outside a folder: tracks/local tracks create a new playlist; albums, artists, authors, episodes, shows, and audiobooks are saved/followed into library; playlists are added or moved to top; folders move to top.
   - Inside an opened folder: behaves identically to dropping on that folder.

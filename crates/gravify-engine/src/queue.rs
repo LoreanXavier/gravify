@@ -217,6 +217,57 @@ impl Queue {
         self.note_heard();
     }
 
+    /// Puts another list under the song that plays and goes on. It stands at `start` there, or came in `between` and the
+    /// list goes on behind `start`.
+    pub fn change_context(
+        &mut self,
+        context: Option<Uri>,
+        songs: Vec<(Uri, Option<Arc<str>>)>,
+        start: Option<usize>,
+        between: bool,
+    ) {
+        // A list that is still the same one keeps its order, as far as its songs are still there.
+        let shuffled = self.shuffle != Shuffle::Off && self.context == context;
+        let order: Vec<_> = self.later().filter(|_| shuffled).map(|i| i.uid.clone()).collect();
+        // It is not over, so it is not remembered as one that was.
+        let now = self.current.take();
+        self.set_context(context, songs, start);
+        self.arrange(&order);
+        if let Some(mut now) = now.filter(|_| between) {
+            if now.from != From::Autoplay {
+                now.from = From::Queue;
+            }
+            self.current = Some(now);
+            self.note_heard();
+            if start.is_none() {
+                self.at = None;
+            }
+        }
+    }
+
+    /// Whether the list begins with these songs and is at the one in the place `at`. `whole` when there are no more.
+    pub fn is_listed(&self, songs: &[(Uri, Option<Arc<str>>)], at: Option<usize>, whole: bool) -> bool {
+        let same = |(item, (uri, uid)): (&Item, &(Uri, Option<Arc<str>>))| {
+            item.uri == *uri && uid.as_ref().is_none_or(|uid| uid.is_empty() || item.uid == *uid)
+        };
+        let here = self.at.and_then(|at| self.order.get(at)).map(|&i| i as usize);
+        let fits = if whole { songs.len() == self.listed } else { songs.len() <= self.listed };
+        here == at && fits && self.items.iter().zip(songs).all(same)
+    }
+
+    /// Where the current song would be in `songs`, which is this list without it: behind the nearest one before it.
+    pub fn place_in(&self, songs: &[(Uri, Option<Arc<str>>)]) -> usize {
+        let here = self.at.and_then(|at| self.order.get(at)).map_or(0, |&i| (i as usize).min(self.listed));
+        let places: HashMap<&str, usize> =
+            songs.iter().enumerate().filter_map(|(i, (_, uid))| Some((&**uid.as_ref()?, i))).collect();
+        self.items[..here].iter().rev().find_map(|item| places.get(&*item.uid)).map_or(0, |i| i + 1)
+    }
+
+    /// Whether a row of the list has this id.
+    pub fn lists(&self, uid: &str) -> bool {
+        self.items.iter().any(|i| &*i.uid == uid)
+    }
+
     /// The next page of the context that is playing.
     pub fn append(&mut self, songs: Vec<(Uri, Option<Arc<str>>)>) {
         self.revision += 1;
@@ -549,7 +600,7 @@ impl Queue {
         None
     }
 
-    fn on_context(&self) -> bool {
+    pub fn on_context(&self) -> bool {
         self.current
             .as_ref()
             .is_some_and(|c| c.from == From::Context || (c.from == From::Suggestion && self.shuffle == Shuffle::Smart))
@@ -585,6 +636,18 @@ impl Queue {
         for uri in uris {
             let uid = self.uid();
             self.queued.push_back(Item { queued_by: None, uri: uri.clone(), uid, from: From::Queue });
+        }
+    }
+
+    /// Only these songs are queued now. One that was before is still the same row.
+    pub fn set_queued(&mut self, uris: &[Uri]) {
+        self.revision += 1;
+        let mut old: Vec<Item> = self.queued.drain(..).collect();
+        for uri in uris {
+            match old.iter().position(|i| i.uri == *uri) {
+                Some(i) => self.queued.push_back(old.remove(i)),
+                None => self.add(std::slice::from_ref(uri)),
+            }
         }
     }
 

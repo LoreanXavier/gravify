@@ -345,3 +345,63 @@ pub fn desktop(theme: Option<&str>) -> Result<(), String> {
 fn benchmark_fixtures() {
     desktop(None).unwrap();
 }
+
+/// What one picture behind the panels costs, see [`backdrop`].
+#[derive(Debug, Default)]
+pub struct Cost {
+    /// Until it stood there, and until all of its frames had been looked at.
+    pub ready: f64,
+    pub frames: usize,
+    pub seconds: f64,
+    /// In milliseconds for a frame: the interface, sending it to the graphics card, and what that needed.
+    pub ui: f32,
+    pub send: f32,
+    pub gpu: f32,
+}
+
+/// A window of 2560 x 1440 with the picture at `path` behind its panels, or with plain ones, in real time: a frame is
+/// drawn when one was asked for. `ready` is called before the time that counts begins.
+pub fn backdrop(path: Option<&str>, blur: f32, seconds: f64, ready: impl FnOnce()) -> Result<Cost, String> {
+    use gravify_state::theme::{Backdrop, Intent};
+    let mut lab = Lab::new(&Setup { width: 2560, height: 1440, playing: false, ..Default::default() })?;
+    lab.theme("gravify/Night")?;
+    let set = |intent| Action::Set(gravify_state::Setting::Theme(intent));
+    lab.act(set(Intent::Edit));
+    let mut draft = lab.app().look.draft.clone().ok_or("no draft")?;
+    (draft.style.clear, draft.style.blur, draft.style.backdrop) = (0.5, blur, Backdrop::Plain);
+    if let Some(path) = path {
+        (draft.style.backdrop, draft.style.picture) = (Backdrop::Picture, path.into());
+    }
+    let begun = Instant::now();
+    lab.act(set(Intent::Draft(draft)));
+    lab.wait(2000);
+    let mut cost = Cost { ready: begun.elapsed().as_secs_f64(), ..Default::default() };
+    lab.screen.ui.marks = None;
+    lab.host.set_full_redraw(false);
+    ready();
+    let begun = Instant::now();
+    let mut last = begun;
+    loop {
+        let wait = lab.next_frame().unwrap_or(f64::INFINITY).max(1. / 240.);
+        let left = seconds - last.duration_since(begun).as_secs_f64();
+        if wait >= left {
+            std::thread::sleep(std::time::Duration::from_secs_f64(left.max(0.)));
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs_f64(wait).saturating_sub(last.elapsed()));
+        let now = Instant::now();
+        let (events, pictures) = lab.screen.prepare(lab.host.ctx.time);
+        let mut ready = Ready { screen: &mut lab.screen, events, pictures, navigate: None };
+        lab.host.step(&mut ready, now.duration_since(last).as_secs_f64(), &[]);
+        last = now;
+        let times = lab.host.info.last;
+        cost.frames += 1;
+        cost.ui += times.ui_ms;
+        cost.send += times.encode_ms;
+        cost.gpu += times.gpu_ms.unwrap_or(0.);
+    }
+    cost.seconds = begun.elapsed().as_secs_f64();
+    let n = cost.frames.max(1) as f32;
+    (cost.ui, cost.send, cost.gpu) = (cost.ui / n, cost.send / n, cost.gpu / n);
+    Ok(cost)
+}

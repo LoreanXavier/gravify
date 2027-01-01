@@ -1,7 +1,7 @@
 //! Listening activity, using the legacy row while Listen Along is off.
 use crate::menus::Subject;
 use crate::motion::{self, Curve};
-use crate::theme::{self, radius, Text, ACTIVITY_BADGE, ACTIVITY_EMPTY, DARK, INPUT};
+use crate::theme::{self, radius, Text, ACTIVITY_BADGE, ACTIVITY_EMPTY, DARK, INPUT, RAISED};
 use crate::view::View;
 use crate::widgets::{self, Fill, Shape, Size};
 use crate::words::{put, t};
@@ -51,7 +51,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
                 if ground.intersects(&ui.clip) {
                     ui.in_rect(i, ground, |ui| {
                         let over = ui.enabled && ui.pointer_in(ground);
-                        crate::hover::row(ui, Id::new("friends"), ground, over, *radius::CARD, DARK.highlight);
+                        crate::hover::row(ui, Id::new("friends"), ground, over, *radius::CARD, RAISED.base);
                         row(ui, v, friend, a, elapsed);
                     });
                 }

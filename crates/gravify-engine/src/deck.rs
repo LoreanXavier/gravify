@@ -70,6 +70,8 @@ pub struct DeckState {
     pub volume: f32,
     /// Counts songs that could not be played.
     pub failures: u64,
+    /// Counts how often a song had to wait because no output could be opened for it.
+    pub mutes: u64,
     /// Counts how often playback ran out of songs.
     pub ends: u64,
     /// How long the service wants no more songs to be asked for. 0 when it has not said anything.

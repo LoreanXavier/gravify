@@ -4,7 +4,7 @@ use super::{
 };
 use crate::words::t;
 use crate::{
-    theme::{radius, Text, DARK, ELEVATED},
+    theme::{radius, Text, DARK, ELEVATED, RAISED},
     widgets::{Fill, Shape},
 };
 use gravify_ext::{Align as Arrangement, ButtonVariant, PageAction, SpotifyImageId, TextStyle, UiNode};
@@ -176,7 +176,7 @@ fn node(ui: &mut Ui, v: &mut View, r: Rect, n: &UiNode) -> Option<PageAction> {
                 ui.focusable(key);
                 let hit = ui.interact(key, row, Sense::Click);
                 if hit.hovered {
-                    ui.painter().fill(row, *radius::BASE, ELEVATED.base);
+                    ui.painter().fill(row, *radius::BASE, RAISED.base);
                 }
                 if hit.clicked {
                     action = Some(PageAction::ListSelect { id: item.id.clone() });

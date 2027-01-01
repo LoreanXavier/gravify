@@ -3,7 +3,7 @@
 //! Save / Duplicate Mix, and unsaved-changes guard (`docs/spec/playlist-mixing.md` §7).
 
 use crate::icons::Icon;
-use crate::theme::{radius, Text, DARK, DISABLED, ELEVATED, GREEN, LIGHT, TINTED};
+use crate::theme::{radius, Text, DARK, DISABLED, GREEN, LIGHT, RAISED, TINTED};
 use crate::view::View;
 use crate::widgets::{self, Fill, Size, Slider};
 use crate::words::{clock, count, t};
@@ -663,7 +663,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
 
         // Pair banner + Prev/Next steppers.
         let banner = ui.allocate(vec2(ui.available_width(), 72.0)).shrink2(vec2(pad, 4.0));
-        ui.painter().fill(banner, Corner::Circular(*radius::PANEL), ELEVATED.base);
+        ui.painter().fill(banner, Corner::Circular(*radius::PANEL), RAISED.base);
         let bpm_tag = |b: Option<u32>| b.map_or_else(String::new, |n| format!(" • {n} BPM"));
         let line_a = format!("{title_a}{}", bpm_tag(bpm_a));
         let line_b = format!("{title_b}{}", bpm_tag(bpm_b));
@@ -727,11 +727,11 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         // Dual waveforms + Overlap sliders + Preview play button (`33069`).
         ui.space(8.0);
         let wf_box = ui.allocate(vec2(ui.available_width(), 90.0)).shrink2(vec2(pad, 0.0));
-        ui.painter().fill(wf_box, Corner::Circular(*radius::PANEL), ELEVATED.base);
+        ui.painter().fill(wf_box, Corner::Circular(*radius::PANEL), RAISED.base);
         let ov = v.local.edit_transition.recipe.overlap.clone().unwrap_or_default();
         let dur_ms = ov.duration_ms.max(0) as u64;
-        let max_a = dur_a.saturating_sub(dur_ms).max(1);
-        let max_b = dur_b.saturating_sub(dur_ms).max(1);
+        let max_a = dur_a.saturating_sub(dur_ms).clamp(1, i32::MAX as u64);
+        let max_b = dur_b.saturating_sub(dur_ms).clamp(1, i32::MAX as u64);
         let bounds = |start: i32, total: u64| -> Option<(f32, f32)> {
             if dur_ms == 0 || total == 0 {
                 return None;
@@ -751,7 +751,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
 
         ui.space(8.0);
         let overlap_box = ui.allocate(vec2(ui.available_width(), 138.0)).shrink2(vec2(pad, 0.0));
-        ui.painter().fill(overlap_box, Corner::Circular(*radius::PANEL), ELEVATED.base);
+        ui.painter().fill(overlap_box, Corner::Circular(*radius::PANEL), RAISED.base);
         v.mark(ui, "edit-transition-overlap", overlap_box);
 
         let a_label = format!("{}  {}", t("Outgoing"), clock(ov.start_a_ms.max(0) as u64));
@@ -826,7 +826,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         ui.space(8.0);
         let can_beatmatch = v.local.edit_transition.has_known_tempo();
         let bm_row = ui.allocate(vec2(ui.available_width(), 51.0)).shrink2(vec2(pad, 0.0));
-        ui.painter().fill(bm_row, Corner::Circular(*radius::PANEL), ELEVATED.base);
+        ui.painter().fill(bm_row, Corner::Circular(*radius::PANEL), RAISED.base);
         let bm_label = if can_beatmatch { t("Beatmatching") } else { t("Beatmatch unavailable") };
         let bm_color = if can_beatmatch { DARK.text } else { DARK.subdued };
         v.write(ui, bm_row.min + vec2(12.0, 15.0), bm_label, Text::SmallBold, bm_color);
@@ -997,7 +997,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             // Interactive 2D curve canvas with point dragging, click-to-add, and right-click-to-delete (`33069`).
             let canvas_h = if v.local.edit_transition.expanded { 148.0 } else { 96.0 };
             let canvas = ui.allocate(vec2(ui.available_width(), canvas_h)).shrink2(vec2(pad, 4.0));
-            ui.painter().fill(canvas, Corner::Circular(*radius::BASE), ELEVATED.base);
+            ui.painter().fill(canvas, Corner::Circular(*radius::BASE), RAISED.base);
             let pts: Vec<TransitionCurvePoint> =
                 v.local.edit_transition.recipe.preset.as_ref().map(|p| curve_vec(p, lane).to_vec()).unwrap_or_default();
             let to_screen = |pt: TransitionCurvePoint| {
@@ -1051,7 +1051,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
                         if *idx < vec.len() {
                             let min_x = if *idx > 0 { vec[*idx - 1].position } else { 0.0 };
                             let max_x = if *idx + 1 < vec.len() { vec[*idx + 1].position } else { 1.0 };
-                            vec[*idx] = TransitionCurvePoint { position: nx.clamp(min_x, max_x), value: ny };
+                            // The service may tell points in the wrong order or beyond the ends.
+                            vec[*idx] = TransitionCurvePoint { position: nx.min(max_x).max(min_x), value: ny };
                         }
                     }
                 }
@@ -1188,7 +1189,7 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
         let r = ui.interact(id.with(n), row, Sense::Click);
         if r.hovered {
             ui.ctx.cursor = Cursor::Pointer;
-            ui.painter().fill(row, Corner::Circular(*radius::CARD), ELEVATED.highlight);
+            ui.painter().fill(row, Corner::Circular(*radius::CARD), RAISED.highlight);
         }
         let active = n == selected_idx;
         let label = opt.label();
@@ -1278,9 +1279,9 @@ fn draw_ingredient_tile(ui: &mut Ui, v: &mut View, pad: f32, mark: &str, title: 
     let bg = if r.held {
         TINTED.press
     } else if r.hovered {
-        ELEVATED.highlight
+        RAISED.highlight
     } else {
-        ELEVATED.base
+        RAISED.base
     };
     ui.painter().fill(tile, Corner::Circular(*radius::BASE), bg);
     v.write(ui, tile.min + vec2(12.0, 7.0), title, Text::Marginal, DARK.subdued);

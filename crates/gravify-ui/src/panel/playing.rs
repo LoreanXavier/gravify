@@ -5,7 +5,7 @@ use crate::motion::{self, Curve};
 use crate::pages::concert;
 use crate::pages::lyrics::{self, Format};
 use crate::singing;
-use crate::theme::{self, radius, Text, DARK, ELEVATED, GREEN};
+use crate::theme::{self, radius, Text, DARK, ELEVATED, GREEN, RAISED};
 use crate::view::View;
 use crate::widgets::{self, Entry, Fill, Shape, Size, Song};
 use crate::words::{called, count, put, t};
@@ -290,7 +290,12 @@ fn header(ui: &mut Ui, v: &mut View, now: &Playing, s: &Song, shown: bool, canva
     v.mark(ui, "close-panel", hide.rect);
     if hide.clicked {
         v.act(Action::CloseRight);
-        ui.ctx.focus_with_keys(Id::new("NPV_PEEK_EXPAND_BUTTON"));
+        let strip = v.app.panels.strip();
+        ui.ctx.focus_with_keys(if strip {
+            Id::new("NPV_PEEK_EXPAND_BUTTON")
+        } else {
+            crate::shell::player::view_button()
+        });
     }
     let center = vec2(a.max.x - 48.0, y);
     let more = widgets::icon_button_in(ui, v, "more", center, Icon::More, 16.0, false, shown, t("More options"), ink);
@@ -878,7 +883,7 @@ fn card(ui: &mut Ui, v: &mut View, title: &'static str, h: f32) -> Rect {
 fn card_at(ui: &mut Ui, v: &mut View, title: &'static str, h: f32, y: f32) -> Rect {
     let a = block(ui, h);
     ui.space(16.0);
-    ui.painter().fill(a, *radius::PANEL, ELEVATED.base);
+    ui.painter().fill(a, *radius::PANEL, RAISED.base);
     v.write(ui, a.min + vec2(16., y), t(title), Text::BodyBold, DARK.text);
     v.mark(ui, title, a);
     a.shrink(16.0)
@@ -922,7 +927,7 @@ fn artist(ui: &mut Ui, v: &mut View, track: &Track) {
     if !area.intersects(&ui.clip) {
         return;
     }
-    ui.painter().fill(area, *radius::PANEL, ELEVATED.base);
+    ui.painter().fill(area, *radius::PANEL, RAISED.base);
     let r = ui.interact(ui.make_id("artist-card"), area, Sense::Click);
     if r.hovered {
         ui.ctx.cursor = Cursor::Pointer;

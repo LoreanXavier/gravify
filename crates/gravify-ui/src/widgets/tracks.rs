@@ -8,7 +8,7 @@ use crate::icons::Icon;
 use crate::menus::Subject;
 use crate::pages::music::WaitingMenu;
 use crate::selection::{Caps, Mods, RowMenu, Selection};
-use crate::theme::{radius, space, Text, DARK, ELEVATED, GREEN, OVER_MEDIA};
+use crate::theme::{radius, space, Text, DARK, ELEVATED, GREEN, OVER_MEDIA, RAISED};
 use crate::view::View;
 use crate::words::{clock, t, thousands};
 use gravify_model::{
@@ -804,7 +804,7 @@ fn placeholder(ui: &mut Ui, row: Rect, columns: &[(Column, f32, f32)]) {
     for (column, x, width) in columns {
         if matches!(column, Column::Title | Column::Album) {
             let bar = rect(*x, row.center().y - 6.0, width * 0.5, 12.0);
-            ui.painter().fill(bar, Corner::Circular(*radius::TINY), DARK.highlight);
+            ui.painter().fill(bar, Corner::Circular(*radius::TINY), RAISED.base);
         }
     }
 }
@@ -823,15 +823,17 @@ fn draw_row(
 ) -> Option<RowMenu> {
     let id = ui.make_id(("row", list.context.as_str(), i));
     ui.focusable(id);
-    if v.local.music.focus_next == Some(i) {
+    if let Some((_, by_key)) = v.local.music.focus_next.filter(|(next, _)| *next == i) {
         v.local.music.focus_next = None;
         v.local.music.focus = Some(i);
         if v.app.page().param("highlight") == Some(song.uri.as_str()) && !selection.is_selected(i) {
             selection.click(i, Mods { ctrl: false, shift: false });
             // The address brought the focus here, not a key. Only the arrow keys show the ring.
             ui.ctx.set_focus(Some(id));
-        } else {
+        } else if by_key {
             ui.ctx.focus_with_keys(id);
+        } else {
+            ui.ctx.set_focus(Some(id));
         }
     }
     let r = ui.interact(id, row, Sense::Drag);
@@ -886,6 +888,7 @@ fn draw_row(
             let area = rect(x, row.min.y, w, row.height());
             v.mark(ui, "focused-track-cell", area);
             if ui.ctx.shows_focus(id) {
+                v.mark(ui, "track-focus-ring", area);
                 ui.painter().stroke(area.shrink(1.), *radius::BASE, 2., DARK.text);
             }
         }

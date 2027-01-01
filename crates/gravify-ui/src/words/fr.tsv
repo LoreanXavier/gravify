@@ -456,6 +456,7 @@ Your listening history will appear here	Votre historique d’écoute s’affiche
 Can't play the current song.	Impossible de lire ce titre.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Aucune sortie audio détectée, vous n’entendrez donc rien. Démarrez PipeWire ou PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Aucune sortie audio détectée, vous n’entendrez donc rien. Branchez un casque ou des enceintes.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Votre casque ou vos enceintes ne répondent pas, le titre attend donc. Appuyez sur lecture pour réessayer.
 The player didn't start, so nothing can be played.	Le lecteur n’a pas démarré, aucune lecture n’est donc possible.
 Unable to play	Lecture impossible
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify limite les nouveaux titres pour le moment. Nouvel essai dans {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Impossible de dupliquer ce Mix. Veuillez réessayer.
 # Jam
 Start a Jam	Lancer un Jam
+Starting a Jam needs Premium. With a link you can join one.	Il faut Premium pour lancer un Jam. Avec un lien, tu peux en rejoindre un.
+A Jam is not available for this account.	Jam n'est pas disponible pour ce compte.
+This is not the link of a Jam.	Ce n'est pas le lien d'un Jam.
+Paste the link you were sent.	Colle le lien que tu as reçu.
+Join a Jam	Rejoindre un Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Sur un téléphone, le lien ouvre Spotify. Dans gravify, tes amis le collent dans ce panneau.
+Link	Lien
 Guest	Invité
 Host	Hôte
 Join	Rejoindre
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Choisissez cette option si vous participez à 
 Choose if you're joining in person	Choisissez cette option si vous êtes sur place
 Auto-invite people nearby to a Jam	Inviter automatiquement les personnes à proximité à un Jam
 Let others change what's playing	Laisser les autres changer la lecture
-Let others change the volume	Laisser les autres changer le volume
 You can start a Jam anytime by using the right-click menu.	Vous pouvez lancer un Jam à tout moment depuis le menu du clic droit.
 Only the host can do this. You can right click on a track to add it to the queue.	Seul l’hôte peut faire ça. Faites un clic droit sur un titre pour l’ajouter à la file d’attente.
 You’ve left the Jam.	Vous avez quitté le Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Tout le monde peut
 Only you can control what's playing now. Guests can still add to the Queue.	Vous êtes maintenant la seule personne à contrôler la lecture. Les invités peuvent toujours ajouter des titres à la file d’attente.
 You can now control what's playing and add to the Queue.	Vous pouvez maintenant contrôler la lecture et ajouter des titres à la file d’attente.
 Only the host can control what's playing now. You can still add to the Queue.	Seul l’hôte peut maintenant contrôler la lecture. Vous pouvez toujours ajouter des titres à la file d’attente.
-Everyone on this speaker can now change its volume.	Tous les utilisateurs de cette enceinte peuvent maintenant changer son volume.
-Only you can change the speaker volume for this session.	Vous êtes la seule personne à pouvoir changer le volume de l’enceinte pour cette session.
-Only the host can change the speaker volume.	Seul l’hôte peut changer le volume de l’enceinte.
 # Questions and forms
 Delete from Your Library?	Supprimer de votre bibliothèque ?
 This will delete {0} from Your Library.	{0} sera supprimé de votre bibliothèque.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Il a été créé pour une version p
 It has no colors.	Il n’a pas de couleurs.
 Edit theme	Modifier le thème
 My {0}	Mon {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Chaque changement se voit aussitôt dans toute la fenêtre. Vous pouvez regarder d’autres pages et revenir.
+Every change is seen in the whole window at once.	Chaque changement se voit aussitôt dans toute la fenêtre.
+Do you want to save your unsaved changes?	Voulez-vous enregistrer vos modifications non enregistrées ?
+If you don't save them, the changes to {0} are lost.	Si vous ne les enregistrez pas, les modifications de {0} seront perdues.
+Don't save	Ne pas enregistrer
 Colors	Couleurs
 Accent	Accent
 Background	Arrière-plan
@@ -1570,7 +1577,6 @@ Show the lyrics later	Afficher les paroles plus tard
 Show the lyrics earlier	Afficher les paroles plus tôt
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Au-dessus de 0, les paroles arrivent plus tôt. gravify le retient pour ce titre.
 Back to the usual timing	Revenir au calage normal
-Full screen	Plein écran
 Mode	Mode
 Synced	Synchronisées
 Karaoke	Karaoké
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Retirer {0} titres de vos Titres likés�
 Quit gravify	Quitter gravify
 Estimated key: {0}	Tonalité estimée : {0}
 An estimate, may be wrong	Estimation, peut être fausse
+Picture size	Taille de l’image
+Fill the window	Remplir la fenêtre
+Show all of it	Afficher en entier
+Position	Position
+Movement	Mouvement
+Slow	Lent
+Stands still	Immobile
+Drag to move it.	Fais glisser pour déplacer.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Impossible d’ouvrir cette image. gravify lit les fichiers JPEG, PNG, GIF et WebP jusqu’à 256 Mo.
+A light picture shows best behind a light theme.	Une image claire se voit mieux derrière un thème clair.
+A dark picture shows best behind a dark theme.	Une image sombre se voit mieux derrière un thème sombre.
+Strip at the right edge	Bande au bord droit
+It opens the Now playing view. Without it, the player bar has a button for that.	Elle ouvre la vue En cours de lecture. Sans elle, la barre de lecture a un bouton pour cela.
+Buttons in the player bar	Boutons de la barre de lecture
+A right click on the bar opens the same list.	Un clic droit sur la barre ouvre la même liste.
+Miniplayer	Mini-lecteur
+Full screen	Plein écran
+Other font	Autre police
+Find a font	Trouver une police
+No installed font has this name.	Aucune police installée ne porte ce nom.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} n’est pas installée sur ce PC. gravify utilise sa propre police à la place.
+{0} has no letters. gravify uses its own font instead.	{0} n’a pas de lettres. gravify utilise sa propre police à la place.

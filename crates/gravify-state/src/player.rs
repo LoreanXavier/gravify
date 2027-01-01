@@ -175,7 +175,8 @@ impl Player {
         self.is_playing.confirm(r.is_playing, now);
         self.is_buffering = r.is_buffering;
         self.duration_ms = r.duration_ms;
-        self.speed.confirm(if r.speed.is_finite() && r.speed > 0.0 { r.speed } else { 1.0 }, now);
+        let speed = if r.speed.is_finite() && r.speed > 0.0 { r.speed.clamp(0.1, 10.0) } else { 1.0 };
+        self.speed.confirm(speed, now);
         let volume = r.volume.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
         if volume.is_none() {
             self.volume = Eager::new(None);
@@ -500,6 +501,17 @@ mod tests {
         assert_eq!(p.position_ms(3.), 14000);
         assert_eq!(p.set_speed(f32::NAN, 3.), None);
         assert_eq!(p.set_speed(3.55, 3.), None);
+    }
+
+    /// A wait until the next second is made from it, and a wait of more than all time ends the program.
+    #[test]
+    fn a_speed_that_nobody_plays_at_is_not_believed() {
+        for speed in [f32::MIN_POSITIVE, 1e-20, 1e20, f32::MAX, 0.0, -1.0, f32::NAN, f32::INFINITY] {
+            let mut p = Player::default();
+            p.report(Report { speed, ..report() }, 0.0);
+            let next = p.next_second(0.5).unwrap();
+            assert!((0.5..60.0).contains(&next), "{speed}: {next}");
+        }
     }
 
     fn player() -> Player {

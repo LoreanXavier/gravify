@@ -9,6 +9,9 @@ use std::time::Duration;
 
 const RESOLVE: &str = "https://apresolve.spotify.com/?type=dealer-g2&type=spclient";
 
+/// So long an answer of a Jam is waited for.
+const JAM_ANSWERS: Duration = Duration::from_secs(5);
+
 /// Why something did not work. Nothing in here names the account.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Refused {
@@ -74,6 +77,11 @@ fn request(base: &str, call: Call) -> TransportRequest {
         .with_header("Accept", "application/json")
         .with_coalesce(false);
     request.method = call.method;
+    if call.path.starts_with("/social-connect/") {
+        // Whoever clicked is told soon that it did not work, and clicks again. Nothing may come after that.
+        request.once = true;
+        request = request.with_timeout(JAM_ANSWERS);
+    }
     if let Some(body) = call.body {
         request.body = Some(body.to_string().into_bytes());
         request = request.with_header("Content-Type", "application/json");
@@ -131,6 +139,16 @@ mod tests {
     use super::*;
     use gravify_api::{LiveConfig, LiveTransport, Transport};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// A click that was told as failed must not be carried out half a minute later.
+    #[test]
+    fn a_command_for_a_jam_is_not_held_back_and_sent_later() {
+        let next = || serde_json::json!({ "endpoint": "skip_next" });
+        let jam = request("https://x", crate::connect::command::send_to_jam("me", "room", next()));
+        assert!(jam.once && !jam.coalesce && jam.timeout.is_some_and(|t| t <= Duration::from_secs(5)));
+        let other = request("https://x", crate::connect::command::send("me", "far", next()));
+        assert!(!other.once && other.timeout.is_none());
+    }
 
     #[tokio::test]
     async fn a_request_without_a_body_says_so() {

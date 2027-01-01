@@ -456,6 +456,7 @@ Your listening history will appear here	Lyttehistorikken din vises her
 Can't play the current song.	Kan ikke spille denne sangen.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Fant ingen lydutgang, så ingenting kan høres. Start PipeWire eller PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Fant ingen lydutgang, så ingenting kan høres. Koble til hodetelefoner eller høyttalere.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Hodetelefonene eller høyttalerne svarer ikke, så sangen venter. Trykk på spill av for å prøve igjen.
 The player didn't start, so nothing can be played.	Spilleren startet ikke, så ingenting kan spilles.
 Unable to play	Kan ikke spille
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify begrenser nye sanger akkurat nå. Prøver igjen om {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Miksen kunne ikke dupliseres. Prøv igjen.
 # Jam
 Start a Jam	Start en Jam
+Starting a Jam needs Premium. With a link you can join one.	Du trenger Premium for å starte en Jam. Med en lenke kan du bli med i en.
+A Jam is not available for this account.	Jam er ikke tilgjengelig for denne kontoen.
+This is not the link of a Jam.	Dette er ikke lenken til en Jam.
+Paste the link you were sent.	Lim inn lenken du har fått.
+Join a Jam	Bli med i en Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	På en telefon åpner lenken Spotify. I gravify limer vennene dine den inn i dette panelet.
+Link	Lenke
 Guest	Gjest
 Host	Vert
 Join	Bli med
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Velg dette hvis du er med på avstand
 Choose if you're joining in person	Velg dette hvis du er til stede
 Auto-invite people nearby to a Jam	Inviter folk i nærheten til en Jam automatisk
 Let others change what's playing	La andre endre hva som spilles
-Let others change the volume	La andre endre volumet
 You can start a Jam anytime by using the right-click menu.	Du kan starte en Jam når som helst fra høyreklikkmenyen.
 Only the host can do this. You can right click on a track to add it to the queue.	Bare verten kan gjøre dette. Du kan høyreklikke på en sang for å legge den til i køen.
 You’ve left the Jam.	Du har forlatt Jam-en.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Alle kan nå styre
 Only you can control what's playing now. Guests can still add to the Queue.	Nå er det bare du som kan styre hva som spilles. Gjester kan fortsatt legge til i køen.
 You can now control what's playing and add to the Queue.	Du kan nå styre hva som spilles, og legge til i køen.
 Only the host can control what's playing now. You can still add to the Queue.	Nå er det bare verten som kan styre hva som spilles. Du kan fortsatt legge til i køen.
-Everyone on this speaker can now change its volume.	Alle på denne høyttaleren kan nå endre volumet.
-Only you can change the speaker volume for this session.	I denne Jam-en er det bare du som kan endre volumet på høyttaleren.
-Only the host can change the speaker volume.	Bare verten kan endre volumet på høyttaleren.
 # Questions and forms
 Delete from Your Library?	Vil du slette fra Biblioteket ditt?
 This will delete {0} from Your Library.	Dette sletter {0} fra Biblioteket ditt.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Det er laget for en nyere versjon av
 It has no colors.	Det har ingen farger.
 Edit theme	Rediger tema
 My {0}	Min {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Alle endringer vises i hele vinduet med en gang. Du kan se på andre sider og komme tilbake.
+Every change is seen in the whole window at once.	Alle endringer vises i hele vinduet med en gang.
+Do you want to save your unsaved changes?	Vil du lagre endringene som ikke er lagret?
+If you don't save them, the changes to {0} are lost.	Hvis du ikke lagrer dem, går endringene i {0} tapt.
+Don't save	Ikke lagre
 Colors	Farger
 Accent	Aksent
 Background	Bakgrunn
@@ -1570,7 +1577,6 @@ Show the lyrics later	Vis teksten senere
 Show the lyrics earlier	Vis teksten tidligere
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Over 0 kommer teksten tidligere. gravify husker det for denne låten.
 Back to the usual timing	Tilbake til vanlig timing
-Full screen	Fullskjerm
 Mode	Modus
 Synced	Synkronisert
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Vil du fjerne {0} sanger fra dine Likte 
 Quit gravify	Avslutt gravify
 Estimated key: {0}	Anslått toneart: {0}
 An estimate, may be wrong	Et anslag, kan være feil
+Picture size	Bildestørrelse
+Fill the window	Fyll vinduet
+Show all of it	Vis hele
+Position	Plassering
+Movement	Bevegelse
+Slow	Sakte
+Stands still	Står stille
+Drag to move it.	Dra for å flytte det.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Bildet kan ikke åpnes. gravify leser JPEG-, PNG-, GIF- og WebP-filer på opptil 256 MB.
+A light picture shows best behind a light theme.	Et lyst bilde vises best bak et lyst tema.
+A dark picture shows best behind a dark theme.	Et mørkt bilde vises best bak et mørkt tema.
+Strip at the right edge	Stripe ved høyre kant
+It opens the Now playing view. Without it, the player bar has a button for that.	Den åpner visningen «Spilles nå». Uten den har spillerlinjen en knapp for det.
+Buttons in the player bar	Knapper i spillerlinjen
+A right click on the bar opens the same list.	Høyreklikk på linjen for å åpne den samme listen.
+Miniplayer	Minispiller
+Full screen	Fullskjerm
+Other font	Annen skrift
+Find a font	Finn en skrift
+No installed font has this name.	Ingen installert skrift har dette navnet.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} er ikke installert på denne PC-en. gravify bruker sin egen skrift i stedet.
+{0} has no letters. gravify uses its own font instead.	{0} har ingen bokstaver. gravify bruker sin egen skrift i stedet.

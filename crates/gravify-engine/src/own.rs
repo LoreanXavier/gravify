@@ -407,6 +407,8 @@ impl Deck for OwnDeck {
             speed: s.speed,
             volume: if self.full { 1.0 } else { self.volume },
             failures: s.failures,
+            // Its output waits by itself.
+            mutes: 0,
             rest_ms: self.shelves.iter().filter_map(|shelf| shelf.rest()).max().map_or(0, |d| d.as_millis() as u64),
             ends: s.ends,
         }

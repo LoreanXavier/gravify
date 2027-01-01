@@ -13,7 +13,7 @@ use gravify_model::key_tempo::KeyTempoStore;
 use gravify_model::{ArtistRef, LibraryItem, Uri, UriKind};
 use gravify_state::dialogs::{SleepTimer, TimerOptions};
 use gravify_state::music::{editable, owns};
-use gravify_state::{key_tempo, Action, App, BuiltIn, Change, Command, Dialog, Query};
+use gravify_state::{key_tempo, Action, App, BarButton, BuiltIn, Change, Command, Dialog, Query};
 use rust_glass::prelude::*;
 use std::sync::Arc;
 
@@ -569,6 +569,17 @@ pub fn entries(app: &App, s: &Subject) -> Vec<Entry> {
             if s.player && app.has(BuiltIn::KeyTempo) && KeyTempoStore::applies_to(u) {
                 out.push(item("Key & tempo", Icon::Music, Action::KeyTempo(key_tempo::Intent::Show)));
             }
+            let timer = |kind| {
+                let o = app.timer?;
+                Some(if o.duration || o.end || (o.active && o.clear) {
+                    sub("Sleep timer", Icon::SleepTimer, sleep_timer(o, kind))
+                } else {
+                    missing("Sleep timer", Some(Icon::SleepTimer))
+                })
+            };
+            if s.player && (chapter || u.kind() == Episode) && !app.shows(BarButton::SleepTimer) {
+                out.extend(timer(if chapter { Chapter } else { Episode }));
+            }
             if chapter || u.kind() == Local {
                 return out;
             }
@@ -601,13 +612,7 @@ pub fn entries(app: &App, s: &Subject) -> Vec<Entry> {
                 }
                 out.push(taste_entry(s.excluded.or_else(|| app.no_taste(u)), u));
                 out.extend(jam());
-                if let Some(o) = app.timer {
-                    out.push(if o.duration || o.end || (o.active && o.clear) {
-                        sub("Sleep timer", Icon::SleepTimer, sleep_timer(o, Track))
-                    } else {
-                        missing("Sleep timer", Some(Icon::SleepTimer))
-                    });
-                }
+                out.extend(timer(Track));
                 divider(&mut out);
                 out.push(radio("Go to song radio", u));
                 let track = app.store.tracks.view(u).ready().or_else(|| match &app.player.playing.as_ref()?.item {

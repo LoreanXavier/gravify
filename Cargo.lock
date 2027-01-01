@@ -750,6 +750,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "color_quant"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b"
+
+[[package]]
 name = "compression-codecs"
 version = "0.4.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1488,6 +1494,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gif"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
+dependencies = [
+ "color_quant",
+ "weezl",
+]
+
+[[package]]
 name = "gpu-allocator"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1503,7 +1519,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-addons"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "gravify-api",
  "gravify-ext",
@@ -1518,7 +1534,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-api"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1548,7 +1564,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-app"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -1580,7 +1596,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-audio"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "aes",
  "bytes",
@@ -1605,11 +1621,11 @@ dependencies = [
 
 [[package]]
 name = "gravify-beat"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "gravify-engine"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "aes",
  "async-trait",
@@ -1639,7 +1655,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-ext"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "libc",
  "notify",
@@ -1655,7 +1671,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-lab"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "async-trait",
  "gravify-addons",
@@ -1681,25 +1697,25 @@ dependencies = [
 
 [[package]]
 name = "gravify-log"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "gravify-model"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "gravify-pitch"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "gravify-release"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "flate2",
  "gravify-setup",
@@ -1711,13 +1727,14 @@ dependencies = [
 
 [[package]]
 name = "gravify-runtime"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
  "bytes",
  "flate2",
  "futures-util",
+ "gif",
  "gravify-api",
  "gravify-audio",
  "gravify-beat",
@@ -1751,7 +1768,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-setup"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "flate2",
  "reqwest",
@@ -1766,7 +1783,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-state"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "gravify-model",
  "serde",
@@ -1775,7 +1792,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-translate"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "prost",
  "unicode-normalization",
@@ -1784,7 +1801,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-ui"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "brotli",
  "brotli-decompressor",
@@ -1803,7 +1820,7 @@ dependencies = [
 
 [[package]]
 name = "gravify-video"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "gravify-api",
  "gravify-model",
@@ -2185,6 +2202,8 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "color_quant",
+ "gif",
  "image-webp",
  "moxcms",
  "num-traits",
@@ -3839,7 +3858,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-audio"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "cpal",
  "futures",
@@ -3853,7 +3872,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "flate2",
  "gravify-audio",
@@ -3866,7 +3885,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-player"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "gravify-log",
  "rustify-audio",
@@ -5293,6 +5312,12 @@ dependencies = [
  "js-sys",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "weezl"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "wgpu"

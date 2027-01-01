@@ -456,6 +456,7 @@ Your listening history will appear here	청취 기록이 여기에 표시돼요
 Can't play the current song.	지금 곡을 재생할 수 없어요.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	오디오 출력을 찾지 못해 소리가 나지 않아요. PipeWire나 PulseAudio를 시작해 주세요.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	오디오 출력을 찾지 못해 소리가 나지 않아요. 헤드폰이나 스피커를 연결해 주세요.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	헤드폰이나 스피커가 응답하지 않아 곡이 대기 중이에요. 다시 시도하려면 재생을 누르세요.
 The player didn't start, so nothing can be played.	플레이어가 시작되지 않아 재생할 수 없어요.
 Unable to play	재생할 수 없음
 Spotify is limiting new songs right now. Trying again in {0}.	지금은 Spotify에서 새 곡 재생을 제한하고 있어요. {0} 후에 다시 시도할게요.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	이 믹스를 복제하지 못했어요. 다시 시도해 주세요.
 # Jam
 Start a Jam	Jam 시작
+Starting a Jam needs Premium. With a link you can join one.	Jam을 시작하려면 Premium이 필요합니다. 링크가 있으면 참여할 수 있습니다.
+A Jam is not available for this account.	이 계정에서는 Jam을 사용할 수 없습니다.
+This is not the link of a Jam.	Jam 링크가 아닙니다.
+Paste the link you were sent.	받은 링크를 붙여넣으세요.
+Join a Jam	Jam 참여하기
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	휴대폰에서는 링크가 Spotify를 엽니다. gravify에서는 친구가 이 패널에 붙여넣으면 됩니다.
+Link	링크
 Guest	게스트
 Host	호스트
 Join	참여
@@ -652,7 +660,6 @@ Choose if you're joining remotely	멀리서 참여한다면 선택하세요
 Choose if you're joining in person	같은 곳에서 참여한다면 선택하세요
 Auto-invite people nearby to a Jam	근처 사람을 Jam에 자동으로 초대
 Let others change what's playing	다른 사람이 재생 중인 곡을 바꿀 수 있도록 허용
-Let others change the volume	다른 사람이 볼륨을 바꿀 수 있도록 허용
 You can start a Jam anytime by using the right-click menu.	마우스 오른쪽 버튼 메뉴에서 언제든지 Jam을 시작할 수 있어요.
 Only the host can do this. You can right click on a track to add it to the queue.	호스트만 할 수 있어요. 트랙을 마우스 오른쪽 버튼으로 클릭하면 대기열에 추가할 수 있어요.
 You’ve left the Jam.	Jam에서 나왔어요.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	이제 모두가 �
 Only you can control what's playing now. Guests can still add to the Queue.	이제 회원님만 재생을 조작할 수 있어요. 게스트는 계속 대기열에 추가할 수 있어요.
 You can now control what's playing and add to the Queue.	이제 재생을 조작하고 대기열에 추가할 수 있어요.
 Only the host can control what's playing now. You can still add to the Queue.	이제 호스트만 재생을 조작할 수 있어요. 대기열에는 계속 추가할 수 있어요.
-Everyone on this speaker can now change its volume.	이제 이 스피커를 쓰는 모두가 볼륨을 바꿀 수 있어요.
-Only you can change the speaker volume for this session.	이 세션에서는 회원님만 스피커 볼륨을 바꿀 수 있어요.
-Only the host can change the speaker volume.	호스트만 스피커 볼륨을 바꿀 수 있어요.
 # Questions and forms
 Delete from Your Library?	내 라이브러리에서 삭제할까요?
 This will delete {0} from Your Library.	내 라이브러리에서 {0} 항목이 삭제돼요.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	더 최신 버전의 gravify용으�
 It has no colors.	색상이 없어요.
 Edit theme	테마 수정
 My {0}	내 {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	변경하면 창 전체에 바로 적용돼요. 다른 페이지를 둘러보고 돌아와도 돼요.
+Every change is seen in the whole window at once.	변경하면 창 전체에 바로 적용돼요.
+Do you want to save your unsaved changes?	저장하지 않은 변경 사항을 저장할까요?
+If you don't save them, the changes to {0} are lost.	저장하지 않으면 {0}의 변경 사항이 사라져요.
+Don't save	저장 안 함
 Colors	색상
 Accent	강조
 Background	배경
@@ -1570,7 +1577,6 @@ Show the lyrics later	가사를 더 늦게 표시
 Show the lyrics earlier	가사를 더 일찍 표시
 Above 0 the lyrics come earlier. gravify remembers it for this song.	0보다 크면 가사가 더 일찍 나옵니다. gravify가 이 곡의 설정을 기억합니다.
 Back to the usual timing	원래 타이밍으로 되돌리기
-Full screen	전체 화면
 Mode	모드
 Synced	동기화
 Karaoke	노래방
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	좋아요 표시한 곡에서 {0}곡을 
 Quit gravify	gravify 종료
 Estimated key: {0}	추정 조성: {0}
 An estimate, may be wrong	추정값이라 틀릴 수 있어요
+Picture size	이미지 크기
+Fill the window	창 채우기
+Show all of it	전체 표시
+Position	위치
+Movement	움직임
+Slow	느리게
+Stands still	정지
+Drag to move it.	드래그해서 옮기세요.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	이 이미지를 열 수 없습니다. gravify는 256 MB 이하의 JPEG, PNG, GIF, WebP 파일을 읽습니다.
+A light picture shows best behind a light theme.	밝은 이미지는 밝은 테마 뒤에서 가장 잘 보입니다.
+A dark picture shows best behind a dark theme.	어두운 이미지는 어두운 테마 뒤에서 가장 잘 보입니다.
+Strip at the right edge	오른쪽 가장자리의 띠
+It opens the Now playing view. Without it, the player bar has a button for that.	지금 재생 중 화면을 열어요. 띠가 없으면 플레이어 바에 그 버튼이 생겨요.
+Buttons in the player bar	플레이어 바의 버튼
+A right click on the bar opens the same list.	바를 마우스 오른쪽 버튼으로 클릭해도 같은 목록이 열려요.
+Miniplayer	미니 플레이어
+Full screen	전체 화면
+Other font	다른 글꼴
+Find a font	글꼴 찾기
+No installed font has this name.	설치된 글꼴 중에 이런 이름은 없어요.
+{0} is not installed on this PC. gravify uses its own font instead.	이 PC에 {0} 글꼴이 설치되어 있지 않아요. 대신 gravify의 글꼴을 사용해요.
+{0} has no letters. gravify uses its own font instead.	{0} 글꼴에는 글자가 없어요. 대신 gravify의 글꼴을 사용해요.

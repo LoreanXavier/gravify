@@ -341,6 +341,7 @@ fn draw_row(ui: &mut Ui, v: &mut View, row: &Row, left: f32, width: f32, query: 
         Usage(storage) => Some(("Clear cache", false, Action::SettingsTask(SettingsTask::Clear(storage)))),
         Location => Some((row.description, false, Action::SettingsTask(SettingsTask::PickStorage))),
         Sources => Some((row.description, false, Action::SettingsTask(SettingsTask::PickSource))),
+        BarButtons => Some(("Choose", false, Action::Go(Route::Settings.into()))),
         Themes => Some(("Open", false, Action::Go(Route::Themes.into()))),
         Extensions => Some(("Open", false, Action::Go(Route::Extensions.into()))),
         Log => Some(("Copy log", false, Action::SettingsTask(SettingsTask::CopyLog))),
@@ -451,7 +452,15 @@ fn draw_row(ui: &mut Ui, v: &mut View, row: &Row, left: f32, width: f32, query: 
     if let Some((label, external, action)) = button {
         let id = if row.control == Zoom { "web-player.settings.zoom.reset-button" } else { row.id };
         let right = vec2(slot.max.x, slot.center().y);
-        slot = ui.add_enabled(enabled, |ui| wrapping(ui, v, id, right, column, t(label), external, action));
+        slot = if row.control == BarButtons {
+            let r = widgets::wrapping_button(ui, v, id, right, column, t(label), external);
+            if r.clicked {
+                crate::shell::player::bar_menu(v, vec2(r.rect.min.x, r.rect.max.y + 4.), ui.ctx.time);
+            }
+            r.rect
+        } else {
+            ui.add_enabled(enabled, |ui| wrapping(ui, v, id, right, column, t(label), external, action))
+        };
         if row.control == Sources {
             controls::sources(ui, v, area);
         }

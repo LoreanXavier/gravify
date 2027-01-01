@@ -3,7 +3,7 @@
 use super::grave::Grave;
 use crate::icons::Icon;
 use crate::motion::{fade, Curve, IMAGE_MS};
-use crate::theme::{DARK, ELEVATED, EPISODES_GRADIENT, GREEN, HEADER_SHADE, HERO_SHADOW, INPUT, LIKED_GRADIENT};
+use crate::theme::{DARK, EPISODES_GRADIENT, GREEN, HEADER_SHADE, HERO_SHADOW, INPUT, LIKED_GRADIENT, RAISED};
 use crate::view::View;
 use gravify_model::{ImageSet, RgbColor, Uri, UriKind};
 use gravify_state::Canvas;
@@ -140,7 +140,8 @@ fn paint(
                 if card {
                     *INPUT
                 } else {
-                    ELEVATED.highlight
+                    // Solid, like the picture it stands for: what lies below must not be seen through it.
+                    DARK.base.alpha(1.).lerp(RAISED.highlight.alpha(1.), RAISED.highlight.a)
                 }
             }
         };

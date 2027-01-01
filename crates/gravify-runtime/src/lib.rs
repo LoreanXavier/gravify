@@ -15,6 +15,7 @@ mod local_watch;
 mod lrclib;
 mod mp4;
 mod numbers;
+pub mod own_picture;
 pub mod pictures;
 pub mod runtime;
 mod saved_local;

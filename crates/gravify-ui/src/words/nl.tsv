@@ -456,6 +456,7 @@ Your listening history will appear here	Hier komt je luistergeschiedenis te staa
 Can't play the current song.	Dit nummer kan niet worden afgespeeld.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Geen geluidsuitvoer gevonden, dus er is niets te horen. Start PipeWire of PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Geen geluidsuitvoer gevonden, dus er is niets te horen. Sluit een koptelefoon of speakers aan.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Je koptelefoon of speakers reageren niet, dus het nummer wacht. Druk op afspelen om het opnieuw te proberen.
 The player didn't start, so nothing can be played.	De speler is niet gestart, dus er kan niets worden afgespeeld.
 Unable to play	Kan niet afspelen
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify beperkt op dit moment nieuwe nummers. Nieuwe poging over {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Deze mix kon niet worden gedupliceerd. Probeer het nog eens.
 # Jam
 Start a Jam	Jam starten
+Starting a Jam needs Premium. With a link you can join one.	Je hebt Premium nodig om een Jam te starten. Met een link kun je meedoen.
+A Jam is not available for this account.	Jam is niet beschikbaar voor dit account.
+This is not the link of a Jam.	Dit is geen link van een Jam.
+Paste the link you were sent.	Plak de link die je hebt gekregen.
+Join a Jam	Meedoen aan een Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Op een telefoon opent de link Spotify. In gravify plakken je vrienden hem in dit paneel.
+Link	Link
 Guest	Gast
 Host	Host
 Join	Meedoen
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Kies dit als je op afstand meedoet
 Choose if you're joining in person	Kies dit als je er zelf bij bent
 Auto-invite people nearby to a Jam	Mensen in de buurt automatisch uitnodigen voor een Jam
 Let others change what's playing	Anderen mogen wijzigen wat er speelt
-Let others change the volume	Anderen mogen het volume wijzigen
 You can start a Jam anytime by using the right-click menu.	Met een rechtermuisklik kun je altijd een Jam starten.
 Only the host can do this. You can right click on a track to add it to the queue.	Dat kan alleen de host. Klik met rechts op een nummer om het aan de wachtrij toe te voegen.
 You’ve left the Jam.	Je hebt de Jam verlaten.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Iedereen kan nu be
 Only you can control what's playing now. Guests can still add to the Queue.	Alleen jij kunt nu bepalen wat er speelt. Gasten kunnen nog wel dingen aan de wachtrij toevoegen.
 You can now control what's playing and add to the Queue.	Je kunt nu bepalen wat er speelt en dingen aan de wachtrij toevoegen.
 Only the host can control what's playing now. You can still add to the Queue.	Alleen de host kan nu bepalen wat er speelt. Je kunt nog wel dingen aan de wachtrij toevoegen.
-Everyone on this speaker can now change its volume.	Iedereen op deze speaker kan nu het volume wijzigen.
-Only you can change the speaker volume for this session.	In deze Jam kun alleen jij het volume van de speaker wijzigen.
-Only the host can change the speaker volume.	Alleen de host kan het volume van de speaker wijzigen.
 # Questions and forms
 Delete from Your Library?	Verwijderen uit je bibliotheek?
 This will delete {0} from Your Library.	Hiermee verwijder je {0} uit je bibliotheek.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Het is gemaakt voor een nieuwere ver
 It has no colors.	Het heeft geen kleuren.
 Edit theme	Thema bewerken
 My {0}	Mijn {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Elke wijziging zie je meteen in het hele venster. Je kunt andere pagina’s bekijken en weer terugkomen.
+Every change is seen in the whole window at once.	Elke wijziging zie je meteen in het hele venster.
+Do you want to save your unsaved changes?	Wil je je niet-opgeslagen wijzigingen opslaan?
+If you don't save them, the changes to {0} are lost.	Als je ze niet opslaat, gaan de wijzigingen in {0} verloren.
+Don't save	Niet opslaan
 Colors	Kleuren
 Accent	Accent
 Background	Achtergrond
@@ -1570,7 +1577,6 @@ Show the lyrics later	Songtekst later tonen
 Show the lyrics earlier	Songtekst eerder tonen
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Boven 0 komt de songtekst eerder. gravify onthoudt het voor dit nummer.
 Back to the usual timing	Terug naar de normale timing
-Full screen	Volledig scherm
 Mode	Modus
 Synced	Gesynchroniseerd
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	{0} nummers verwijderen uit je Gelikete 
 Quit gravify	gravify afsluiten
 Estimated key: {0}	Geschatte toonsoort: {0}
 An estimate, may be wrong	Een schatting, kan fout zijn
+Picture size	Afbeeldingsgrootte
+Fill the window	Venster vullen
+Show all of it	Helemaal tonen
+Position	Positie
+Movement	Beweging
+Slow	Langzaam
+Stands still	Staat stil
+Drag to move it.	Sleep om te verplaatsen.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Deze afbeelding kan niet worden geopend. gravify leest JPEG-, PNG-, GIF- en WebP-bestanden tot 256 MB.
+A light picture shows best behind a light theme.	Een lichte afbeelding komt het best uit achter een licht thema.
+A dark picture shows best behind a dark theme.	Een donkere afbeelding komt het best uit achter een donker thema.
+Strip at the right edge	Strook aan de rechterrand
+It opens the Now playing view. Without it, the player bar has a button for that.	Opent de weergave ‘Speelt nu’. Zonder strook heeft de spelerbalk daar een knop voor.
+Buttons in the player bar	Knoppen in de spelerbalk
+A right click on the bar opens the same list.	Klik met rechts op de balk voor dezelfde lijst.
+Miniplayer	Minispeler
+Full screen	Volledig scherm
+Other font	Ander lettertype
+Find a font	Lettertype zoeken
+No installed font has this name.	Geen geïnstalleerd lettertype heet zo.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} is niet op deze pc geïnstalleerd. gravify gebruikt in plaats daarvan zijn eigen lettertype.
+{0} has no letters. gravify uses its own font instead.	{0} heeft geen letters. gravify gebruikt in plaats daarvan zijn eigen lettertype.

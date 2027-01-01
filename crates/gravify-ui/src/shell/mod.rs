@@ -121,8 +121,8 @@ impl Areas {
             let width = app.panels.right_width() as f32;
             rect(window.x - gap - width, top, width, height)
         });
-        // The closed panel reserves 32 px and a gap inside the outer gutter, as in Panels::main_width.
-        let end = right.map_or(window.x - 2. * gap - 32.0, |r| r.min.x - gap);
+        // The strip of the closed panel stands inside the outer gutter, as in Panels::main_width.
+        let end = right.map_or(window.x - gap - app.panels.closed_width() as f32, |r| r.min.x - gap);
         // Beside the library over the whole window nothing is left of the main view.
         let start = (library.max.x + gap).min(end);
         let main = rect(start, top, (end - start).max(0.0), height);
@@ -233,7 +233,10 @@ pub fn draw(ctx: &mut Context, v: &mut View) {
                 crate::touch::swap(ui, id, id, vec2(24., 0.), |ui| panel::draw(ui, v));
             });
         }
-    } else if !v.local.cinema.covers() && (v.app.player.playing.is_some() || areas.player_cards.is_some()) {
+    } else if v.app.panels.strip()
+        && !v.local.cinema.covers()
+        && (v.app.player.playing.is_some() || areas.player_cards.is_some())
+    {
         let strip = rect(areas.main.max.x, areas.main.min.y, screen.max.x - areas.main.max.x, areas.main.height());
         region(ctx, "npv-strip", strip, |ui| panel::peek(ui, v, strip));
     }
@@ -254,7 +257,7 @@ pub fn draw(ctx: &mut Context, v: &mut View) {
                 let plain = crate::fullscreen::has_room(v) && !crate::singing::place::has_picture(v);
                 glass(ui, grounds, areas.player, corner, plain);
             } else if !fills {
-                grounds.iter().for_each(|ground| panel_ground(ui, v, *ground, corner));
+                grounds.iter().filter(|g| g.is_positive()).for_each(|g| panel_ground(ui, v, *g, corner));
             }
             v.local.tips_over = Some(areas.player_panel.unwrap_or(areas.player).min.y);
             player::draw(ui, v, areas.player, areas.player_cards);
@@ -314,7 +317,7 @@ fn panel_ground(ui: &mut Ui, v: &View, area: Rect, corner: f32) {
 fn glass(ui: &mut Ui, panels: &[Rect], bar: Rect, corner: f32, room: bool) {
     let color = DARK.base.alpha(if room { theme::ON_ROOM } else { theme::ON_PICTURE });
     let clip = std::mem::replace(&mut ui.clip, ui.ctx.screen);
-    for panel in panels {
+    for panel in panels.iter().filter(|panel| panel.is_positive()) {
         ui.painter().fill(*panel, corner, color);
     }
     if panels.is_empty() {
@@ -409,9 +412,15 @@ fn panel_button(
     tip: &str,
     panel: gravify_state::RightPanel,
 ) {
+    use gravify_state::RightPanel;
     let right = &v.app.panels.right_panel;
-    let enabled = !right.is_locked() && (panel != gravify_state::RightPanel::FriendActivity || v.app.online);
     let on = right.open() == Some(panel);
+    let possible = match panel {
+        RightPanel::FriendActivity => v.app.online,
+        RightPanel::NowPlaying => on || v.app.player.playing.is_some(),
+        _ => true,
+    };
+    let enabled = !right.is_locked() && possible;
     let r = hit(ui, v, name, area, enabled, tip);
     let size = 16.0 * grow(ui, &r);
     ui.painter().icon(area.center(), size, icon, ink(&r, on, enabled));
@@ -428,7 +437,7 @@ fn panel_button(
     }
 }
 
-fn dot(ui: &mut Ui, area: Rect) {
+pub(crate) fn dot(ui: &mut Ui, area: Rect) {
     ui.painter().fill(
         rect(area.center().x - 2.0, area.max.y - 4.0, 4.0, 4.0),
         Corner::Circular(2.0),
@@ -465,5 +474,10 @@ mod tests {
         let open = Areas::of(vec2(1440.0, 900.0), &app);
         assert_eq!(open.right, Some(rect(1152.0, 64.0, 280.0, 748.0)));
         assert_eq!((open.main.max.x, open.main.width() as i32), (1144.0, app.panels.main_width()));
+        app.panels.set_strip(false);
+        assert_eq!(Areas::of(vec2(1440.0, 900.0), &app), open);
+        app.panels.with_right(|r| r.button(RightPanel::Queue, true));
+        let whole = Areas::of(vec2(1440.0, 900.0), &app);
+        assert_eq!((whole.main.max.x, whole.main.width() as i32), (1432.0, app.panels.main_width()));
     }
 }

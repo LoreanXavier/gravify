@@ -99,6 +99,8 @@ frame's change and the video's fixed size confirmed in the running client (see b
 - **Two boxes.** The square in the layout (panel width less 32 px) is only room and takes the click. The video is drawn in
   a box of its own behind all contents: it starts at the top of the panel, below the header bar, is as wide as the panel
   (64 px above the square and 16 px to each side of it), 9:16, with corners of 8 px. The video fills it, cut where needed.
+  Clips come in other shapes too: 1620 x 1080, 1988 x 1280 and 590 x 1280 were seen. They keep their shape, and the
+  middle is shown.
 - **Scrolling.** The video belongs to the contents and scrolls away with them.
 - **Expanded.** A click makes the square 9:14.5 and back, over 1 s with (0, 0, 0, 1). The video does not change its size.
 - **Scrims.** Three over the whole video, all in the ground of the panel (`#121212`), from top to bottom:

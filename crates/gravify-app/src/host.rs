@@ -66,6 +66,8 @@ pub struct Host {
     clipboard: Option<String>,
     /// The log on its way from the disk to the clipboard.
     log_read: (mpsc::Sender<String>, mpsc::Receiver<String>),
+    /// The notes about crashes go with it.
+    crash: PathBuf,
     invite: Option<gravify_model::jam::Invite>,
     wake: Wake,
     songs: PathBuf,
@@ -75,6 +77,8 @@ pub struct Host {
     told_hidden: u64,
     /// Which state of `App::mix_changes` and of `App::next_mix_changes` the player knows.
     told_mix: (u64, u64),
+    /// The Jam the engine knows of.
+    told_jam: Option<Arc<gravify_model::jam::Session>>,
     reading_storage: bool,
     /// Where the id of this device is kept: with the settings, which outlive the cache. `None` keeps away from Connect.
     device: Option<PathBuf>,
@@ -116,7 +120,7 @@ fn made_up_server(config: &mut RuntimeConfig) {
 impl Host {
     pub fn new(places: Places, program: &Program, updates: Option<Updates>) -> Result<Self, String> {
         let (songs, shell, extensions) = (places.songs(), places.shell(), places.extensions());
-        let (translation, heard) = (places.translation(), places.heard());
+        let (translation, heard, crash) = (places.translation(), places.heard(), places.crash());
         let device = places.settings.parent().filter(|_| places.connects()).map(PathBuf::from);
         let mut config = RuntimeConfig::live(places.session);
         #[cfg(feature = "silent")]
@@ -150,6 +154,7 @@ impl Host {
         let (to_us, from_engine) = mpsc::channel();
         let mut ui = Interface::new(app);
         ui.local.utc_offset = crate::platform::utc_offset();
+        ui.read_own_pictures(gravify_runtime::own_picture::open);
         ui.local.extensions.root = Some(extensions);
         if !program.shows_window() {
             ui.local.cinema.starts_hidden();
@@ -167,12 +172,14 @@ impl Host {
             to_us,
             clipboard: None,
             log_read: mpsc::channel(),
+            crash,
             invite: std::env::args_os().skip(1).find_map(|arg| gravify_model::jam::Invite::parse(arg.to_str()?)),
             wake,
             songs,
             cached,
             told_hidden: 0,
             told_mix: (0, 0),
+            told_jam: None,
             reading_storage: false,
             device,
             settings,
@@ -401,6 +408,15 @@ impl Host {
         }
     }
 
+    /// In a Jam the engine sends what is asked of the player to everybody.
+    fn tell_jam(&mut self) {
+        let now = &self.ui.app.jam.session;
+        if let Some(engine) = self.engine.as_ref().filter(|_| self.told_jam != *now) {
+            engine.jam(now.clone());
+            self.told_jam = now.clone();
+        }
+    }
+
     fn carry_out(&mut self, effects: Vec<Effect>) {
         while let Some(request) = self.ui.app.device_controls.take_request() {
             if let Some(engine) = &self.engine {
@@ -409,6 +425,7 @@ impl Host {
         }
         self.tell_hidden();
         self.tell_mix();
+        self.tell_jam();
         for effect in effects {
             match effect {
                 Effect::Player(command) => match &self.engine {
@@ -528,9 +545,9 @@ impl Host {
                 }
                 Effect::SettingsTask(gravify_state::SettingsTask::CopyLog) => {
                     // It waits for the disk, and a frame must not.
-                    let (tx, wake) = (self.log_read.0.clone(), waker(&self.wake));
+                    let (tx, wake, crash) = (self.log_read.0.clone(), waker(&self.wake), self.crash.clone());
                     std::thread::spawn(move || {
-                        let _ = tx.send(gravify_log::text());
+                        let _ = tx.send(gravify_log::text(&crate::crashes::for_the_log(&crash)));
                         wake();
                     });
                 }

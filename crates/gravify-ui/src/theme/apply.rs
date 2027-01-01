@@ -1,6 +1,6 @@
 //! Brings the chosen theme on screen: at once, or over a moment when things may move.
 
-use super::backdrop::{Backdrop, Limits};
+use super::backdrop::{Backdrop, Limits, Over, Span};
 use super::circle::Circle;
 use super::slot::{put, Looks};
 use super::Look;
@@ -21,6 +21,8 @@ struct Made {
     style: Style,
     accent: Option<RgbColor>,
     original: bool,
+    /// Of the picture behind the panels, when it is one of the user.
+    span: Option<Span>,
 }
 
 /// Which window is drawn.
@@ -29,6 +31,8 @@ pub(crate) struct Window {
     pub mini: bool,
     /// Windows asks for high contrast, which goes before any theme.
     pub plain: bool,
+    /// Full screen lies over all of it.
+    pub covered: bool,
 }
 
 pub(crate) struct Engine {
@@ -42,6 +46,10 @@ pub(crate) struct Engine {
     /// The present theme came in a circle, so the main window does not go over into it again when that is through.
     opened: bool,
     limits: Option<Limits>,
+    /// How much of the window's color lies over a picture of the user, before and after the change.
+    veil: Option<[f32; 2]>,
+    /// A picture of the user is behind panels that let less of it through than the theme asks for.
+    dimmed: bool,
     pub backdrop: Backdrop,
 }
 
@@ -56,6 +64,8 @@ impl Default for Engine {
             circle: None,
             opened: false,
             limits: None,
+            veil: None,
+            dimmed: false,
             backdrop: Backdrop::default(),
         }
     }
@@ -63,20 +73,27 @@ impl Default for Engine {
 
 impl Engine {
     pub fn begin(&mut self, ctx: &mut Context, app: &App, palette: &Palette, window: Window, pictures: &mut Pictures) {
-        let Window { mini, plain } = window;
+        let Window { mini, plain, covered } = window;
         let (theme, scheme) = app.theme();
         let changed = palette.over(&scheme.colors);
         let original = plain || theme.id == ORIGINAL && changed.is_none();
         let colors = changed.as_ref().unwrap_or(&scheme.colors);
         let accent = app.cover_accent().filter(|_| !plain);
+        let span = self.backdrop.span.filter(|_| theme.style.backdrop == Kind::Picture);
         let same = self.made.as_ref().is_some_and(|m| {
-            m.original == original && m.accent == accent && m.colors == *colors && m.style == theme.style
+            m.original == original
+                && m.accent == accent
+                && m.span == span
+                && m.colors == *colors
+                && m.style == theme.style
         });
         if !same {
             let name = [theme.id.clone(), scheme.name.clone()];
-            let made = Made { name, colors: colors.clone(), style: theme.style.clone(), accent, original };
+            let made = Made { name, colors: colors.clone(), style: theme.style.clone(), accent, original, span };
             let all = made.colors.resolve(made.accent);
-            let looks = made.looks(&all);
+            let over = span.map(|span| Over::new(&made.style, all, span));
+            let looks = made.looks(&all, over.as_ref());
+            self.dimmed = over.as_ref().is_some_and(|over| over.dimmed);
             self.limits = (!original).then(|| Limits::new(&made.style, &all, made.colors.light));
             let still = self.made.is_none() || ctx.theme.reduce_motion || !made.style.animated;
             self.from = match (still, self.opened) {
@@ -84,6 +101,8 @@ impl Engine {
                 (_, true) => self.to,
                 _ => self.at(ctx.time),
             };
+            let before = self.veil_at(ctx.time).filter(|_| !still);
+            self.veil = over.map(|over| [before.unwrap_or(over.veil), over.veil]);
             self.to = looks;
             // A theme that is being edited, or a song that brings its own color, changes too often for that.
             self.other =
@@ -102,12 +121,17 @@ impl Engine {
         }
         // The letters of a page in another ink take as long as a whole frame. So they are made as the circle comes to them.
         ctx.text.seen = self.circle.as_ref().filter(|_| !mini).map(|c| c.place(ctx));
-        font(ctx, if plain { Font::Spotify } else { theme.style.font });
-        if ctx.time < self.began + f64::from(THEME_MS) / 1000. && self.from != self.to {
+        let (named, family) =
+            if plain { (Font::Spotify, "") } else { (theme.style.font, theme.style.font_family.as_str()) };
+        font(ctx, named, family);
+        if ctx.time < self.began + f64::from(THEME_MS) / 1000.
+            && (self.from != self.to || self.veil.is_some_and(|[from, to]| from != to))
+        {
             ctx.request_repaint();
         }
+        self.backdrop.watched = !mini && !covered && ctx.input.focused;
         match &self.limits {
-            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits),
+            Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits, self.veil_at(ctx.time)),
             None => self.backdrop.clear(),
         }
         if self.circle.is_none() && !self.other {
@@ -118,9 +142,19 @@ impl Engine {
         ctx.theme.dark = now[0].shape.dark;
         if theme.style.backdrop == Kind::Playing && !self.backdrop.is_on() {
             // Without a song everything is drawn as on solid panels, to the last pixel.
-            now.iter_mut().for_each(|look| look.shape.clear = 0.);
+            now.iter_mut().for_each(|look| {
+                look.shape.clear = 0.;
+                *look = look.settled();
+            });
         }
         put(&now);
+    }
+
+    /// Whether a dark picture of the user would be seen better behind a light theme, `false`, or a light one behind a dark
+    /// theme, `true`. Nothing where it is seen as well as it can be.
+    pub fn light_behind_dark(&self) -> Option<bool> {
+        let (theme, picture) = (self.to[0].shape.dark, self.backdrop.is_dark()?);
+        (self.dimmed && theme != picture).then_some(theme)
     }
 
     pub fn is_opening(&self) -> bool {
@@ -138,38 +172,57 @@ impl Engine {
         self.backdrop.forget();
     }
 
-    fn at(&self, now: f64) -> Looks {
+    /// How far the change is, from 0 to 1.
+    fn part(&self, now: f64) -> f32 {
         let part = ((now - self.began) * 1000. / f64::from(THEME_MS)) as f32;
+        if part >= 1. {
+            1.
+        } else {
+            Curve::EASE_OUT.at(part)
+        }
+    }
+
+    fn veil_at(&self, now: f64) -> Option<f32> {
+        self.veil.map(|[from, to]| from + (to - from) * self.part(now))
+    }
+
+    fn at(&self, now: f64) -> Looks {
+        let part = self.part(now);
         if part >= 1. || self.from == self.to {
             return self.to;
         }
-        let part = Curve::EASE_OUT.at(part);
         std::array::from_fn(|i| self.from[i].lerp(&self.to[i], part))
     }
 }
 
 impl Made {
     /// In the order of [`super::Region`].
-    fn looks(&self, all: &Resolved) -> Looks {
+    fn looks(&self, all: &Resolved, over: Option<&Over>) -> Looks {
+        let all = over.map_or(all, |over| &over.all);
         let measured = Look::ORIGINAL;
         if self.original {
             let page = self.accent.map_or(measured, |_| measured.accented(&all.page));
             return [page, page, page, page, page, measured];
         }
         let of = |ground| Look::of(ground, all.window.base, &self.style);
-        let page = of(&all.page);
+        let mut page = of(&all.page);
         // Over pictures only the shapes and the accent are those of the theme.
         let mut media = measured.accented(&all.page);
         media.radii = page.radii;
         media.shape = super::Shape { dark: true, original: false, ..page.shape };
         // Without a panel of its own the library stands on the window, and so does a player without one.
         let open = self.style.sidebar == Sidebar::Open;
-        let side = of(if open { &all.window } else { &all.side });
+        let mut side = of(if open { &all.window } else { &all.side });
         let mut player = of(if self.style.player == PlayerBar::Full { &all.window } else { &all.player });
         if let Some(through) = self.style.player_clear.filter(|_| player.shape.clear > 0.) {
             player.shape.clear = through;
         }
-        [page, side, of(&all.window), player, media, measured]
+        if let Some(Over { clear, .. }) = over {
+            for (look, clear) in [&mut page, &mut side, &mut player].into_iter().zip(clear) {
+                look.shape.clear = *clear;
+            }
+        }
+        [page.settled(), side.settled(), of(&all.window), player.settled(), media.settled(), measured]
     }
 }
 
@@ -203,18 +256,51 @@ impl Look {
 #[derive(Clone)]
 struct Usual([String; 5], Option<rust_glass::text::GlyphCoverage>);
 
-fn font(ctx: &mut Context, font: Font) {
+/// Whether the family that a theme asks for can be used here.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Found {
+    #[default]
+    Yes,
+    Missing,
+    /// It is one of signs.
+    NoLetters,
+}
+
+/// The font that is on screen: what the theme asked for, and what became of it.
+#[derive(Clone, Default)]
+struct Asked(Font, String, Found);
+
+/// `Yes` for a family that was not asked for yet.
+pub(crate) fn font_found(ctx: &mut Context, family: &str) -> Found {
+    ctx.try_get::<Asked>(Id::new("theme font")).filter(|a| a.1 == family).map_or(Found::Yes, |a| a.2)
+}
+
+fn font(ctx: &mut Context, font: Font, family: &str) {
     let id = Id::new("theme font");
-    let before = ctx.try_get::<Font>(id).unwrap_or_default();
-    if before == font {
+    let before = ctx.try_get::<Asked>(id).unwrap_or_default();
+    if before.0 == font && before.1 == family {
         return;
     }
-    ctx.set(id, font);
+    let found = if family.is_empty() {
+        Found::Yes
+    } else if !ctx.text.has_family(family) {
+        Found::Missing
+    } else if !ctx.text.family_has(family, "AEIRST") || ctx.text.draws_signs(family) {
+        Found::NoLetters
+    } else {
+        Found::Yes
+    };
+    ctx.set(id, Asked(font, family.into(), found));
     let usual = ctx.try_get::<Usual>(id).unwrap_or_else(|| {
         let t = &ctx.text;
         Usual([&t.sans, &t.title, &t.sans_cyrillic, &t.title_cyrillic, &t.mono].map(|s| s.clone()), t.glyph_coverage)
     });
     ctx.set(id, usual.clone());
+    if !family.is_empty() && found == Found::Yes {
+        ctx.text.set_chosen_family(family, &usual.0[0], &usual.0[2]);
+        ctx.text.glyph_coverage = None;
+        return;
+    }
     let names: &[&str] = match font {
         Font::Spotify => &[],
         Font::System => &[
@@ -380,5 +466,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A film begins before all of its colors are known.
+    #[test]
+    fn other_colors_in_a_film_change_panels_veil_and_text_over_a_moment() {
+        let mut app = App::new(1440, &Default::default());
+        app.act(Action::Set(Setting::Theme(Intent::Edit)), 0.);
+        app.act(Action::Set(Setting::Theme(Intent::Picture("film.gif".into()))), 0.);
+        let mut draft = app.look.draft.clone().unwrap();
+        draft.style.clear = 0.9;
+        app.act(Action::Set(Setting::Theme(Intent::Draft(draft))), 0.);
+        let mut engine = Engine::default();
+        frame(&mut engine, &app, 0.);
+        // Nobody reads the file here, so there is a gradient first.
+        engine.backdrop.finish();
+        frame(&mut engine, &app, 0.5);
+        engine.backdrop.span = Some([RgbColor::from_u32(0x101010), RgbColor::from_u32(0x202020)]);
+        frame(&mut engine, &app, 1.);
+        frame(&mut engine, &app, 2.);
+        let mut last = (engine.veil_at(2.).unwrap(), engine.at(2.)[0].shape.clear);
+        let begun = last;
+        engine.backdrop.span = Some([RgbColor::from_u32(0), RgbColor::from_u32(0xffffff)]);
+        for n in 0..=30 {
+            let at = 3. + f64::from(n) / 60.;
+            frame(&mut engine, &app, at);
+            let seen = (engine.veil_at(at).unwrap(), engine.at(at)[0].shape.clear);
+            assert!(seen.0 >= last.0 && seen.0 - last.0 < 0.2, "the veil goes from {} to {}", last.0, seen.0);
+            assert!(seen.1 <= last.1 && last.1 - seen.1 < 0.2, "the panels go from {} to {}", last.1, seen.1);
+            last = seen;
+        }
+        assert!(last.0 - begun.0 > 0.4 && begun.1 - last.1 > 0.4, "{begun:?} {last:?}");
     }
 }

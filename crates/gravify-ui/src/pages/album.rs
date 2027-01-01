@@ -237,7 +237,7 @@ fn footer(ui: &mut Ui, v: &mut View, a: &AlbumPage, dedicated: bool) {
         ui.painter().fill(
             area,
             *crate::theme::radius::BASE,
-            if r.hovered { crate::theme::TINTED.base } else { crate::theme::ELEVATED.highlight },
+            if r.hovered { crate::theme::TINTED.base } else { crate::theme::RAISED.highlight },
         );
         v.write(ui, area.min + vec2(16., 10.), &label, Text::SmallBold, DARK.text);
         ui.painter().icon(
@@ -326,6 +326,8 @@ mod tests {
     #[test]
     fn clean_prefixes_and_respect_release_precision() {
         assert_eq!(copyright("(P) ℗ 2020 Label"), "℗ 2020 Label");
+        assert_eq!(copyright("℗ (P) 2024 broke"), "℗ 2024 broke");
+        assert_eq!(copyright("© 2024 broke"), "© 2024 broke");
         assert_eq!(copyright("Courtesy"), "Courtesy");
         assert_eq!(date(&ReleaseDate { year: Some(2004), month: Some(6), ..Default::default() }), "June 2004");
     }

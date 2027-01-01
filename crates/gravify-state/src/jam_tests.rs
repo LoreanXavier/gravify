@@ -112,7 +112,7 @@ fn new_members_batch_and_permissions_are_required() {
     guest.host = false;
     guest.capabilities = Default::default();
     a.handle(Event::Social(Push::Session(guest.into())), 4.);
-    for intent in [Intent::QueueOnly(true), Intent::Volume(true), Intent::RemoveAll, Intent::Copy] {
+    for intent in [Intent::QueueOnly(true), Intent::RemoveAll, Intent::Copy] {
         assert!(a.act(Action::Jam(intent), 4.).is_empty());
     }
 }

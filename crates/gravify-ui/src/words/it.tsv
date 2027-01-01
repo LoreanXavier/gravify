@@ -456,6 +456,7 @@ Your listening history will appear here	La tua cronologia di ascolto apparirà q
 Can't play the current song.	Impossibile riprodurre questo brano.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Nessuna uscita audio trovata, quindi non si sente nulla. Avvia PipeWire o PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Nessuna uscita audio trovata, quindi non si sente nulla. Collega cuffie o altoparlanti.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Le cuffie o gli altoparlanti non rispondono, quindi il brano aspetta. Premi play per riprovare.
 The player didn't start, so nothing can be played.	Il player non si è avviato, quindi non è possibile riprodurre nulla.
 Unable to play	Impossibile riprodurre
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify sta limitando i nuovi brani. Nuovo tentativo tra {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Impossibile duplicare questo Mix. Riprova.
 # Jam
 Start a Jam	Avvia una Jam
+Starting a Jam needs Premium. With a link you can join one.	Per avviare un Jam serve Premium. Con un link puoi unirti a uno.
+A Jam is not available for this account.	Jam non è disponibile per questo account.
+This is not the link of a Jam.	Questo non è il link di un Jam.
+Paste the link you were sent.	Incolla il link che hai ricevuto.
+Join a Jam	Unisciti a un Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Sul telefono il link apre Spotify. In gravify i tuoi amici lo incollano in questo pannello.
+Link	Link
 Guest	Ospite
 Host	Host
 Join	Partecipa
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Scegli questa opzione se partecipi a distanza
 Choose if you're joining in person	Scegli questa opzione se partecipi di persona
 Auto-invite people nearby to a Jam	Invita automaticamente a una Jam le persone vicine
 Let others change what's playing	Consenti agli altri di cambiare cosa è in riproduzione
-Let others change the volume	Consenti agli altri di cambiare il volume
 You can start a Jam anytime by using the right-click menu.	Puoi avviare una Jam in qualsiasi momento dal menu del clic destro.
 Only the host can do this. You can right click on a track to add it to the queue.	Può farlo solo l’host. Fai clic destro su un brano per aggiungerlo alla coda.
 You’ve left the Jam.	Hai lasciato la Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Ora tutti possono 
 Only you can control what's playing now. Guests can still add to the Queue.	Ora solo tu puoi controllare la riproduzione. Gli ospiti possono ancora aggiungere brani alla coda.
 You can now control what's playing and add to the Queue.	Ora puoi controllare la riproduzione e aggiungere brani alla coda.
 Only the host can control what's playing now. You can still add to the Queue.	Ora solo l’host può controllare la riproduzione. Puoi ancora aggiungere brani alla coda.
-Everyone on this speaker can now change its volume.	Ora tutti quelli che usano questo altoparlante possono cambiarne il volume.
-Only you can change the speaker volume for this session.	Solo tu puoi cambiare il volume dell’altoparlante per questa sessione.
-Only the host can change the speaker volume.	Solo l’host può cambiare il volume dell’altoparlante.
 # Questions and forms
 Delete from Your Library?	Eliminare da La tua libreria?
 This will delete {0} from Your Library.	{0} verrà eliminato da La tua libreria.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	È stato creato per una versione pi�
 It has no colors.	Non ha colori.
 Edit theme	Modifica tema
 My {0}	Il mio {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Ogni modifica si vede subito in tutta la finestra. Puoi guardare altre pagine e tornare qui.
+Every change is seen in the whole window at once.	Ogni modifica si vede subito in tutta la finestra.
+Do you want to save your unsaved changes?	Vuoi salvare le modifiche non salvate?
+If you don't save them, the changes to {0} are lost.	Se non le salvi, le modifiche a {0} andranno perse.
+Don't save	Non salvare
 Colors	Colori
 Accent	Colore principale
 Background	Sfondo
@@ -1570,7 +1577,6 @@ Show the lyrics later	Mostra il testo più tardi
 Show the lyrics earlier	Mostra il testo prima
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Sopra lo 0 il testo arriva prima. gravify lo ricorda per questo brano.
 Back to the usual timing	Torna alla sincronia normale
-Full screen	Schermo intero
 Mode	Modalità
 Synced	Sincronizzato
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Rimuovere {0} brani da Brani che ti piac
 Quit gravify	Esci da gravify
 Estimated key: {0}	Tonalità stimata: {0}
 An estimate, may be wrong	Stima, può essere sbagliata
+Picture size	Dimensione immagine
+Fill the window	Riempi la finestra
+Show all of it	Mostra tutta
+Position	Posizione
+Movement	Movimento
+Slow	Lento
+Stands still	Ferma
+Drag to move it.	Trascina per spostarla.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Impossibile aprire questa immagine. gravify legge file JPEG, PNG, GIF e WebP fino a 256 MB.
+A light picture shows best behind a light theme.	Un’immagine chiara si vede meglio dietro un tema chiaro.
+A dark picture shows best behind a dark theme.	Un’immagine scura si vede meglio dietro un tema scuro.
+Strip at the right edge	Striscia sul bordo destro
+It opens the Now playing view. Without it, the player bar has a button for that.	Apre la vista In riproduzione. Senza, la barra del player ha un pulsante per farlo.
+Buttons in the player bar	Pulsanti nella barra del player
+A right click on the bar opens the same list.	Un clic destro sulla barra apre lo stesso elenco.
+Miniplayer	Mini player
+Full screen	Schermo intero
+Other font	Altro carattere
+Find a font	Trova un carattere
+No installed font has this name.	Nessun carattere installato ha questo nome.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} non è installato su questo PC. gravify usa il proprio carattere.
+{0} has no letters. gravify uses its own font instead.	{0} non ha lettere. gravify usa il proprio carattere.

@@ -29,7 +29,7 @@ pub(super) fn graph(ui: &mut Ui, v: &mut View, area: Rect) -> Rect {
     let saved = s.custom_presets.contains_key(&s.equalizer_preset);
     let custom = s.equalizer_preset == "custom";
     let wrap = area.width() < 440. && (custom || saved);
-    ui.painter().fill(panel, *radius::PANEL, theme::ELEVATED.base);
+    ui.painter().fill(panel, *radius::PANEL, theme::RAISED.base);
     let mut line = rect(panel.min.x + 24., panel.min.y + 24., panel.width() - 48., 32.);
     line.min.x += v.write(ui, line.min + vec2(0., 6.), t("Presets"), Text::Small, DARK.subdued).x + 8.;
     let reset = right_button(ui, v, "reset-equalizer", line, t("Reset"), Action::Set(Setting::Preset("flat".into())));

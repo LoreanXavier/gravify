@@ -246,7 +246,7 @@ Evidence: modules `18163`, `66713`, `57094`, `70867`.
 | Inspect invite | `GET /social-connect/v2/sessions/info/<token>` | `GET /social-connect/v2/sessions/info/{token}` | **Agrees** |
 | Join Jam | `POST /social-connect/v2/sessions/join/<token>?playback_control=listen_and_control&...` | `POST /social-connect/v3/sessions/join` with JSON body (`join_token`, `join_type`, `playback_control`, `local_device_id`, `join_attempt_id`, `permission_mode`) | **Disagrees** (`v3` JSON body + `permission_mode`) |
 | End Jam / Leave Jam | `DELETE /v2/sessions/{id}` and `POST /v2/sessions/{id}/leave` | `DELETE /v3/sessions/{id}` and `POST /v3/sessions/{id}/leave` (404 treated as success) | **Disagrees on version** (`v3` vs `v2`) |
-| Relay commands (`commands/from`) | `POST /v2/sessions/{id}/commands/from/{device_id}` + `social-connect-<id>` Connect tag | Not called by XPUI; playback/queue commands go through standard `playerApi` / native Connect host | **Disagrees** (handled in native Connect layer, not XPUI) |
+| Relay commands (`commands/from`) | `POST /v2/sessions/{id}/commands/from/{device_id}` + `social-connect-<id>` Connect tag | Not called by XPUI. The native layer sends the same request, see §6.1 | **Agrees** on the request |
 | Shared queue attribution (`jam-list`) | `ListReadService/GetLists` protobuf for `spotify:list:jam-list:<session_id>`, capped at 20 items | Not used in XPUI; queue items carry `metadata.queued_by` directly, decorated via GraphQL `decorateQueuedByUsers` with no 20-item client cap | **Disagrees** |
 | Host permission switches & kick endpoints | Not implemented in PR #197/#225 | Implemented: `PUT /v2/sessions/current/queue_only_mode/{enabled\|disabled}`, `PUT /v2/sessions/current/volume_control/{ENABLED\|DISABLED}`, `POST /v3/sessions/{id}/member/{memberId}/kick`, `POST /v3/sessions/{id}/participant/all/kick` | **Extends research** |
 | Dealer push topics | Mentions `hm://social-connect/v2/session_update` | Subscribes to 6 topics: `session_update`, `session_messages`, `membership_upgrade_messages`, `v1/join_request_updates`, `approval_state_changed`, `broadcast_status_update` | **Agrees + 5 more topics** |
@@ -255,11 +255,89 @@ Evidence: modules `18163`, `66713`, `57094`, `70867`.
 | Host gone / promotion | Host leaving ends Jam for all | `SESSION_DELETED` ends Jam for all; `PARTICIPANT_PROMOTED_TO_HOST` exists as a `session_update` reason and refreshes session state | **Extends research** (`running client: unconfirmed`) |
 | Native local-net / BLE discovery | Noted as mobile-only | Desktop XPUI has `DesktopLocalJam` IPC (`StartScanning`, `StartBleBroadcasting`) gated by `enableJamResolveForDevicePicker` and `enableBLEJamBroadcasting` | **Disagrees** (present in desktop code, flag-gated) |
 
+### 6.1 Who carries out a command
+
+In a Jam in which each person listens at home, every player plays by itself. What keeps them together is the service: it
+gets the commands and tells the players.
+
+**The official client.** Read in `Spotify.dll` 1.3.14.3042 (native code, static only, no Jam was run). The part is called
+`social_listening`, its classes are `CommandRedirection` and `SocialListeningApiImpl`.
+
+- The session has a flag `redirect_commands`, next to `session_id`, `is_session_owner`, `active` and `queue_only_mode`.
+- The Jam part gives the player two things: a question whether a command is to be redirected, and a function that does it.
+  The answer is yes when there is a session and its flag is set. A command that names one stream
+  (`logical_playback_identifier`) is redirected only when the session names the same one. Neither the role nor
+  `queue_only_mode` is asked.
+- Redirecting is `POST /social-connect/v2/sessions/<session_id>/commands/from/<own device id>` with the body
+  `{"command": <the command as Connect has it>}`. The answer is JSON and goes back to whoever gave the command.
+- After 404 or 410 the client takes the Jam for over and leaves it.
+- While a Jam is on, the player gets a mode `jam` = `on`, otherwise `off`. What it changes was not found. gravify does not
+  set it.
+- When the line is gone for some time, a guest in a Jam at home leaves the session locally and its player is stopped. The
+  times come from the server's configuration. gravify does not do this.
+
+**The pull requests** (#197, text and behavior only). Their guests post the same request, and the service then tells the
+player of the guest the same song again. The author tried joining and changing songs with two accounts, pausing was not
+confirmed. An answer with `status` = `DEVICE_NOT_FOUND` counts as not delivered there.
+
+**gravify.** `Link::ask_jam` in `crates/gravify-engine/src/connect/mod.rs`:
+
+- With the flag set, every command of a person except the volume goes to the Jam, and our own player waits for what comes
+  back as an ordinary `player/command` (devices.md §9.3). So a guest whose command is refused has not moved either.
+- Without a word about the flag, a guest at home sends and everybody else does not. (ours)
+- With `queue_only_mode` a guest only adds songs. Nothing else is sent and nothing is done. (ours, the official client
+  leaves the refusal to the service, §3.3)
+- Up to 20 songs are added one by one, so that an old idea of the queue does not replace the new one. That goes for the
+  songs of an album or a playlist too. More than 20 go out as `set_queue`, which the service may refuse a guest who may
+  only add songs. (ours, `unconfirmed`)
+- 404 and 410 make gravify ask for the session again. It leaves when that says so. An answer that comes after the Jam was
+  left means nothing.
+- An answer is waited for 5 s, and nothing is tried a second time by itself. After 403, 404, 410 and 429 the commands that
+  still wait are dropped, and after 429 no other goes out before the time the service names, or 5 s. (ours)
+- When nothing comes back within 5 s, or the command is refused, a guest stays where it is. The host's own player does what
+  was refused, and everything after that until the line is a new one, because the others follow that player. Without any
+  answer, or after 5xx, it does not repeat the command, which may have been passed on. (ours)
+- Without the line to the service nothing can come back. The host's player then does what it is asked, a guest can only
+  pause and go on. (ours)
+- The volume is never sent. Everybody in a Jam listens at a volume of their own. (decision of the owner)
+
+**How the others hear of it.** A guest gets `player/command` requests. When the queue changes it is a whole handover of the
+song that plays already. What that does to the sound is in devices.md §9.4.
+
+`unconfirmed`, because it takes two accounts:
+
+- That the service sets `redirect_commands` for a guest at home, and whether it does for the host. The log says it.
+- That the player of whoever gave the command is left out until the service answers. The names and the single answer say so,
+  the last step inside the player was not read.
+- Which command the service sends for which change, and whether pausing counts for one person or for all.
+- Why a guest that had moved by itself was not brought back by the next song of the host. It cannot happen any more by a
+  command of a person, since none moves the guest alone.
+- Whether the service needs `logical_playback_identifier` at the start. We do not send it with `new` and `join`, where it
+  is optional, and our player names a new one with every song.
+
+---
+
+## Where gravify differs
+
+The official client has the Jam in the queue: faces, "Invite", a card with the code, the switches and the way out above
+the songs. People lost it there, and the card took half of the queue. In gravify a Jam has a right panel of its own.
+
+- The queue keeps one line: faces, whose Jam it is, how many take part. It opens the panel.
+- The top bar has a button for the panel. During a Jam it is green with the number of people. The theme Original has it
+  only during a Jam.
+- All of the strip below the player opens the panel, and "Jam" in the Create menu does so while a Jam goes on.
+- Without a Jam the panel starts one or takes a link. A pasted link is looked up at once, a typed one after Enter or
+  "Join". The question before joining is the same as for a link in the search.
+- Starting and joining open the panel. Messages about people who joined lead to it ("Manage").
+- There is no switch "Let others change the volume". Everybody in a Jam listens at their own volume, and a guest can always
+  change theirs.
+- It is not written to the settings as the open panel: after a start the Jam may be over.
+
 ---
 
 ## 7. Open / Unconfirmed Points
 
-- Exact native Connect behavior when a guest sends play/pause/seek/volume while `queueOnlyMode: true` or `participantVolumeControl: "DISABLED"` (how native C++ translates restrictions to `playerApi` state and `SESSION_MESSAGE`).
+- How the service answers a guest's command while `queueOnlyMode: true`, apart from the message of §3.3.
 - Exact UI reaction when `YOU_WERE_KICKED` or `YOU_WERE_REMOVED_UNSUPPORTED_CONTENT` arrives (in the Social Connect update handler, both clean up the session silently without emitting `SESSION_ENDED`; whether native or another layer shows a dialog is `running client: unconfirmed`).
 - Whether `PARTICIPANT_PROMOTED_TO_HOST` is triggered in practice when a host disconnects unexpectedly, and exact behavior of `NO_HOST_ACTIVE_DEVICE`, `CONNECTIVITY_ISSUES`, and `CONTENT_ISSUES` session messages.
 - Exact numeric participant limit enforced by the server (`32` per Spotify Help; not hardcoded in XPUI).

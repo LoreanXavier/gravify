@@ -70,7 +70,8 @@ pub(crate) fn opened(ui: &mut Ui, area: Rect) {
     if o.frame + 1 < ctx.frame {
         let near = ctx.input.pointer.unwrap_or(area.min);
         o.start = ctx.time - f64::from(ctx.dt);
-        o.from = vec2(near.x.clamp(area.min.x, area.max.x), near.y.clamp(area.min.y, area.max.y));
+        // Without room the box ends before it begins, and `clamp` would end the program.
+        o.from = vec2(near.x.min(area.max.x).max(area.min.x), near.y.min(area.max.y).max(area.min.y));
     }
     o.frame = ctx.frame;
     ctx.set(id, o);
@@ -182,6 +183,18 @@ mod tests {
     /// Frames until nothing moves any more.
     fn rest<R>(all: &[(R, bool)]) -> usize {
         all.iter().rposition(|f| f.1).map_or(0, |i| i + 1)
+    }
+
+    /// Where the window has no room for it a box can end before it begins.
+    #[test]
+    fn a_box_without_room_opens_as_well() {
+        let mut ctx = Context::new();
+        for (i, (w, h)) in [(-40., 90.), (40., -90.), (-1., -1.)].into_iter().enumerate() {
+            let at = i as f64;
+            // It was not there before.
+            frames(&mut ctx, at, 3, |_| ());
+            frames(&mut ctx, at + 0.5, 2, |ui| opened(ui, rect(150., 150., w, h)));
+        }
     }
 
     #[test]

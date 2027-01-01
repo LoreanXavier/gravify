@@ -339,6 +339,39 @@ fn canvas(playing: bool) -> Lab {
     lab
 }
 
+/// A circle stays one in a wide clip, an upright one and one that is narrower than the usual.
+#[test]
+fn a_canvas_of_any_shape_is_cut_and_not_stretched() {
+    let mut lab = canvas(true);
+    let [x, y, w, _] = bounds(&lab, "right-sidebar");
+    let h = w * 16. / 9.;
+    lab.step(&Step::Hover(name("canvas"))).unwrap();
+    for (width, height) in [(600_u32, 400_u32), (225, 400), (184, 400)] {
+        let circle = |i: u32| {
+            let (dx, dy) =
+                ((i % width) as f32 + 0.5 - width as f32 / 2., (i / width) as f32 + 0.5 - height as f32 / 2.);
+            if dx.hypot(dy) < 40. {
+                [255; 4]
+            } else {
+                [0, 0, 0, 255]
+            }
+        };
+        lab.seed_clip("fake://loop", (width, height), (0..width * height).flat_map(circle).collect());
+        lab.wait(700);
+        let (cx, cy) = ((x + w / 2.) as usize, (y + h / 2.) as usize);
+        let shown = picture(&mut lab);
+        let lit = |dx: usize, dy: usize| {
+            (0..120).filter(|i| shown(cx - 60 * dx + i * dx, cy - 60 * dy + i * dy)[0] > 110).count() as f32
+        };
+        let (across, down) = (lit(1, 0), lit(0, 1));
+        let radius = 40. * (w / width as f32).max(h / height as f32);
+        assert!(
+            (across - 2. * radius).abs() <= 2. && (down - 2. * radius).abs() <= 2.,
+            "{width}: {across} {down} {radius}"
+        );
+    }
+}
+
 #[test]
 fn a_canvas_fills_the_panel_behind_everything_else() {
     let mut lab = canvas(true);
@@ -616,12 +649,19 @@ fn cinema_context_reveals_the_destination_and_lyrics_toggle_keeps_fullscreen() {
 }
 
 fn pixel(lab: &mut Lab, x: usize, y: usize) -> [u8; 3] {
+    picture(lab)(x, y)
+}
+
+/// What the window shows now, for more than one look at it.
+fn picture(lab: &mut Lab) -> impl Fn(usize, usize) -> [u8; 3] + use<> {
     let bytes = lab.png().unwrap();
     let mut reader = png::Decoder::new(bytes.as_slice()).read_info().unwrap();
     let mut out = vec![0; reader.output_buffer_size()];
     let info = reader.next_frame(&mut out).unwrap();
-    let at = y * info.line_size + x * info.color_type.samples();
-    [out[at], out[at + 1], out[at + 2]]
+    move |x, y| {
+        let at = y * info.line_size + x * info.color_type.samples();
+        [out[at], out[at + 1], out[at + 2]]
+    }
 }
 
 #[test]

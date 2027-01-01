@@ -12,11 +12,10 @@ pub enum Intent {
     Confirm,
     Ask(Prompt),
     RemoveAll,
-    Members(bool),
-    Invite,
+    /// Opens the panel of the Jam.
+    Show,
     Copy,
     QueueOnly(bool),
-    Volume(bool),
     Broadcast(bool),
     DismissBanner(bool),
     Refresh,
@@ -41,7 +40,6 @@ pub enum Notice {
     Joined(Vec<Text>),
     Departed(Vec<Text>),
     Control { host: bool, only: bool },
-    Volume { host: bool, on: bool },
     Error,
 }
 #[derive(Default)]
@@ -51,8 +49,6 @@ pub struct Jam {
     pub session: Option<Arc<Session>>,
     pub device: Text,
     pub broadcast: Broadcast,
-    pub members: bool,
-    pub invite: bool,
     pub preview: Option<Arc<Session>>,
     pub nearby: Option<Nearby>,
     pub remote: bool,
@@ -102,10 +98,8 @@ impl Jam {
             return false;
         }
         match a {
-            Action::ToggleMute
-            | Action::SetVolume(_)
-            | Action::WheelVolume(_)
-            | Action::Player(Command::SetVolume(_)) => s.volume == Some(false),
+            // Everybody listens at their own volume, whatever the host allows.
+            Action::Player(Command::SetVolume(_)) => false,
             Action::Player(Command::AddToQueue(_) | Command::InsertIntoQueue { .. }) => s.role() == Role::Listener,
             Action::TogglePlay
             | Action::Seek(_)
@@ -138,7 +132,7 @@ impl Jam {
 
 impl App {
     pub(crate) fn jam_notice(&mut self, n: Notice, now: f64) {
-        let manage = matches!(n, Notice::Joined(_)).then_some(Action::Jam(Intent::Members(true)));
+        let manage = matches!(n, Notice::Joined(_)).then_some(Action::Jam(Intent::Show));
         self.toasts.show(Message::Jam(n), manage, now);
     }
     pub(crate) fn jam_flush(&mut self, now: f64) {
@@ -149,11 +143,8 @@ impl App {
             self.jam_notice(Notice::Departed(names), now);
         }
     }
-    fn jam_queue(&mut self, members: bool) {
-        self.jam.members = members;
-        if self.panels.right_panel.open() != Some(RightPanel::Queue) {
-            self.panels.with_right(|r| r.button(RightPanel::Queue, true));
-        }
+    fn jam_show(&mut self) {
+        self.panels.with_right(|r| r.button(RightPanel::Jam, false));
     }
     fn jam_prompt(&mut self, p: Prompt) {
         self.dialog = Some(Dialog::Jam(p));
@@ -174,20 +165,12 @@ impl App {
                 }
                 return;
             }
-            Members(list) => {
-                if self.jam.session.is_some() {
-                    self.jam_queue(list);
-                }
+            Show => {
+                self.jam_show();
                 return;
             }
             Copy => {
                 self.copy_invite(now, out);
-                return;
-            }
-            Invite => {
-                if self.jam.session.as_ref().is_some_and(|s| s.capabilities.invite) {
-                    self.jam.invite ^= true;
-                }
                 return;
             }
             Mode(remote) => {
@@ -271,7 +254,6 @@ impl App {
                 Request::Remove { session: s.unwrap().id.clone(), member: None }
             }
             QueueOnly(only) if s.is_some_and(|s| s.capabilities.manage) => Request::QueueOnly(only),
-            Volume(on) if s.is_some_and(|s| s.capabilities.manage && s.volume.is_some()) => Request::Volume(on),
             Broadcast(on) if self.jam.broadcast.enabled.is_some() => {
                 self.jam.rollback = Some(self.jam.broadcast.clone());
                 self.jam.broadcast.enabled = Some(on);
@@ -294,11 +276,6 @@ impl App {
             if old.queue_only != new.queue_only {
                 self.jam_notice(Notice::Control { host: new.host, only: new.queue_only }, now);
             }
-            if old.volume != new.volume {
-                if let Some(on) = new.volume {
-                    self.jam_notice(Notice::Volume { host: new.host, on }, now);
-                }
-            }
             let diff = |a: &Session, b: &Session| {
                 a.members
                     .iter()
@@ -317,8 +294,6 @@ impl App {
                 }
             }
         } else {
-            self.jam.members = false;
-            self.jam.invite = new.capabilities.invite;
             self.jam.joined = Batch::default();
             self.jam.left = Batch::default();
         }
@@ -326,8 +301,6 @@ impl App {
     }
     fn jam_end(&mut self, ended: bool, now: f64) {
         let Some(old) = self.jam.session.take() else { return };
-        self.jam.members = false;
-        self.jam.invite = false;
         self.jam.left = Batch::default();
         self.jam.joined = Batch::default();
         self.jam.pending = None;
@@ -440,7 +413,7 @@ impl App {
                     }
                 }
                 if start || join {
-                    self.jam_queue(false);
+                    self.jam_show();
                 }
                 if join && self.jam.tier == Tier::Free {
                     self.jam_prompt(Prompt::Joined);

@@ -36,7 +36,10 @@ const PATIENCE_WITHIN: u32 = 3;
 /// A song that stands for so long while it arrives is shown as one that loads.
 const STANDS: Duration = Duration::from_millis(500);
 /// An output that takes nothing for so long is worth a line in the log.
+/// After twice that time it is opened again.
 const MUTE: Duration = Duration::from_secs(3);
+/// Milliseconds between the tries to open an output that refuses. Bluetooth headphones need some seconds.
+const OUTPUT_WAITS: [u64; 5] = if cfg!(test) { [20; 5] } else { [300, 700, 1500, 3000, 5000] };
 /// How long before a blend the next song is fetched, and how long before its decoder starts.
 const BLEND_FETCH_MS: u64 = 20_000;
 const BLEND_OPEN_MS: u64 = 8_000;
@@ -144,6 +147,8 @@ pub struct PlayerState {
     /// A short message about a track that was skipped, such as after it took too long to load.
     pub notice_serial: u64,
     pub notice: Option<String>,
+    /// Counts how often the output did not open, also after some time. The song waits where it was.
+    pub mute_serial: u64,
     /// Audio format number of the stream that is playing, when known.
     pub stream_format: Option<u32>,
     /// Sample rate in Hz of the stream that is playing, or 0 when unknown.
@@ -174,6 +179,7 @@ impl Default for PlayerState {
             error: None,
             notice_serial: 0,
             notice: None,
+            mute_serial: 0,
             stream_format: None,
             sample_rate: 0,
             underruns: 0,
@@ -572,7 +578,13 @@ struct Engine {
     pending_auto: bool,
     auto_skips: u8,
     load_timeout: Duration,
+    /// See [`MUTE`].
+    mute_after: Duration,
     device_losses: Vec<Instant>,
+    /// How often in a row the output did not open, or took nothing.
+    output_tries: usize,
+    /// The usual way to the output failed, so the songs go the other way from now on.
+    own_output: bool,
 }
 
 fn transport_changed(old: &PlayerState, next: &PlayerState) -> bool {
@@ -622,7 +634,10 @@ impl Engine {
             pending_auto: false,
             auto_skips: 0,
             load_timeout: TRACK_LOAD_TIMEOUT,
+            mute_after: MUTE,
             device_losses: Vec::new(),
+            output_tries: 0,
+            own_output: false,
         }
     }
 
@@ -1143,7 +1158,7 @@ impl Engine {
         let from = if self.active.is_some() { "the download" } else { "the disk" };
         note!("player", "{} opens from {from}: format {format}, {sample_rate} Hz, {} ms", track.uri, audio.duration_ms());
         let output = AudioOutput::play_on(
-            (self.output.0.as_deref(), self.output.1),
+            (self.output.0.as_deref(), self.output.1, self.own_output),
             audio.levelled(self.gain(&track.uri)),
             self.way(&track),
             track.duration_ms,
@@ -1163,10 +1178,7 @@ impl Engine {
     ) {
         let player = match output {
             Ok(p) => p,
-            Err(e) => {
-                self.fail(format!("Audio output error: {e}"));
-                return;
-            }
+            Err(e) => return self.output_refused(&e),
         };
         let duration_ms = if duration_ms == 0 {
             player.total_ms()
@@ -1199,6 +1211,46 @@ impl Engine {
         self.player = Some(player);
         self.run_active(duration_ms);
         self.end_blend();
+    }
+
+    /// A device that is just being connected does not open at once. That says nothing about the song, so the song waits
+    /// for it, and stays where it is when it never comes.
+    fn output_refused(&mut self, error: &str) {
+        note!("player", "the output does not open: {error}");
+        let Some(wait) = OUTPUT_WAITS.get(self.output_tries) else { return self.mute() };
+        self.output_tries += 1;
+        if cfg!(windows) && self.output_tries == 2 && !self.own_output {
+            note!("player", "takes the other way to the output");
+            self.own_output = true;
+        }
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(*wait) {
+            if self.drain_during_load() {
+                self.output_tries = 0;
+                if self.stop_requested {
+                    self.release_load(None);
+                }
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        self.pending = self.state.now_playing.clone();
+        self.pending_auto = false;
+    }
+
+    /// Pauses at the same place, because nothing can be heard. The next press on play tries it again.
+    fn mute(&mut self) {
+        let at = self.pending_seek.unwrap_or(self.state.position_ms);
+        note!("player", "waits at {at} ms for an output");
+        self.output_tries = 0;
+        self.player = None;
+        self.defer_seek(Some(at), false);
+        self.state.position_ms = at;
+        self.state.audio_loading = false;
+        self.state.playing = false;
+        self.state.paused = true;
+        self.state.mute_serial = self.state.mute_serial.wrapping_add(1);
+        self.publish();
     }
 
     fn begin_track(&mut self, track: Track) -> Track {
@@ -1328,6 +1380,7 @@ impl Engine {
                     return false;
                 }
                 self.output = output;
+                (self.output_tries, self.own_output) = (0, false);
                 if let Some(stream) = self.player.take() {
                     self.defer_seek(Some(stream.position_ms()), false);
                     stream.fade_out(Duration::from_millis(120));
@@ -1471,6 +1524,8 @@ impl Engine {
         let mut stands = (0, Instant::now());
         // Since when the output takes nothing of a song that is all there, and whether that is written down.
         let mut mute = (0, Instant::now(), false);
+        // What was heard of it, as long as the output is not trusted again.
+        let mut heard = (self.pending_seek.unwrap_or(self.state.position_ms), 0);
         loop {
             loop {
                 let cmd = match self.rx.try_recv() {
@@ -1650,9 +1705,21 @@ impl Engine {
             if arrived.is_none() || pos != stands.0 {
                 stands = (pos, Instant::now());
             }
+            if self.output_tries > 0 {
+                let step = pos.saturating_sub(heard.0);
+                heard = (pos, heard.1 + if step < 1000 { step } else { 0 });
+                if heard.1 >= 1000 {
+                    self.output_tries = 0;
+                }
+            }
             if arrived.is_some() || !self.state.playing || pos != mute.0 {
                 mute = (pos, Instant::now(), false);
-            } else if !mute.2 && mute.1.elapsed() >= MUTE {
+            } else if mute.1.elapsed() >= self.mute_after * 2 {
+                self.player = None;
+                self.defer_seek(Some(pos), false);
+                self.output_refused("it takes nothing");
+                return;
+            } else if !mute.2 && mute.1.elapsed() >= self.mute_after {
                 note!("player", "the output takes nothing since {pos} ms");
                 mute.2 = true;
             }
@@ -1704,7 +1771,9 @@ impl Engine {
             return;
         }
         if self.device_losses.len() > 4 {
-            self.fail("Audio output error: the output device keeps disconnecting".into());
+            note!("player", "the output keeps disconnecting");
+            self.device_losses.clear();
+            self.mute();
             return;
         }
         if !cfg!(test) {
@@ -2250,16 +2319,65 @@ mod tests {
         assert_eq!(id(&engine.pending.take().unwrap()), "a");
         assert_eq!(engine.pending_seek, Some(42_000));
         for _ in 0..4 {
+            engine.pending = None;
             engine.state.playing = true;
             engine.reopen_output(42_000);
         }
-        assert!(engine.state.error.is_some() && !engine.state.playing);
+        assert!(engine.pending.is_none() && engine.state.paused && !engine.state.playing);
+        assert_eq!((engine.state.mute_serial, engine.state.error_serial), (1, 0), "no fault of the song");
+        assert_eq!((engine.state.position_ms, engine.pending_seek), (42_000, Some(42_000)));
 
-        engine.device_losses.clear();
         engine.pending = None;
         engine.state.playing = false;
         engine.reopen_output(1_000);
         assert!(engine.pending.is_none());
+    }
+
+    /// Headphones were connected: the song that played was passed over, and so was every one after it.
+    #[test]
+    fn a_song_waits_for_an_output_that_does_not_open_yet() {
+        let (mut engine, tx) = engine();
+        let refused = || Err("build output stream: the device is not there".to_owned());
+        engine.defer_seek(Some(42_000), false);
+        for n in 0..OUTPUT_WAITS.len() {
+            let song = engine.begin_track(track("a"));
+            engine.start_output(refused(), song.duration_ms, 2, 44_100);
+            assert_eq!(id(&engine.pending.take().unwrap()), "a", "try {n}");
+            assert_eq!(engine.pending_seek, Some(42_000));
+            assert!(engine.state.audio_loading && engine.state.is_on());
+        }
+        engine.begin_track(track("a"));
+        engine.start_output(refused(), 0, 2, 44_100);
+        assert!(engine.pending.is_none() && engine.state.paused && !engine.state.audio_loading);
+        assert_eq!((engine.state.mute_serial, engine.state.error_serial, engine.state.position_ms), (1, 0, 42_000));
+        assert_eq!(engine.own_output, cfg!(windows), "something in the usual way may be broken until the next start");
+        assert!(engine.apply_meta_command(PlayerCommand::SetPaused(false)), "play tries it again");
+        assert_eq!((id(&engine.pending.take().unwrap()), engine.pending_seek), ("a".into(), Some(42_000)));
+
+        // Another song is chosen meanwhile.
+        engine.begin_track(track("a"));
+        tx.send(PlayerCommand::PlayContext { uri: "spotify:album:x".into(), tracks: vec![track("b")], start: 0 }).unwrap();
+        engine.start_output(refused(), 0, 2, 44_100);
+        assert_eq!((id(&engine.pending.take().unwrap()), engine.pending_seek), ("b".into(), None));
+    }
+
+    #[test]
+    fn an_output_that_takes_nothing_is_opened_again() {
+        rustify_audio::set_silent_output(true);
+        let (mut engine, _tx) = engine();
+        engine.mute_after = Duration::from_millis(100);
+        let audio = rustify_audio::GrowingAudio::in_memory();
+        audio.push(&wav()).unwrap();
+        audio.finish();
+        let decoder = StreamDecoder::growing(audio).unwrap();
+        let output = AudioOutput::play_decoder(decoder, Way::PLAIN, LENGTH_MS, None, engine.eq.clone(), 1., "dry").unwrap();
+        // The player believes that it plays.
+        output.pause();
+        engine.begin_track(track("a"));
+        engine.start_output(Ok(output), LENGTH_MS, 2, 44_100);
+        assert_eq!(id(&engine.pending.take().unwrap()), "a");
+        assert_eq!((engine.output_tries, engine.state.error_serial), (1, 0));
+        assert!(engine.pending_seek.is_some() && engine.player.is_none());
     }
 
     #[test]

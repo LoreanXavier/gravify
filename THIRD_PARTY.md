@@ -138,6 +138,7 @@ docs/independence.md.
 - cipher 0.4.4: MIT OR Apache-2.0
 - clipboard-win 5.5.1 (Windows): BSL-1.0
 - codespan-reporting 0.13.1: Apache-2.0
+- color_quant 1.1.0: MIT
 - compression-codecs 0.4.49: MIT OR Apache-2.0
 - compression-core 0.4.34: MIT OR Apache-2.0
 - concurrent-queue 2.5.0 (Linux): Apache-2.0 OR MIT
@@ -207,6 +208,7 @@ docs/independence.md.
 - gethostname 1.1.0 (Linux): Apache-2.0
 - getrandom 0.2.17: MIT OR Apache-2.0
 - getrandom 0.4.4: MIT OR Apache-2.0
+- gif 0.14.2: MIT OR Apache-2.0
 - gpu-allocator 0.28.0 (Windows, Linux): MIT OR Apache-2.0
 - h2 0.4.21: MIT
 - half 2.7.1: MIT OR Apache-2.0
@@ -344,9 +346,9 @@ docs/independence.md.
 - rustc-hash 1.1.0: Apache-2.0/MIT
 - rustc-hash 2.1.5: Apache-2.0 OR MIT
 - rustfft 6.4.1: MIT OR Apache-2.0
-- rustify-audio 0.9.1: MIT
-- rustify-core 0.9.1: MIT
-- rustify-player 0.9.1: MIT
+- rustify-audio 0.9.2: MIT
+- rustify-core 0.9.2: MIT
+- rustify-player 0.9.2: MIT
 - rustix 0.38.44 (Linux): Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustix 1.1.7 (Linux, macOS): Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustls-pki-types 1.16.0: MIT OR Apache-2.0
@@ -454,6 +456,7 @@ docs/independence.md.
 - wayland-protocols-plasma 0.3.12 (Linux): MIT
 - wayland-protocols-wlr 0.3.12 (Linux): MIT
 - wayland-sys 0.31.11 (Linux): MIT
+- weezl 0.1.12: MIT OR Apache-2.0
 - wgpu 30.0.2: MIT OR Apache-2.0
 - wgpu-core 30.0.2: MIT OR Apache-2.0
 - wgpu-core-deps-apple 30.0.2 (macOS): MIT OR Apache-2.0
@@ -992,7 +995,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~~~
 
-## aes 0.8.4; ahash 0.8.17; arrayvec 0.7.9; as-raw-xcb-connection 1.0.1; async-channel 2.5.0; async-compression 0.4.54; async-executor 1.14.1; async-io 2.7.0; async-lock 3.5.0; async-process 2.6.0; async-signal 0.2.15; async-task 4.8.0; atomic-waker 1.1.2; atspi 0.29.0; atspi-common 0.13.0; atspi-proxies 0.13.0; base64 0.22.1; base64 0.23.1; bit-set 0.10.0; bit-vec 0.9.1; bitflags 1.3.2; bitflags 2.13.2; block-buffer 0.12.3; blocking 1.7.0; bumpalo 3.20.4; bytemuck 1.25.2; cfg-if 1.0.5; chacha20 0.10.2; cipher 0.4.4; codespan-reporting 0.13.1; compression-codecs 0.4.49; compression-core 0.4.34; concurrent-queue 2.5.0; const-oid 0.10.3; core-foundation 0.10.1; core-foundation 0.9.4; core-foundation-sys 0.8.7; core-graphics 0.23.2; core-graphics-types 0.1.3; core_detect 1.0.0; coreaudio-rs 0.14.2; cpal 0.18.2; cpufeatures 0.2.17; cpufeatures 0.3.2; crossbeam-utils 0.8.23; crypto-common 0.1.7; crypto-common 0.2.2; ctr 0.9.2; digest 0.11.3; downcast-rs 1.2.1; encoding_rs 0.8.44; equivalent 1.0.3; errno 0.3.15; event-listener 5.4.2; event-listener-strategy 0.5.4; fastrand 2.5.0; fixedbitset 0.5.9; flate2 1.2.0; fnv 1.0.7; form_urlencoded 1.2.3; futures-lite 2.7.0; gethostname 1.1.0; hashbrown 0.15.5; hashbrown 0.16.1; hashbrown 0.17.2; hashlink 0.10.0; httparse 1.10.1; httpdate 1.0.4; hybrid-array 0.4.16; hyper-tls 0.6.0; idna 1.1.0; idna_adapter 1.2.2; indexmap 2.15.0; inout 0.1.4; lazy_static 1.5.1; linux-raw-sys 0.12.1; linux-raw-sys 0.4.15; lock_api 0.4.14; log 0.4.35; mime 0.3.18; num-complex 0.4.6; num-integer 0.1.47; num-traits 0.2.19; once_cell 1.21.4; openssl-probe 0.2.2; ordered-stream 0.2.1; parking 2.2.1; parking_lot 0.12.5; parking_lot_core 0.9.12; percent-encoding 2.3.2; petgraph 0.8.3; piper 0.2.5; png 0.18.1; polling 3.12.0; pollster 1.0.3; presser 0.3.1; primal-check 0.3.4; profiling 1.0.18; prost 0.11.9; raw-window-metal 1.1.0; renderdoc-sys 1.1.0; ring 0.17.14, src/polyfill/once_cell; roxmltree 0.21.3; rust-glass 0.4.0; rustc-hash 1.1.0; rustix 0.38.44; rustix 1.1.7; scoped-tls 1.0.1; scopeguard 1.2.0; security-framework 3.7.0; security-framework-sys 2.17.0; self_cell 1.3.0; sha1 0.11.0; signal-hook-registry 1.4.9; siphasher 1.0.6; smallvec 1.16.7; smol_str 0.2.2; smol_str 0.3.7; socket2 0.6.7; spirv 0.4.0+sdk-1.4.341.0; stable_deref_trait 1.2.1; static_assertions 1.1.0; swash 0.2.11; sys-locale 0.3.2; system-configuration 0.8.0; system-configuration-sys 0.6.0; tempfile 3.27.0; tinyvec 1.13.3; ttf-parser 0.25.1; tungstenite 0.30.0; unicode-bidi 0.3.18; unicode-linebreak 0.1.5; unicode-normalization 0.1.26; unicode-segmentation 1.14.0; unicode-width 0.2.3; url 2.5.9; utf16_iter 1.1.0; utf8_iter 1.1.0; utf_types 1.0.0; uuid 1.30.0; wl-clipboard-rs 0.9.5; write16 1.0.0; x11rb 0.13.2; x11rb-protocol 0.13.2; yazi 0.2.2; zeno 0.3.3; zeroize 1.9.2; zune-core 0.5.6; zune-jpeg 0.5.19
+## aes 0.8.4; ahash 0.8.17; arrayvec 0.7.9; as-raw-xcb-connection 1.0.1; async-channel 2.5.0; async-compression 0.4.54; async-executor 1.14.1; async-io 2.7.0; async-lock 3.5.0; async-process 2.6.0; async-signal 0.2.15; async-task 4.8.0; atomic-waker 1.1.2; atspi 0.29.0; atspi-common 0.13.0; atspi-proxies 0.13.0; base64 0.22.1; base64 0.23.1; bit-set 0.10.0; bit-vec 0.9.1; bitflags 1.3.2; bitflags 2.13.2; block-buffer 0.12.3; blocking 1.7.0; bumpalo 3.20.4; bytemuck 1.25.2; cfg-if 1.0.5; chacha20 0.10.2; cipher 0.4.4; codespan-reporting 0.13.1; compression-codecs 0.4.49; compression-core 0.4.34; concurrent-queue 2.5.0; const-oid 0.10.3; core-foundation 0.10.1; core-foundation 0.9.4; core-foundation-sys 0.8.7; core-graphics 0.23.2; core-graphics-types 0.1.3; core_detect 1.0.0; coreaudio-rs 0.14.2; cpal 0.18.2; cpufeatures 0.2.17; cpufeatures 0.3.2; crossbeam-utils 0.8.23; crypto-common 0.1.7; crypto-common 0.2.2; ctr 0.9.2; digest 0.11.3; downcast-rs 1.2.1; encoding_rs 0.8.44; equivalent 1.0.3; errno 0.3.15; event-listener 5.4.2; event-listener-strategy 0.5.4; fastrand 2.5.0; fixedbitset 0.5.9; flate2 1.2.0; fnv 1.0.7; form_urlencoded 1.2.3; futures-lite 2.7.0; gethostname 1.1.0; gif 0.14.2; hashbrown 0.15.5; hashbrown 0.16.1; hashbrown 0.17.2; hashlink 0.10.0; httparse 1.10.1; httpdate 1.0.4; hybrid-array 0.4.16; hyper-tls 0.6.0; idna 1.1.0; idna_adapter 1.2.2; indexmap 2.15.0; inout 0.1.4; lazy_static 1.5.1; linux-raw-sys 0.12.1; linux-raw-sys 0.4.15; lock_api 0.4.14; log 0.4.35; mime 0.3.18; num-complex 0.4.6; num-integer 0.1.47; num-traits 0.2.19; once_cell 1.21.4; openssl-probe 0.2.2; ordered-stream 0.2.1; parking 2.2.1; parking_lot 0.12.5; parking_lot_core 0.9.12; percent-encoding 2.3.2; petgraph 0.8.3; piper 0.2.5; png 0.18.1; polling 3.12.0; pollster 1.0.3; presser 0.3.1; primal-check 0.3.4; profiling 1.0.18; prost 0.11.9; raw-window-metal 1.1.0; renderdoc-sys 1.1.0; ring 0.17.14, src/polyfill/once_cell; roxmltree 0.21.3; rust-glass 0.4.0; rustc-hash 1.1.0; rustix 0.38.44; rustix 1.1.7; scoped-tls 1.0.1; scopeguard 1.2.0; security-framework 3.7.0; security-framework-sys 2.17.0; self_cell 1.3.0; sha1 0.11.0; signal-hook-registry 1.4.9; siphasher 1.0.6; smallvec 1.16.7; smol_str 0.2.2; smol_str 0.3.7; socket2 0.6.7; spirv 0.4.0+sdk-1.4.341.0; stable_deref_trait 1.2.1; static_assertions 1.1.0; swash 0.2.11; sys-locale 0.3.2; system-configuration 0.8.0; system-configuration-sys 0.6.0; tempfile 3.27.0; tinyvec 1.13.3; ttf-parser 0.25.1; tungstenite 0.30.0; unicode-bidi 0.3.18; unicode-linebreak 0.1.5; unicode-normalization 0.1.26; unicode-segmentation 1.14.0; unicode-width 0.2.3; url 2.5.9; utf16_iter 1.1.0; utf8_iter 1.1.0; utf_types 1.0.0; uuid 1.30.0; weezl 0.1.12; wl-clipboard-rs 0.9.5; write16 1.0.0; x11rb 0.13.2; x11rb-protocol 0.13.2; yazi 0.2.2; zeno 0.3.3; zeroize 1.9.2; zune-core 0.5.6; zune-jpeg 0.5.19
 
 ~~~~~~
                               Apache License
@@ -2454,6 +2457,32 @@ SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
 FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+~~~~~~
+
+## color_quant 1.1.0
+
+~~~~~~
+The MIT License (MIT)
+
+Copyright (c) 2016 PistonDevelopers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~~~
 
 ## const-oid 0.10.3; cpufeatures 0.3.2
@@ -5473,6 +5502,32 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+~~~~~~
+
+## gif 0.14.2
+
+~~~~~~
+The MIT License (MIT)
+
+Copyright (c) 2015 nwin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~~~
 
 ## gpu-allocator 0.28.0
@@ -10565,7 +10620,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~~~
 
-## rustify-audio 0.9.1; rustify-core 0.9.1; rustify-player 0.9.1
+## rustify-audio 0.9.2; rustify-core 0.9.2; rustify-player 0.9.2
 
 ~~~~~~
 MIT License
@@ -10591,7 +10646,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~~~
 
-## rustify-core 0.9.1, src/playplay/data; PlayPlay module, data from SpotiRip-Lossless
+## rustify-core 0.9.2, src/playplay/data; PlayPlay module, data from SpotiRip-Lossless
 
 ~~~~~~
 # PlayPlay clean-room resources
@@ -14045,6 +14100,32 @@ if necessary.  Here is a sample; alter the names:
   Ty Coon, President of Vice
 
 That's all there is to it!
+~~~~~~
+
+## weezl 0.1.12
+
+~~~~~~
+The MIT License (MIT)
+
+Copyright (c) HeroicKatora 2020
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~~~
 
 ## windows 0.62.2; windows-collections 0.3.2; windows-core 0.62.2; windows-future 0.3.2; windows-link 0.101.0; windows-link 0.2.1; windows-numerics 0.3.1; windows-registry 0.101.0; windows-result 0.101.0; windows-result 0.4.1; windows-strings 0.101.0; windows-strings 0.5.1; windows-sys 0.52.0; windows-sys 0.61.2; windows-targets 0.52.6; windows-threading 0.2.1; windows_x86_64_msvc 0.52.6

@@ -741,3 +741,26 @@ fn a_closed_card_shows_the_next_line_at_every_size() {
     }
     assert!(seen.iter().all(|(.., room)| *room > 20.), "{seen:#?}");
 }
+
+/// A line ends and the next one comes while the window is smaller than anything can stand in.
+#[test]
+fn the_lines_go_on_in_a_window_without_room() {
+    let sizes = [(800, 600), (240, 52), (240, 90), (240, 130), (240, 160), (300, 200), (400, 64), (120, 20), (1, 1)];
+    for page in ["/", "/miniplayer/lyrics"] {
+        for (width, height) in sizes {
+            let mut l = Lab::new(&Setup { page: page.into(), ..Default::default() }).unwrap();
+            give(&mut l, every_four(&BOATS));
+            play_at(&mut l, 3000, true);
+            if page == "/" {
+                click(&mut l, "lyrics-button");
+            }
+            l.wait(900);
+            l.step(&Step::Resize(width, height)).unwrap();
+            l.wait(200);
+            for ms in [5900, 30_000, 9_900] {
+                play_at(&mut l, ms, true);
+                l.wait(400);
+            }
+        }
+    }
+}

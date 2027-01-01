@@ -5,7 +5,7 @@ use super::manage::line;
 use crate::job::{Job, Progress};
 use crate::menus::Subject;
 use crate::singing::score::is_pause;
-use crate::theme::{radius, Text, ACCENT, DARK, ELEVATED, GREEN, TINTED};
+use crate::theme::{radius, Text, ACCENT, DARK, GREEN, RAISED, TINTED};
 use crate::widgets::{self, Entry, Fill, Size};
 use crate::words::{clock, count, percent, put, t};
 use crate::{Icon, View};
@@ -13,7 +13,7 @@ use gravify_model::{EntityCard, HomePage, PlaylistItem, PlaylistItemContent, Tra
 use gravify_state::builtin::{duplicates, BuiltIn, Change, Group, Intent, Rule};
 use gravify_state::music::{Item, Sort};
 use gravify_state::{
-    Action, App, Dialog, Failure, Location, Message, PlayingKind, Query, QueueRow, Route, Rows, Setting,
+    Action, App, BarButton, Dialog, Failure, Location, Message, PlayingKind, Query, QueueRow, Route, Rows, Setting,
 };
 use rust_glass::input::Key;
 use rust_glass::prelude::*;
@@ -164,7 +164,7 @@ fn card(ui: &mut Ui, v: &mut View, area: Rect, one: BuiltIn, words: &Words) {
     if r.hovered {
         ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
     }
-    ui.painter().fill(area, *radius::CARD, if r.hovered { ELEVATED.highlight } else { ELEVATED.base });
+    ui.painter().fill(area, *radius::CARD, if r.hovered { RAISED.highlight } else { RAISED.base });
     let lit = crate::motion::fade(ui.ctx, id, on, crate::motion::CONTROL_MS, crate::motion::Curve::PRODUCTIVE);
     let tile = rect(area.min.x + 12., area.min.y + 12., 40., 40.);
     ui.painter().fill(tile, *radius::BASE, TINTED.base.lerp(*GREEN, lit));
@@ -265,7 +265,7 @@ const IN_PLAYER: [(BuiltIn, f32); 5] = [
     (BuiltIn::VolumeNumber, NUMBER),
 ];
 
-/// Those that are on and have room in the player.
+/// Those that are on, were not taken out of the bar and have room in the player.
 #[derive(Clone, Copy)]
 pub(crate) struct InPlayer {
     shown: [bool; IN_PLAYER.len()],
@@ -282,7 +282,9 @@ impl InPlayer {
 
 pub(crate) fn in_player(app: &App, room: f32) -> InPlayer {
     let mut found = InPlayer { shown: [false; IN_PLAYER.len()], width: 0., all: true };
-    for (i, (_, width)) in IN_PLAYER.into_iter().enumerate().filter(|(_, (one, _))| app.has(*one)) {
+    // The number belongs to the slider.
+    let shows = |one| app.shows(BarButton::of(one).unwrap_or(BarButton::Volume));
+    for (i, (_, width)) in IN_PLAYER.into_iter().enumerate().filter(|(_, (one, _))| app.has(*one) && shows(*one)) {
         found.all &= found.width + width <= room;
         if !found.all {
             break;
@@ -293,9 +295,9 @@ pub(crate) fn in_player(app: &App, room: f32) -> InPlayer {
     found
 }
 
-/// The buttons between the older ones and the lyrics button. Returns where the next one goes.
-pub(crate) fn player_buttons(ui: &mut Ui, v: &mut View, x: f32, y: f32, shown: InPlayer) -> f32 {
-    super::song::buttons(ui, v, x, y, shown)
+/// The buttons between the older ones and the lyrics button, `apart` from each other. Returns where the next one goes.
+pub(crate) fn player_buttons(ui: &mut Ui, v: &mut View, x: f32, y: f32, shown: InPlayer, apart: f32) -> f32 {
+    super::song::buttons(ui, v, x, y, shown, apart)
 }
 
 fn volume_text(v: &View) -> String {

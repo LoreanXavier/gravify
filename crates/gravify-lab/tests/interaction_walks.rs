@@ -629,10 +629,12 @@ fn library_and_player_bar_controls_walk() {
     hover(&mut p, "volume-slider");
     p.step(&Step::Wheel(2.0)).unwrap();
     assert_eq!(p.effects().len(), before_vol);
-    // P64: empty player bar right-click and double-click do nothing. The names end further left with any font.
+    // P64: a right click on the empty player bar offers its buttons, a double click does nothing. The names end further
+    // left with any font.
     let before_win = p.window_requests().len();
     p.step(&Step::RightClick(Target::At(400.0, 866.0))).unwrap();
-    assert!(!seen(&p, "context-menu"));
+    assert!(seen(&p, "menu-item: Full screen"));
+    key(&mut p, "Escape");
     p.step(&Step::DoubleClick(Target::At(400.0, 866.0))).unwrap();
     assert_eq!(p.window_requests().len(), before_win);
 }

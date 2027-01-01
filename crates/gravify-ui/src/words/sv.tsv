@@ -456,6 +456,7 @@ Your listening history will appear here	Din lyssningshistorik visas här
 Can't play the current song.	Det går inte att spela den här låten.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Ingen ljudutgång hittades, så inget hörs. Starta PipeWire eller PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Ingen ljudutgång hittades, så inget hörs. Anslut hörlurar eller högtalare.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Dina hörlurar eller högtalare svarar inte, så låten väntar. Tryck på spela för att försöka igen.
 The player didn't start, so nothing can be played.	Spelaren startade inte, så inget kan spelas.
 Unable to play	Det går inte att spela
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify begränsar nya låtar just nu. Nytt försök om {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mixen kunde inte dupliceras. Försök igen.
 # Jam
 Start a Jam	Starta ett Jam
+Starting a Jam needs Premium. With a link you can join one.	Du behöver Premium för att starta ett Jam. Med en länk kan du gå med i ett.
+A Jam is not available for this account.	Jam är inte tillgängligt för det här kontot.
+This is not the link of a Jam.	Det här är inte länken till ett Jam.
+Paste the link you were sent.	Klistra in länken du har fått.
+Join a Jam	Gå med i ett Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	På en telefon öppnar länken Spotify. I gravify klistrar dina vänner in den i den här panelen.
+Link	Länk
 Guest	Gäst
 Host	Värd
 Join	Gå med
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Välj det här om du är med på distans
 Choose if you're joining in person	Välj det här om du är på plats
 Auto-invite people nearby to a Jam	Bjud automatiskt in personer i närheten till ett Jam
 Let others change what's playing	Låt andra ändra vad som spelas
-Let others change the volume	Låt andra ändra volymen
 You can start a Jam anytime by using the right-click menu.	Du kan starta ett Jam när som helst från högerklicksmenyn.
 Only the host can do this. You can right click on a track to add it to the queue.	Bara värden kan göra detta. Du kan högerklicka på en låt för att lägga till den i kön.
 You’ve left the Jam.	Du har lämnat Jammet.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Alla kan nu styra 
 Only you can control what's playing now. Guests can still add to the Queue.	Nu är det bara du som kan styra vad som spelas. Gäster kan fortfarande lägga till i kön.
 You can now control what's playing and add to the Queue.	Du kan nu styra vad som spelas och lägga till i kön.
 Only the host can control what's playing now. You can still add to the Queue.	Nu är det bara värden som kan styra vad som spelas. Du kan fortfarande lägga till i kön.
-Everyone on this speaker can now change its volume.	Alla på den här högtalaren kan nu ändra volymen.
-Only you can change the speaker volume for this session.	I det här Jammet är det bara du som kan ändra högtalarens volym.
-Only the host can change the speaker volume.	Bara värden kan ändra högtalarens volym.
 # Questions and forms
 Delete from Your Library?	Vill du radera från Ditt bibliotek?
 This will delete {0} from Your Library.	{0} raderas från Ditt bibliotek.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Det är gjort för en nyare version 
 It has no colors.	Det har inga färger.
 Edit theme	Redigera tema
 My {0}	Min {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Varje ändring syns direkt i hela fönstret. Du kan titta på andra sidor och komma tillbaka.
+Every change is seen in the whole window at once.	Varje ändring syns direkt i hela fönstret.
+Do you want to save your unsaved changes?	Vill du spara dina osparade ändringar?
+If you don't save them, the changes to {0} are lost.	Om du inte sparar dem går ändringarna i {0} förlorade.
+Don't save	Spara inte
 Colors	Färger
 Accent	Accent
 Background	Bakgrund
@@ -1570,7 +1577,6 @@ Show the lyrics later	Visa låttexten senare
 Show the lyrics earlier	Visa låttexten tidigare
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Över 0 kommer låttexten tidigare. gravify minns det för den här låten.
 Back to the usual timing	Tillbaka till vanlig timing
-Full screen	Helskärm
 Mode	Läge
 Synced	Synkad
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Vill du ta bort {0} låtar från dina Gi
 Quit gravify	Avsluta gravify
 Estimated key: {0}	Uppskattad tonart: {0}
 An estimate, may be wrong	En uppskattning, kan vara fel
+Picture size	Bildstorlek
+Fill the window	Fyll fönstret
+Show all of it	Visa hela
+Position	Placering
+Movement	Rörelse
+Slow	Långsam
+Stands still	Står still
+Drag to move it.	Dra för att flytta den.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Bilden kan inte öppnas. gravify läser JPEG-, PNG-, GIF- och WebP-filer på upp till 256 MB.
+A light picture shows best behind a light theme.	En ljus bild syns bäst bakom ett ljust tema.
+A dark picture shows best behind a dark theme.	En mörk bild syns bäst bakom ett mörkt tema.
+Strip at the right edge	Remsa vid högerkanten
+It opens the Now playing view. Without it, the player bar has a button for that.	Den öppnar vyn ”Spelas nu”. Utan den har spelarfältet en knapp för det.
+Buttons in the player bar	Knappar i spelarfältet
+A right click on the bar opens the same list.	Högerklicka på fältet för att öppna samma lista.
+Miniplayer	Minispelare
+Full screen	Helskärm
+Other font	Annat typsnitt
+Find a font	Hitta ett typsnitt
+No installed font has this name.	Inget installerat typsnitt heter så.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} är inte installerat på den här datorn. gravify använder sitt eget typsnitt i stället.
+{0} has no letters. gravify uses its own font instead.	{0} har inga bokstäver. gravify använder sitt eget typsnitt i stället.

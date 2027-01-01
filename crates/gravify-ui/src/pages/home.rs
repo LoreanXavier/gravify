@@ -1,7 +1,7 @@
 //! Behavior: docs/spec/home.md.
 use super::discover::{self, Filter};
 use crate::motion::{self, fade, transition, Curve};
-use crate::theme::{self, radius, Text, DARK, ELEVATED, GREEN, TINTED};
+use crate::theme::{self, radius, Text, DARK, GREEN, RAISED, TINTED};
 use crate::widgets::{self, Shape, Shelf, TopBar};
 use crate::words::t;
 use crate::{Icon, View};
@@ -533,7 +533,7 @@ fn feed(ui: &mut Ui, v: &mut View, group: &[HomeSection], hero: bool) {
 fn big_card(ui: &mut Ui, v: &mut View, area: Rect, section: &HomeSection, card: &EntityCard) {
     let id = ui.make_id(("feed", &card.uri));
     let r = discover::entity(ui, v, id, area, card);
-    let color = card.color.map_or(ELEVATED.highlight, widgets::solid);
+    let color = card.color.map_or(RAISED.highlight, widgets::solid);
     ui.painter().gradient(area, *radius::PANEL, theme::tinted(color), DARK.highlight, vec2(0., 1.));
     let inner = area.shrink(20.);
     let icon = match section.header.icon.as_deref() {
@@ -588,7 +588,7 @@ fn big_card(ui: &mut Ui, v: &mut View, area: Rect, section: &HomeSection, card: 
             let text = v.pretty(ui, description, Text::Small, inner.width(), if expanded { 4 } else { 1 });
             let at = vec2(inner.min.x, inner.max.y - 92. - text.size.y);
             if expanded {
-                ui.painter().fill(Rect { min: at - vec2(4., 4.), max: inner.max }, *radius::BASE, DARK.highlight);
+                ui.painter().fill(Rect { min: at - vec2(4., 4.), max: inner.max }, *radius::BASE, RAISED.base);
             }
             ui.painter().text(at, &text, DARK.text);
             let button = widgets::button(

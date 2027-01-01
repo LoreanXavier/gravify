@@ -18,7 +18,8 @@ httpdate = "1"
 iana-time-zone = "0.1"
 icu_normalizer = "2"
 notify = { version = "8", default-features = false, features = ["macos_kqueue"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+gif = { version = "0.14", default-features = false, features = ["std", "raii_no_panic"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 percent-encoding = "2"
 reqwest = { workspace = true, features = ["blocking"] }
 gravify-translate = { path = "../gravify-translate" }

@@ -57,7 +57,7 @@ pub(crate) use episode::{length_line, listened, one_line};
 pub(crate) use groove::Groove;
 pub(crate) use links::text_links;
 pub use menu::{draw_open as draw_menus, Entry, Open};
-pub(crate) use moves::Cues;
+pub(crate) use moves::{Cues, Pose};
 pub use page::{header, header_size, scroll_page, view, Header, TopBar};
 pub(crate) use picture::{canvas_still, has_sign, header_picture, picture_closer, picture_plain, playing_sign};
 pub use picture::{episodes_cover, equalizer, liked_cover, mosaic, picture, picture_tinted, stacked, Blank, Shape};

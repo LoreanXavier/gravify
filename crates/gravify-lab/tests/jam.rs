@@ -30,7 +30,7 @@ fn open(l: &mut Lab, token: &str) {
 }
 fn started(l: &Lab) {
     assert_eq!(l.app().jam.role(), Role::Host);
-    assert_eq!(l.app().panels.right_panel.open(), Some(RightPanel::Queue));
+    assert_eq!(l.app().panels.right_panel.open(), Some(RightPanel::Jam));
     assert!(l.effects().iter().any(|e| matches!(e,Effect::Copy(link) if link.ends_with("/socialsession/exampleJam"))));
     assert!(l.app().toasts.shown().iter().any(|n| n.text == Message::LinkCopied));
     assert!(found(l, "jam-qr-code"));
@@ -64,9 +64,10 @@ fn j2_open_link_then_explicitly_join_or_cancel() {
 fn j3_invite_card_copy_end_and_leave() {
     for (mode, label) in [("one", Prompt::End), ("guest", Prompt::Leave)] {
         let mut l = page(mode);
-        click(&mut l, "jam-invite");
+        // The queue keeps one line of it.
         assert!(!found(&l, "jam-qr-code"));
-        click(&mut l, "jam-invite");
+        click(&mut l, "jam-avatars");
+        assert!(found(&l, "jam-qr-code"));
         click(&mut l, "jam-copy");
         assert!(l.effects().iter().any(|e| matches!(e, Effect::Copy(_))));
         click(&mut l, "jam-end");
@@ -81,19 +82,21 @@ fn j3_invite_card_copy_end_and_leave() {
 #[test]
 fn j4_host_permissions_and_guest_queue_only() {
     let mut l = page("host");
+    click(&mut l, "jam-avatars");
     click(&mut l, "queueOnlyMode");
-    click(&mut l, "participantVolumeControl");
     let s = l.app().jam.session.as_ref().unwrap();
     assert!(s.queue_only);
-    assert_eq!(s.volume, Some(false));
     assert!(l.app().toasts.shown().iter().any(|n| matches!(n.text, Message::Jam(Notice::Control { only: true, .. }))));
     let mut guest = page("queue-only");
+    click(&mut guest, "jam-avatars");
     assert!(!found(&guest, "queueOnlyMode"));
     guest.act(Action::TogglePlay);
     guest.act(Action::SetVolume(0.8));
     guest.act(Action::Player(Command::AddToQueue([Uri::track("test")].into())));
     assert!(guest.effects().iter().any(|e| matches!(e, Effect::Player(Command::AddToQueue(_)))));
-    assert!(!guest.effects().iter().any(|e| matches!(e, Effect::Player(Command::Resume | Command::SetVolume(_)))));
+    assert!(!guest.effects().iter().any(|e| matches!(e, Effect::Player(Command::Resume))));
+    // Everybody listens at their own volume.
+    assert!(guest.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetVolume(v)) if *v == 0.8)));
 }
 #[test]
 fn j5_guest_profile_menu_and_removal() {
@@ -115,12 +118,71 @@ fn j5_guest_profile_menu_and_removal() {
     assert_eq!(small.app().jam.session.as_ref().unwrap().members.len(), 1);
 }
 #[test]
-fn j6_connect_bar_reopens_shared_queue() {
+fn j6_every_way_leads_back_to_the_jam() {
     let mut l = page("host");
-    click(&mut l, "close-panel");
-    click(&mut l, "connect-bar-jam");
-    assert_eq!(l.app().panels.right_panel.open(), Some(RightPanel::Queue));
     assert!(found(&l, "jam-added-by"));
+    for way in ["connect-bar-jam", "jam-button"] {
+        click(&mut l, "close-panel");
+        assert_ne!(l.app().panels.right_panel.open(), Some(RightPanel::Jam));
+        click(&mut l, way);
+        assert_eq!(l.app().panels.right_panel.open(), Some(RightPanel::Jam), "{way}");
+        assert!(found(&l, "jam-member"));
+    }
+    click(&mut l, "close-panel");
+    click(&mut l, "Create");
+    click(&mut l, "global-create-jam");
+    assert_eq!(l.app().panels.right_panel.open(), Some(RightPanel::Jam));
+    assert!(!l.effects().iter().any(|e| matches!(e, Effect::Jam(_, Request::Start(_)))));
+    // After a start the Jam may be over, and an older version does not know this panel.
+    assert_eq!(l.app().panels.save().right, None);
+}
+#[test]
+fn j7_a_pasted_link_asks_at_once_and_a_typed_one_waits() {
+    let link = "https://open.spotify.com/socialsession/demo?si=0";
+    let new = || {
+        let mut l = page("start");
+        l.theme("gravify").unwrap();
+        l.wait(400);
+        click(&mut l, "jam-button");
+        click(&mut l, "jam-link");
+        l
+    };
+    let asked = |l: &Lab| matches!(l.app().dialog, Some(Dialog::Jam(Prompt::Join)));
+    let mut l = new();
+    l.step(&Step::Type(link.into())).unwrap();
+    l.wait(350);
+    assert!(asked(&l));
+    let mut l = new();
+    for c in link.chars() {
+        l.step(&Step::Type(c.into())).unwrap();
+    }
+    l.wait(350);
+    assert!(!asked(&l));
+    click(&mut l, "jam-join");
+    l.wait(350);
+    assert!(asked(&l));
+    let mut l = new();
+    l.step(&Step::Type("https://open.spotify.com/track/x".into())).unwrap();
+    l.wait(350);
+    assert!(l.app().dialog.is_none());
+    assert!(!l.effects().iter().any(|e| matches!(e, Effect::Jam(_, Request::Inspect(_)))));
+}
+/// Long words once pushed a button over the edge and another one out of the middle.
+#[test]
+fn j8_everything_in_the_panel_has_the_same_room_on_both_sides() {
+    use gravify_state::settings::{Language, Setting};
+    for language in [Language::English, Language::Turkish, Language::German] {
+        let mut l = page("members");
+        l.act(Action::Set(Setting::Language(language.code().into())));
+        l.wait(300);
+        let at = |name: &str| l.outcome().elements.into_iter().find(|e| e.name == name).unwrap().rect;
+        let panel = at("right-sidebar");
+        for name in ["jam-qr-code", "jam-copy", "jam-end", "jam-remove-all"] {
+            let [x, _, w, _] = at(name);
+            let (left, right) = (x - panel[0], panel[0] + panel[2] - x - w);
+            assert!((left - right).abs() <= 1. && left >= 15., "{language:?} {name}: {left} {right}");
+        }
+    }
 }
 #[test]
 fn d6_nearby_starts_with_the_speaker() {

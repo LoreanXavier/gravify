@@ -593,6 +593,76 @@ fn one_damaged_value_does_not_take_the_others_along() {
 }
 
 #[test]
+fn one_damaged_theme_does_not_take_the_others_along() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("settings.json");
+    let own = |n: usize| {
+        let mut theme = gravify_state::theme::built_in()[0].clone();
+        (theme.id, theme.name) = (format!("own-{n}"), format!("Mine {n}"));
+        serde_json::to_value(theme).unwrap()
+    };
+    let (mut odd, mut worse) = (own(2), own(4));
+    // A newer version may know more kinds, and a color can be mistyped.
+    odd["style"]["backdrop"] = "hologram".into();
+    odd["schemes"][0]["glow"] = "greenish".into();
+    worse = worse["name"].take();
+    let raw = serde_json::json!({
+        "version": 1, "appearance": { "theme": "own-3", "scheme": "", "own": [own(1), odd, own(3), worse, own(5)] }
+    });
+    fs::write(&path, raw.to_string()).unwrap();
+    let loaded = Settings::load(&path);
+    let look = &loaded.settings.appearance;
+    assert_eq!(look.theme, "own-3");
+    assert_eq!(look.own.iter().map(|t| &*t.name).collect::<Vec<_>>(), ["Mine 1", "Mine 2", "Mine 3", "Mine 5"]);
+    assert_eq!(look.own[1].schemes.len(), look.own[0].schemes.len());
+    assert_eq!(look.own[1].schemes[0].colors.accent, look.own[0].schemes[0].colors.accent);
+    assert_eq!(look.own[2], look.find("own-3").unwrap().clone());
+    assert!(loaded.broken_backup.is_some_and(|b| b.exists()));
+    assert_eq!(Settings::load(&path).settings.appearance.own.len(), 4, "the next start finds the good ones");
+}
+
+/// A virus scanner or a backup can hold the file for a moment.
+#[cfg(windows)]
+#[test]
+fn settings_that_somebody_else_holds_are_neither_lost_nor_overwritten() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("settings.json");
+    let raw = r#"{ "version": 1, "volume": 0.25, "appearance": { "theme": "nord" } }"#;
+    fs::write(&path, raw).unwrap();
+    let hold = || fs::OpenOptions::new().read(true).share_mode(0).open(&path).unwrap();
+
+    // For a moment: the start waits for it.
+    let held = hold();
+    let letting_go = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        drop(held);
+    });
+    assert_eq!(Settings::load(&path).settings.appearance.theme, "nord");
+    letting_go.join().unwrap();
+
+    // For longer: it starts with the usual ones, and what was there is kept beside them.
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let held = hold();
+    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_millis(50), None);
+    store.update(|s| s.volume = 0.75);
+    assert!(rt.block_on(store.flush()).is_err());
+    drop(held);
+    assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    // Nobody changes anything again, and it is written all the same.
+    let end = Instant::now() + Duration::from_secs(10);
+    while Settings::load(&path).settings.volume != 0.75 {
+        assert!(Instant::now() < end, "a failed write was never tried again");
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    let names = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.path());
+    let aside: Vec<_> = names.filter(|p| p.to_string_lossy().contains(".broken-")).collect();
+    assert_eq!(aside.len(), 1);
+    assert_eq!(fs::read_to_string(&aside[0]).unwrap(), raw);
+    rt.block_on(store.shutdown()).unwrap();
+}
+
+#[test]
 fn only_a_new_installation_starts_with_the_theme_of_gravify() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("settings.json");

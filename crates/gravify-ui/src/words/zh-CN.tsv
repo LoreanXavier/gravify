@@ -456,6 +456,7 @@ Your listening history will appear here	你的收听记录会显示在这里
 Can't play the current song.	无法播放当前歌曲。
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	未找到音频输出，因此没有声音。请启动 PipeWire 或 PulseAudio。
 No sound output found, so nothing can be heard. Connect headphones or speakers.	未找到音频输出，因此没有声音。请连接耳机或音箱。
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	耳机或音箱没有响应，歌曲正在等待。按播放键重试。
 The player didn't start, so nothing can be played.	播放器未能启动，因此无法播放任何内容。
 Unable to play	无法播放
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify 目前限制播放新歌曲。将在 {0}后重试。
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	无法复制此混音。请重试。
 # Jam
 Start a Jam	发起 Jam
+Starting a Jam needs Premium. With a link you can join one.	发起 Jam 需要 Premium。有链接就可以加入。
+A Jam is not available for this account.	此账户无法使用 Jam。
+This is not the link of a Jam.	这不是 Jam 的链接。
+Paste the link you were sent.	粘贴你收到的链接。
+Join a Jam	加入 Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	在手机上，链接会打开 Spotify。在 gravify 中，朋友把它粘贴到这个面板。
+Link	链接
 Guest	访客
 Host	发起人
 Join	加入
@@ -652,7 +660,6 @@ Choose if you're joining remotely	如果你要远程加入，请选择此项
 Choose if you're joining in person	如果你在现场加入，请选择此项
 Auto-invite people nearby to a Jam	自动邀请附近的人加入 Jam
 Let others change what's playing	允许他人更改播放内容
-Let others change the volume	允许他人调整音量
 You can start a Jam anytime by using the right-click menu.	你可以随时通过右键菜单发起 Jam。
 Only the host can do this. You can right click on a track to add it to the queue.	只有发起人可以执行此操作。你可以右键点击曲目，将其添加到播放队列。
 You’ve left the Jam.	你已退出 Jam。
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	现在所有人都
 Only you can control what's playing now. Guests can still add to the Queue.	现在只有你可以控制播放内容。访客仍可添加到播放队列。
 You can now control what's playing and add to the Queue.	现在你可以控制播放内容并添加到播放队列。
 Only the host can control what's playing now. You can still add to the Queue.	现在只有发起人可以控制播放内容。你仍可添加到播放队列。
-Everyone on this speaker can now change its volume.	现在使用此音箱的所有人都可以调整音量。
-Only you can change the speaker volume for this session.	本次会话中，只有你可以调整音箱音量。
-Only the host can change the speaker volume.	只有发起人可以调整音箱音量。
 # Questions and forms
 Delete from Your Library?	从音乐库中删除？
 This will delete {0} from Your Library.	这会将 {0} 从音乐库中删除。
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	此主题适用于更新版本的 gr
 It has no colors.	其中没有颜色。
 Edit theme	编辑主题
 My {0}	我的 {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	每次更改都会立即显示在整个窗口中。你可以先看看其他页面再回来。
+Every change is seen in the whole window at once.	每次更改都会立即显示在整个窗口中。
+Do you want to save your unsaved changes?	要保存未保存的更改吗？
+If you don't save them, the changes to {0} are lost.	如果不保存，对{0}的更改将会丢失。
+Don't save	不保存
 Colors	颜色
 Accent	强调色
 Background	背景
@@ -1570,7 +1577,6 @@ Show the lyrics later	延后显示歌词
 Show the lyrics earlier	提前显示歌词
 Above 0 the lyrics come earlier. gravify remembers it for this song.	大于 0 时歌词会提前出现。gravify 会为这首歌记住此设置。
 Back to the usual timing	恢复正常时间
-Full screen	全屏
 Mode	模式
 Synced	同步
 Karaoke	卡拉OK
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	从已点赞的歌曲中移除 {0} 首�
 Quit gravify	退出 gravify
 Estimated key: {0}	估计调性：{0}
 An estimate, may be wrong	估计值，可能有误
+Picture size	图片大小
+Fill the window	填满窗口
+Show all of it	显示全部
+Position	位置
+Movement	动态
+Slow	慢速
+Stands still	静止
+Drag to move it.	拖动即可移动。
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	无法打开这张图片。gravify 支持最大 256 MB 的 JPEG、PNG、GIF 和 WebP 文件。
+A light picture shows best behind a light theme.	浅色图片在浅色主题后面显示效果最好。
+A dark picture shows best behind a dark theme.	深色图片在深色主题后面显示效果最好。
+Strip at the right edge	右侧边缘的窄条
+It opens the Now playing view. Without it, the player bar has a button for that.	点击可打开“正在播放”视图。没有它时，播放栏会有相应的按钮。
+Buttons in the player bar	播放栏中的按钮
+A right click on the bar opens the same list.	右键点击播放栏也会打开这个列表。
+Miniplayer	迷你播放器
+Full screen	全屏
+Other font	其他字体
+Find a font	查找字体
+No installed font has this name.	没有安装这个名称的字体。
+{0} is not installed on this PC. gravify uses its own font instead.	这台电脑上没有安装 {0}。gravify 会改用自己的字体。
+{0} has no letters. gravify uses its own font instead.	{0} 中没有字母。gravify 会改用自己的字体。

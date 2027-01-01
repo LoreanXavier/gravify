@@ -43,7 +43,6 @@ async fn desktop_paths_bodies_and_cleanup() {
     let Reply::Session(s) = result else { panic!() };
     assert_eq!(s.role(), Role::Host);
     assert_eq!(s.members[0].id, s.owner);
-    assert_eq!(s.volume, Some(true));
     let Reply::Preview(_, token) =
         client.jam(&Request::Inspect(Invite::parse("https://spotify.link/code").unwrap())).await.unwrap()
     else {
@@ -53,7 +52,6 @@ async fn desktop_paths_bodies_and_cleanup() {
     assert_eq!(client.jam(&join).await.unwrap(), Reply::Full);
     for req in [
         Request::QueueOnly(true),
-        Request::Volume(false),
         Request::Remove { session: "party".into(), member: Some("two".into()) },
         Request::Remove { session: "party".into(), member: None },
         Request::Broadcast { device: id.clone(), on: true },
@@ -66,31 +64,30 @@ async fn desktop_paths_bodies_and_cleanup() {
     }
     assert!(client.jam(&Request::End("../bad".into())).await.is_err());
     let calls = server.0.lock().unwrap();
-    assert_eq!(calls.len(), 12);
+    assert_eq!(calls.len(), 11);
     for (i, tail) in [
         (0, "v3/sessions/new"),
         (2, "v2/sessions/info/demo"),
         (3, "v3/sessions/join"),
         (4, "v2/sessions/current/queue_only_mode/enabled"),
-        (5, "v2/sessions/current/volume_control/DISABLED"),
-        (6, "v3/sessions/party/member/two/kick"),
-        (7, "v3/sessions/party/participant/all/kick"),
-        (8, "v2/devices/set_broadcast_status"),
-        (9, "v2/devices/unit/jam_status"),
-        (10, "v3/sessions/gone"),
-        (11, "v3/sessions/party/leave"),
+        (5, "v3/sessions/party/member/two/kick"),
+        (6, "v3/sessions/party/participant/all/kick"),
+        (7, "v2/devices/set_broadcast_status"),
+        (8, "v2/devices/unit/jam_status"),
+        (9, "v3/sessions/gone"),
+        (10, "v3/sessions/party/leave"),
     ] {
         assert!(calls[i].url.ends_with(&format!("/social-connect/{tail}")));
         assert_eq!(calls[i].coalesce, calls[i].method == HttpMethod::Get);
     }
     assert_eq!(calls[4].method, HttpMethod::Put);
-    assert_eq!(calls[10].method, HttpMethod::Delete);
+    assert_eq!(calls[9].method, HttpMethod::Delete);
     let body = |i: usize| serde_json::from_slice::<Value>(calls[i].body.as_ref().unwrap()).unwrap();
     assert_eq!(body(0), json!({"activate":true,"local_device_id":"unit"}));
     assert_eq!(body(3)["playback_control"], "CONTROL");
     assert_eq!(body(3)["join_type"], "discovered_device");
     assert_eq!(body(3)["join_attempt_id"].as_str().unwrap().len(), 36);
-    assert_eq!(body(8)["device_broadcast_status"]["broadcast_status"], "BROADCAST_ON");
+    assert_eq!(body(7)["device_broadcast_status"]["broadcast_status"], "BROADCAST_ON");
 }
 #[test]
 fn a_remote_only_batch_retains_its_timestamp() {
@@ -118,4 +115,20 @@ fn dealer_requires_capabilities_but_allows_tombstones() {
         push("social-connect/v2/session_messages", &json!({"userMessage":"PERMISSIONS_RESTRICTED_GENERIC"}), "unit"),
         Some(Push::Restricted)
     );
+}
+
+#[test]
+fn the_session_says_who_carries_out_a_command() {
+    let asks = |redirect: Value, kind: &str, host: bool| {
+        let mut s = session();
+        (s["redirect_commands"], s["initialSessionType"], s["is_session_owner"]) = (redirect, kind.into(), host.into());
+        let push =
+            push("hm://social-connect/v2/session_update", &json!({ "session": s, "reason": "NEW_SESSION" }), "u");
+        let Some(Push::Session(s)) = push else { panic!("{push:?}") };
+        s.redirects()
+    };
+    assert!(asks(true.into(), "REMOTE", true) && asks(true.into(), "", false));
+    assert!(!asks(false.into(), "REMOTE", false));
+    assert!(asks(Value::Null, "REMOTE", false), "a guest at home who was not told");
+    assert!(!asks(Value::Null, "REMOTE", true) && !asks(Value::Null, "", false));
 }

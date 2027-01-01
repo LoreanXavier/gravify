@@ -141,6 +141,11 @@ pub struct Settings {
 
     // Display & zoom
     pub open_now_playing_on_play: bool,
+    /// The closed panel on the right leaves a strip that opens it. Without one the player has a button for that.
+    pub closed_panel_strip: bool,
+    /// The keys of the buttons that the user has taken out of the player bar, see [`crate::BarButton`]. Those of a newer
+    /// version survive an older one.
+    pub hidden_bar_buttons: Vec<String>,
     pub track_notifications: bool,
     pub media_keys_overlay: bool,
     pub show_friend_activity: bool,
@@ -235,6 +240,8 @@ impl Default for Settings {
             show_local_files: false,
             local_file_sources: Vec::new(),
             open_now_playing_on_play: true,
+            closed_panel_strip: true,
+            hidden_bar_buttons: Vec::new(),
             track_notifications: false,
             media_keys_overlay: true,
             show_friend_activity: false,
@@ -296,7 +303,7 @@ macro_rules! switches {
 }
 
 switches! {
-    Compact=>compact_library, NowPlaying=>open_now_playing_on_play, Calm=>reduce_motion,
+    Compact=>compact_library, NowPlaying=>open_now_playing_on_play, Strip=>closed_panel_strip, Calm=>reduce_motion,
     Notifications=>track_notifications, Overlay=>media_keys_overlay,
     Friends=>show_friend_activity, Shortcuts=>context_menu_shortcuts, Exclusive=>exclusive_mode,
     ForceVolume=>force_volume, AutoQuality=>auto_adjust_quality, Normalize=>normalize_volume, Eq=>equalizer_enabled,
@@ -339,6 +346,8 @@ pub enum Setting {
     RecentPlace(gravify_model::concerts::Place, bool),
     Theme(crate::theme::Intent),
     BuiltIn(crate::builtin::Change),
+    /// Shows a button of the player bar, or takes it out.
+    BarButton(crate::BarButton, bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -659,12 +668,19 @@ impl Settings {
             // [`App::set_preference`] has done it.
             Setting::Theme(_) => return false,
             Setting::BuiltIn(change) => {
+                // Whoever turns an extension on wants to see it.
+                let shown = match &change {
+                    crate::builtin::Change::Turn(one, true) => crate::BarButton::of(*one),
+                    _ => None,
+                };
+                let shown = shown.is_some_and(|button| button.show(self, true));
                 let changed = self.built_in.change(change);
                 if self.built_in.has(crate::builtin::BuiltIn::StageExtras) {
                     self.built_in.stage.begin(self.lyrics_words);
                 }
-                return changed;
+                return changed || shown;
             }
+            Setting::BarButton(button, on) => return button.show(self, on),
             Setting::Icon(icon) => self.app_icon = icon,
             Setting::SaveOrder(order) => self.save_order = order,
             Setting::Channel(channel) => self.update_channel = Some(channel),
@@ -844,12 +860,18 @@ impl App {
             settings.streaming_quality = AudioQuality::Normal;
         }
         settings.appearance.tidy();
+        if settings.appearance.draft.is_some() {
+            // The program ended in the editor, so it goes on there.
+            self.look.draft.clone_from(&settings.appearance.draft);
+            self.go(crate::Route::Themes.into());
+        }
         settings.end_old_session();
         self.open_now_playing = settings.open_now_playing_on_play;
         self.show_canvas = settings.canvas;
         if settings.compact_library {
             std::sync::Arc::make_mut(&mut self.panels.library).choose(Choice::Layout(Layout::Compact));
         }
+        self.panels.set_strip(settings.closed_panel_strip);
         self.settings = settings;
         self.use_theme();
     }
@@ -914,6 +936,7 @@ impl App {
                 std::sync::Arc::make_mut(&mut self.panels.library).choose(Choice::Layout(layout));
             }
             Control::Toggle(Switch::NowPlaying) => self.open_now_playing = s.open_now_playing_on_play,
+            Control::Toggle(Switch::Strip) => self.panels.set_strip(s.closed_panel_strip),
             Control::Toggle(Switch::Canvas) => self.show_canvas = s.canvas,
             Control::Toggle(Switch::Friends) => {
                 self.panels.with_right(|r| {

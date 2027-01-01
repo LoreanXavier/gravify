@@ -161,7 +161,11 @@ impl Interface {
         self.pictures.drawing(mini);
         // One supervisor belongs to the main window. A second one would run every script twice.
         let controls = if mini { Vec::new() } else { self.local.extensions.frame(ctx, &mut self.app) };
-        let window = theme::Window { mini, plain: self.local.shell.window.high_contrast };
+        let window = theme::Window {
+            mini,
+            plain: self.local.shell.window.high_contrast,
+            covered: self.local.cinema.covers() && self.local.cinema.fullscreen(),
+        };
         self.local.look.begin(ctx, &self.app, self.local.extensions.palette(), window, &mut self.pictures);
         self.local.video.wanted = None;
         self.local.video.animate_while_paused = false;
@@ -432,9 +436,16 @@ impl Interface {
             self.app.drew(now);
         }
         if let Some(at) = self.app.next_change(now) {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - now).max(0.0)));
+            if let Ok(wait) = std::time::Duration::try_from_secs_f64((at - now).max(0.0)) {
+                ctx.request_repaint_after(wait);
+            }
         }
         todo
+    }
+
+    /// Who reads the pictures that the user puts behind the panels. Without it there is only a gradient.
+    pub fn read_own_pictures(&mut self, open: gravify_state::pictures::OpenPicture) {
+        self.local.look.backdrop.open = Some(open);
     }
 
     /// Waits until the threads that sort lists are through, so the next frame has their result. For the lab: the

@@ -1705,6 +1705,31 @@ pub fn decode_part(bytes: &[u8], px: (u32, u32), high: bool, max_dim: u32, max_d
     }
 }
 
+/// The whole picture, made smaller until it fits into `within`. It is RGB or RGBA with eight bits.
+pub(crate) fn resize(image: &image::DynamicImage, within: (u32, u32)) -> Picture {
+    let (w, h) = (image.width(), image.height());
+    match image {
+        image::DynamicImage::ImageRgb8(rgb) => {
+            let (to_w, to_h) = fitting((w, h), within);
+            Picture::new(to_w, to_h, resize_rgb_to_rgba(rgb.as_raw(), w, 0, 0, w, h, to_w, to_h))
+        }
+        image::DynamicImage::ImageRgba8(rgba) => resize_rgba(rgba.as_raw(), (w, h), within),
+        other => resize_rgba(other.to_rgba8().as_raw(), (w, h), within),
+    }
+}
+
+/// The same for the pixels of one.
+pub(crate) fn resize_rgba(rgba: &[u8], (w, h): (u32, u32), within: (u32, u32)) -> Picture {
+    let (to_w, to_h) = fitting((w, h), within);
+    Picture::new(to_w, to_h, resize_rgba_premul(rgba, w, 0, 0, w, h, to_w, to_h))
+}
+
+fn fitting((w, h): (u32, u32), within: (u32, u32)) -> (u32, u32) {
+    let part = (f64::from(within.0) / f64::from(w)).min(f64::from(within.1) / f64::from(h)).min(1.);
+    let less = |side: u32| ((f64::from(side) * part).round() as u32).max(1);
+    (less(w), less(h))
+}
+
 /// Computes centered `object-fit: cover` crop rectangle inside `(src_w, src_h)` for aspect `(req_w, req_h)`.
 pub fn cover_crop(src_w: u32, src_h: u32, req_w: u32, req_h: u32) -> (u32, u32, u32, u32) {
     let lhs = u64::from(src_w) * u64::from(req_h);

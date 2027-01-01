@@ -157,6 +157,7 @@ fn windows_over_the_page() {
         Dialog::Shortcuts,
         Dialog::About,
         Dialog::ConfirmClearQueue,
+        Dialog::UnsavedTheme,
         Dialog::SavePreset,
     ] {
         let mut l = lab("/artist/x", None);

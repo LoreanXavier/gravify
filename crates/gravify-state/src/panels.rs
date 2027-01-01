@@ -42,6 +42,7 @@ pub enum RightPanel {
     NowPlaying,
     FriendActivity,
     Queue,
+    Jam,
     Devices,
     Puffin,
     EditTransition,
@@ -148,7 +149,7 @@ impl RightPanelState {
             PlayingKind::Ad => {
                 let before = self.open;
                 self.go(Some(NowPlaying));
-                if matches!(before, None | Some(FriendActivity | Devices | EditTransition)) {
+                if matches!(before, None | Some(FriendActivity | Devices | EditTransition | Jam)) {
                     self.before_ad = Some(before);
                 }
             }
@@ -252,6 +253,8 @@ pub struct Panels {
     pub may_grow: bool,
     /// The room between the panels, which the theme decides.
     gap: i32,
+    /// The closed right panel leaves a strip that opens it.
+    strip: bool,
     last: Option<Snapshot>,
     chosen: Option<Chosen>,
 }
@@ -278,6 +281,7 @@ impl Panels {
             may_expand: false,
             may_grow: true,
             gap: GAP,
+            strip: true,
             last: None,
             chosen: None,
         };
@@ -304,7 +308,8 @@ impl Panels {
             left: self.left,
             left_default: Some(chosen.left_default),
             left_expanded: Some(chosen.left_expanded),
-            right: self.right_panel.open(),
+            // An older version would not know this one, and after a start the Jam may be over.
+            right: self.right_panel.open().filter(|p| *p != RightPanel::Jam),
             right_width: Some(chosen.right_width),
         }
     }
@@ -331,6 +336,47 @@ impl Panels {
         }
     }
 
+    pub fn strip(&self) -> bool {
+        self.strip
+    }
+
+    /// The page gets or gives the room, as if the window had another width. So what the library had to give comes back.
+    pub fn set_strip(&mut self, strip: bool) {
+        let (before, mut chosen, narrow) = (self.beside(), self.chosen(), self.chosen.is_some());
+        self.strip = strip;
+        let more = self.beside() - before;
+        if more == 0 {
+            return;
+        }
+        chosen.window += more;
+        (self.left_default, self.left_expanded) = (chosen.left_default, chosen.left_expanded);
+        self.right_width = chosen.right_width;
+        self.last = None;
+        self.settle();
+        let gave = (self.left_default, self.left_expanded, self.right_width)
+            != (chosen.left_default, chosen.left_expanded, chosen.right_width);
+        // Where nothing had to give, the next size of the window takes nothing either.
+        self.chosen = (self.window < chosen.window && (narrow || gave)).then_some(chosen);
+    }
+
+    /// What the closed right panel takes from the page, with the gap before it.
+    pub fn closed_width(&self) -> i32 {
+        if self.strip {
+            PEEK + self.gap
+        } else {
+            0
+        }
+    }
+
+    /// The same for the right panel as it is now.
+    fn beside(&self) -> i32 {
+        if self.right_panel.open().is_some() {
+            self.right_width + self.gap
+        } else {
+            self.closed_width()
+        }
+    }
+
     /// The room left and right of everything, and next to the library.
     fn chrome(&self) -> i32 {
         3 * self.gap
@@ -346,12 +392,7 @@ impl Panels {
 
     pub fn left_width(&self) -> i32 {
         if self.library_fullscreen {
-            return self.window
-                - if self.right_panel.open().is_some() {
-                    self.right_width + self.chrome()
-                } else {
-                    PEEK + self.chrome()
-                };
+            return self.window - 2 * self.gap - self.beside();
         }
         self.sidebar_width()
     }
@@ -377,8 +418,7 @@ impl Panels {
     }
 
     fn page_width(&self) -> i32 {
-        let right = if self.right_panel.open().is_some() { self.right_width } else { PEEK };
-        self.window - self.sidebar_width() - self.chrome() - self.gap - right
+        self.window - self.sidebar_width() - self.chrome() - self.beside()
     }
 
     pub fn can_expand(&self) -> bool {
@@ -420,7 +460,7 @@ impl Panels {
     }
 
     fn left_ranges(&self) -> Vec<(i32, i32)> {
-        let room = self.window - MAIN_MIN - self.chrome() - self.gap - PEEK;
+        let room = self.window - MAIN_MIN - self.chrome() - self.closed_width();
         let mut states = vec![LeftState::Collapsed, LeftState::Default];
         if self.can_expand() {
             states.push(LeftState::Expanded);
@@ -863,6 +903,77 @@ mod tests {
                 assert!((LEFT_COLLAPSED..=SIDE_MAX).contains(&p.left_width()));
                 assert!((SIDE_MIN..=SIDE_MAX).contains(&p.right_width()));
             }
+        }
+    }
+
+    #[test]
+    fn without_the_strip_the_page_gets_its_room_and_the_widths_stay() {
+        for right in [None, Some(NowPlaying)] {
+            let mut p = panels(1440, right);
+            let (page, before) = (p.main_width(), p.save());
+            p.set_strip(false);
+            assert_eq!(p.main_width(), page + if right.is_none() { 40 } else { 0 });
+            assert_eq!(p.save(), before);
+            p.with_right(|r| r.button(NowPlaying, true));
+            p.with_right(|r| r.button(NowPlaying, true));
+            assert_eq!(p.save(), before);
+            p.library_fullscreen = true;
+            assert_eq!(p.left_width(), if right.is_none() { 1440 - 16 } else { 1440 - 24 - 300 });
+            p.library_fullscreen = false;
+            p.set_strip(true);
+            assert_eq!((p.main_width(), p.save()), (page, before));
+        }
+    }
+
+    /// Windows tells the size of the window again and again, also when it is the old one.
+    #[test]
+    fn a_look_at_the_strip_moves_nothing_at_the_next_size_of_the_window() {
+        for w in (800..2200).step_by(7) {
+            for to in [200, 280, 360, SIDE_MAX] {
+                let mut p = panels(w, None);
+                p.drag_left(to);
+                let before = (p.left_width(), p.main_width());
+                p.set_strip(false);
+                p.set_strip(true);
+                p.set_window(w, 100, SCREEN);
+                assert_eq!((p.left_width(), p.main_width()), before, "{to} at {w}");
+            }
+        }
+    }
+
+    /// The start knows nothing of the strip until the settings are read.
+    #[test]
+    fn without_the_strip_a_library_as_wide_as_it_can_be_stays_so_after_a_restart() {
+        for w in (800..2000).step_by(37) {
+            let mut p = panels(w, None);
+            p.set_strip(false);
+            for to in [360, SIDE_MAX] {
+                p.drag_left(to);
+                let widths = (p.left_width(), p.main_width());
+                let mut again = Panels::new(w, &p.save());
+                again.set_strip(false);
+                assert_eq!(((again.left_width(), again.main_width()), again.save()), (widths, p.save()), "at {w}");
+                again.set_strip(true);
+                assert_eq!(again.save(), p.save(), "at {w}");
+                again.set_strip(false);
+                assert_eq!((again.left_width(), again.main_width()), widths, "at {w}, after a look at the strip");
+            }
+        }
+    }
+
+    #[test]
+    fn without_the_strip_the_widths_settle_too() {
+        for right in [None, Some(NowPlaying)] {
+            let mut p = panels(2560, right);
+            p.set_strip(false);
+            for w in (800..=2560).rev().step_by(7).chain((800..=2560).step_by(13)) {
+                p.set_window(w, 100, SCREEN);
+                assert!(p.main_width() >= MAIN_MIN, "main {} at {w}", p.main_width());
+                let open = p.right_panel.open();
+                p.settle();
+                assert_eq!((p.right_panel.open(), p.last.clone()), (open, Some(p.snapshot())), "at {w}");
+            }
+            assert_eq!(p.right_panel.open(), right);
         }
     }
 

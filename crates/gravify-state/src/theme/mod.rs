@@ -165,6 +165,26 @@ choices!(
     }
 );
 choices!(
+    /// How much of a picture of the user is in the window.
+    PictureSize {
+        /// Nothing of the window is left over, and what does not fit is cut off.
+        #[default]
+        Fill = "Fill the window",
+        /// All of it. What is left over of the window gets the colors of its edges.
+        Whole = "Show all of it",
+    }
+);
+choices!(
+    /// What one that can move does.
+    PictureMoves {
+        #[default]
+        Normal = "Normal",
+        /// Half as fast.
+        Slow = "Slow",
+        Still = "Stands still",
+    }
+);
+choices!(
     /// The part of the progress line that was played.
     Progress {
         #[default]
@@ -238,6 +258,9 @@ pub struct Style {
     pub sidebar: Sidebar,
     pub density: Density,
     pub font: Font,
+    /// A family that is installed on this computer, by its name. It goes before `font`, which is used where it is missing.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub font_family: String,
 
     // What gravify has of its own.
     pub play_shape: PlayShape,
@@ -249,6 +272,13 @@ pub struct Style {
     /// Path of the picture for [`Backdrop::Picture`]. It stays on this computer and is never exported.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub picture: String,
+    #[serde(skip_serializing_if = "is_usual")]
+    pub picture_size: PictureSize,
+    /// Where it sits when its shape is another one than that of the window: from 0, at the left and at the top, to 1.
+    #[serde(skip_serializing_if = "is_centered")]
+    pub picture_at: [f32; 2],
+    #[serde(skip_serializing_if = "is_usual")]
+    pub picture_moves: PictureMoves,
     /// In points. Between the panels, and around them.
     pub gap: f32,
     pub panel_radius: f32,
@@ -276,6 +306,16 @@ pub struct Style {
     pub player_clear: Option<f32>,
 }
 
+const CENTER: [f32; 2] = [0.5; 2];
+
+fn is_centered(at: &[f32; 2]) -> bool {
+    *at == CENTER
+}
+
+fn is_usual<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
 impl Default for Style {
     fn default() -> Self {
         Self {
@@ -284,12 +324,16 @@ impl Default for Style {
             sidebar: Sidebar::Panel,
             density: Density::Normal,
             font: Font::Spotify,
+            font_family: String::new(),
             play_shape: PlayShape::Circle,
             playing_sign: PlayingSign::Bars,
             open_mark: OpenMark::Ground,
             menu_button: MenuButton::Dots,
             backdrop: Backdrop::Plain,
             picture: String::new(),
+            picture_size: PictureSize::Fill,
+            picture_at: CENTER,
+            picture_moves: PictureMoves::Normal,
             gap: 8.0,
             panel_radius: 8.0,
             card_radius: 6.0,
@@ -328,6 +372,18 @@ pub struct Theme {
     pub schemes: Vec<Scheme>,
 }
 
+impl Style {
+    /// Takes a picture of the user out, with all that was chosen for it. Another background stays, although a picture was
+    /// there once.
+    pub(crate) fn forget_picture(&mut self) {
+        self.picture.clear();
+        (self.picture_size, self.picture_at, self.picture_moves) = (Default::default(), CENTER, Default::default());
+        if self.backdrop == Backdrop::Picture {
+            self.backdrop = Backdrop::Plain;
+        }
+    }
+}
+
 /// At most this many schemes of one theme, and own themes.
 const MOST: usize = 64;
 
@@ -355,6 +411,7 @@ impl Theme {
             (&mut self.credit, 200),
             (&mut self.source, 200),
             (&mut self.license, 60),
+            (&mut self.style.font_family, 64),
         ] {
             cut(text, most);
         }
@@ -373,6 +430,7 @@ impl Theme {
         fit(&mut s.clear, 0.9, 0.);
         fit(&mut s.blur, 1., 0.6);
         fit(&mut s.tint, 1., 1.);
+        s.picture_at.iter_mut().for_each(|v| fit(v, 1., 0.5));
         s.player_clear.iter_mut().for_each(|v| fit(v, 0.9, 0.));
         self.schemes.iter_mut().flat_map(|s| &mut s.colors.light).for_each(|v| fit(v, 1., 1.));
         self.version = VERSION;
@@ -382,10 +440,13 @@ impl Theme {
     /// For a file. The path of a picture says something about this computer, so it is left out.
     pub fn export(&self) -> String {
         let mut theme = self.clone();
-        if !std::mem::take(&mut theme.style.picture).is_empty() || theme.style.backdrop == Backdrop::Picture {
-            theme.style.backdrop = Backdrop::Plain;
-        }
+        theme.style.forget_picture();
         serde_json::to_string_pretty(&theme).unwrap_or_default()
+    }
+
+    /// Whether it still has the name that the editor gave it.
+    pub fn is_unnamed_copy_of(&self, source: &Self) -> bool {
+        !source.is_own() && self.name == copy_name(source)
     }
 
     pub fn is_own(&self) -> bool {
@@ -446,12 +507,20 @@ pub struct Appearance {
     pub from_cover: bool,
     /// Themes the user made or imported.
     pub own: Vec<Theme>,
+    /// What the editor had when the program ended. The whole window shows it, so nobody expects to lose it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub draft: Option<Box<Theme>>,
 }
 
 impl Default for Appearance {
     fn default() -> Self {
-        Self { theme: ORIGINAL.into(), scheme: String::new(), from_cover: false, own: Vec::new() }
+        Self { theme: ORIGINAL.into(), scheme: String::new(), from_cover: false, own: Vec::new(), draft: None }
     }
+}
+
+/// What a copy is called until somebody gives it a name.
+fn copy_name(of: &Theme) -> String {
+    format!("My {}", of.name)
 }
 
 impl Appearance {
@@ -461,7 +530,9 @@ impl Appearance {
 
     /// After loading: files can be changed by hand.
     pub(crate) fn tidy(&mut self) {
-        self.own.retain(|t| t.is_own() && !t.schemes.is_empty());
+        let usable = |t: &Theme| t.is_own() && !t.schemes.is_empty();
+        self.own.retain(usable);
+        self.draft = self.draft.take().filter(|t| usable(t)).map(|t| Box::new(t.tidy()));
         self.own.truncate(MOST);
         self.own = std::mem::take(&mut self.own).into_iter().map(Theme::tidy).collect();
     }
@@ -486,6 +557,8 @@ pub enum Intent {
     FromCover(bool),
     /// Opens the editor with a copy of the theme that is on.
     Edit,
+    /// What a new copy is called in the language of the user. That is no change of theirs.
+    Called(String),
     /// The editor changed something. It is seen at once.
     Draft(Box<Theme>),
     /// Keeps what the editor has and turns it on.
@@ -520,7 +593,18 @@ pub struct Live {
     /// Like `preview`, and it stays when the page changes.
     pub held: Option<(String, String)>,
     pub draft: Option<Box<Theme>>,
+    /// What the editor began with. Not known for a draft of the last time, which was kept because it had changes.
+    begun: Option<Box<Theme>>,
+    /// Where the user wanted to go. It waits for the answer to [`crate::Dialog::UnsavedTheme`].
+    leaving: Option<Box<crate::Action>>,
     pub notice: Option<Notice>,
+}
+
+impl Live {
+    /// The editor has something that would be lost.
+    pub fn unsaved(&self) -> bool {
+        self.draft.is_some() && self.draft != self.begun
+    }
 }
 
 impl crate::App {
@@ -556,6 +640,38 @@ impl crate::App {
         self.panels.set_gap(self.theme().0.style.gap.round() as i32);
     }
 
+    /// Whether `action` has to wait, because it leads away from a theme with changes that are not saved.
+    pub(crate) fn asks_about_theme(&mut self, action: &crate::Action) -> bool {
+        use crate::{Action, Dialog, Route};
+        let leaves = match action {
+            Action::Go(to) => to.route != Route::Themes,
+            Action::Open(uri) => Route::of(uri).is_some(),
+            Action::Travel(by) => self.history.can_go(*by),
+            _ => false,
+        };
+        if !leaves || self.look.draft.is_none() {
+            return false;
+        }
+        if !self.look.unsaved() {
+            self.change_theme(Intent::Discard);
+            return false;
+        }
+        self.look.leaving = Some(Box::new(action.clone()));
+        self.dialog = Some(Dialog::UnsavedTheme);
+        true
+    }
+
+    /// The answer. Gives back what has waited for it.
+    pub(crate) fn leave_theme(&mut self, save: bool) -> Option<crate::Action> {
+        let to = self.look.leaving.take();
+        self.change_theme(if save { Intent::Save } else { Intent::Discard });
+        to.map(|to| *to)
+    }
+
+    pub(crate) fn stay_with_theme(&mut self) {
+        self.look.leaving = None;
+    }
+
     /// Returns whether the settings have to be written.
     pub(crate) fn change_theme(&mut self, intent: Intent) -> bool {
         let look = &mut self.settings.appearance;
@@ -584,13 +700,17 @@ impl crate::App {
                     if !theme.credit.is_empty() {
                         theme.credit = format!("Made from {}. {}", theme.name, theme.credit);
                     }
-                    theme.name = format!("My {}", theme.name);
+                    theme.name = copy_name(&theme);
                     look.scheme = scheme.name.clone();
                     theme.schemes = vec![scheme];
                 }
-                self.look = Live { draft: Some(Box::new(theme)), ..Live::default() };
-                self.use_theme();
-                return false;
+                let theme = Box::new(theme.tidy());
+                self.look = Live { draft: Some(theme.clone()), begun: Some(theme), ..Live::default() };
+            }
+            Intent::Called(name) => {
+                for theme in [&mut self.look.draft, &mut self.look.begun].into_iter().flatten() {
+                    theme.name.clone_from(&name);
+                }
             }
             Intent::Draft(theme) => {
                 if self.look.draft.is_some() && !theme.schemes.is_empty() {
@@ -631,7 +751,8 @@ impl crate::App {
             Intent::Exported(result) => self.look.notice = Some(result.map_or_else(Notice::Failed, Notice::Exported)),
             Intent::Picture(path) => {
                 if let Some(draft) = &mut self.look.draft {
-                    draft.style.picture = path;
+                    // Where the last one sat says nothing about this one.
+                    (draft.style.picture, draft.style.picture_at) = (path, CENTER);
                     draft.style.backdrop = Backdrop::Picture;
                     if draft.style.clear < 0.05 {
                         draft.style.clear = 0.3;
@@ -639,6 +760,7 @@ impl crate::App {
                 }
             }
         }
+        self.settings.appearance.draft = self.look.draft.clone().filter(|_| self.look.unsaved());
         let saved = self.settings.appearance != before;
         self.use_theme();
         saved

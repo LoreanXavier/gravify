@@ -456,6 +456,7 @@ Your listening history will appear here	Здесь появится истори
 Can't play the current song.	Не удаётся включить этот трек.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Не найдено устройство вывода, поэтому звука нет. Запустите PipeWire или PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Не найдено устройство вывода, поэтому звука нет. Подключите наушники или колонки.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Наушники или колонки не отвечают, поэтому трек ждёт. Нажмите «Слушать», чтобы попробовать ещё раз.
 The player didn't start, so nothing can be played.	Плеер не запустился, поэтому включить ничего нельзя.
 Unable to play	Не удаётся включить
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify сейчас ограничивает новые треки. Повторим через {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Не удалось создать копию микса. Попробуйте ещё раз.
 # Jam
 Start a Jam	Начать Jam
+Starting a Jam needs Premium. With a link you can join one.	Чтобы начать Jam, нужна подписка Premium. По ссылке можно присоединиться.
+A Jam is not available for this account.	Jam недоступен для этого аккаунта.
+This is not the link of a Jam.	Это не ссылка на Jam.
+Paste the link you were sent.	Вставьте полученную ссылку.
+Join a Jam	Присоединиться к Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	На телефоне ссылка открывает Spotify. В gravify друзья вставляют её в эту панель.
+Link	Ссылка
 Guest	Гость
 Host	Организатор
 Join	Присоединиться
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Если вы подключаетесь уд�
 Choose if you're joining in person	Если вы находитесь рядом
 Auto-invite people nearby to a Jam	Автоматически приглашать в Jam тех, кто рядом
 Let others change what's playing	Разрешить другим менять музыку
-Let others change the volume	Разрешить другим менять громкость
 You can start a Jam anytime by using the right-click menu.	Начать Jam можно в любой момент из контекстного меню.
 Only the host can do this. You can right click on a track to add it to the queue.	Это может только организатор. Чтобы добавить трек в очередь, нажмите на него правой кнопкой мыши.
 You’ve left the Jam.	Вы вышли из Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Теперь вс�
 Only you can control what's playing now. Guests can still add to the Queue.	Теперь музыкой управляете только вы. Гости по-прежнему могут добавлять треки в очередь.
 You can now control what's playing and add to the Queue.	Теперь вы можете управлять музыкой и добавлять треки в очередь.
 Only the host can control what's playing now. You can still add to the Queue.	Теперь музыкой управляет только организатор. Вы по-прежнему можете добавлять треки в очередь.
-Everyone on this speaker can now change its volume.	Теперь все, кто слушает эту колонку, могут менять её громкость.
-Only you can change the speaker volume for this session.	В этом сеансе громкость колонки можете менять только вы.
-Only the host can change the speaker volume.	Менять громкость колонки может только организатор.
 # Questions and forms
 Delete from Your Library?	Удалить из медиатеки?
 This will delete {0} from Your Library.	Мы удалим «{0}» из вашей медиатеки.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Она сделана для бол�
 It has no colors.	В ней нет цветов.
 Edit theme	Изменить тему
 My {0}	{0} (моя)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Каждое изменение сразу видно во всём окне. Можно посмотреть другие страницы и вернуться.
+Every change is seen in the whole window at once.	Каждое изменение сразу видно во всём окне.
+Do you want to save your unsaved changes?	Сохранить несохранённые изменения?
+If you don't save them, the changes to {0} are lost.	Если их не сохранить, изменения в теме {0} пропадут.
+Don't save	Не сохранять
 Colors	Цвета
 Accent	Акцент
 Background	Фон
@@ -1570,7 +1577,6 @@ Show the lyrics later	Показывать текст позже
 Show the lyrics earlier	Показывать текст раньше
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Если больше 0, текст появляется раньше. gravify запоминает это для трека.
 Back to the usual timing	Вернуть обычную синхронизацию
-Full screen	Полный экран
 Mode	Режим
 Synced	По строкам
 Karaoke	Караоке
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Убрать {0} трек из люби�
 Quit gravify	Завершить gravify
 Estimated key: {0}	Предполагаемая тональность: {0}
 An estimate, may be wrong	Оценка, возможна ошибка
+Picture size	Размер картинки
+Fill the window	Заполнить окно
+Show all of it	Показать целиком
+Position	Положение
+Movement	Движение
+Slow	Медленно
+Stands still	Неподвижно
+Drag to move it.	Перетащите, чтобы сдвинуть.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Не удаётся открыть эту картинку. gravify читает файлы JPEG, PNG, GIF и WebP размером до 256 МБ.
+A light picture shows best behind a light theme.	Светлую картинку лучше всего видно за светлой темой.
+A dark picture shows best behind a dark theme.	Тёмную картинку лучше всего видно за тёмной темой.
+Strip at the right edge	Полоса у правого края
+It opens the Now playing view. Without it, the player bar has a button for that.	Открывает экран «Сейчас играет». Без неё для этого есть кнопка на панели плеера.
+Buttons in the player bar	Кнопки на панели плеера
+A right click on the bar opens the same list.	Тот же список открывается правым щелчком по панели.
+Miniplayer	Мини-плеер
+Full screen	Полный экран
+Other font	Другой шрифт
+Find a font	Найти шрифт
+No installed font has this name.	Нет установленного шрифта с таким названием.
+{0} is not installed on this PC. gravify uses its own font instead.	Шрифт {0} не установлен на этом компьютере. gravify использует свой.
+{0} has no letters. gravify uses its own font instead.	В шрифте {0} нет букв. gravify использует свой.

@@ -3,7 +3,7 @@
 use super::menu::DesktopCommand;
 use super::WindowRequest;
 use crate::motion::{self, Curve};
-use crate::theme::{update::*, Text, DARK, ELEVATED, GREEN};
+use crate::theme::{update::*, Text, DARK, GREEN, RAISED};
 use crate::update_window::grave;
 use crate::widgets::Grave;
 use crate::words::{percent, put, t};
@@ -111,7 +111,7 @@ pub(super) fn button(ui: &mut Ui, v: &mut View, right: Vec2, spare: f32) -> f32 
     let icon = Rect::from_center_size(area.min + Vec2::splat(BUTTON / 2.), Vec2::splat(BUTTON_ICON));
     let mut p = ui.painter();
     p.opacity *= shown;
-    p.fill(area, BUTTON / 2., if r.hovered { ELEVATED.highlight } else { ELEVATED.base });
+    p.fill(area, BUTTON / 2., if r.hovered { RAISED.highlight } else { RAISED.base });
     p.fill(icon, BUTTON_ICON / 2., *GREEN);
     grave(&mut p, icon, PEEK + (1. - PEEK) * part, 0., Grave::Winks, DARK.press);
     if words {

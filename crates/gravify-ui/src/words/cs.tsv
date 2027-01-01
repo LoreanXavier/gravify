@@ -456,6 +456,7 @@ Your listening history will appear here	Tady se objeví historie poslechu
 Can't play the current song.	Tuto skladbu nejde přehrát.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Nenašli jsme žádný zvukový výstup, takže nic není slyšet. Spusť PipeWire nebo PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Nenašli jsme žádný zvukový výstup, takže nic není slyšet. Připoj sluchátka nebo reproduktory.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Sluchátka nebo reproduktory neodpovídají, takže skladba čeká. Zkus to znovu tlačítkem přehrávání.
 The player didn't start, so nothing can be played.	Přehrávač se nespustil, takže nejde nic přehrát.
 Unable to play	Nejde přehrát
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify teď omezuje nové skladby. Další pokus za {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mix se nepodařilo zkopírovat. Zkus to znovu.
 # Jam
 Start a Jam	Spustit Jam
+Starting a Jam needs Premium. With a link you can join one.	K zahájení Jamu potřebuješ Premium. S odkazem se můžeš k některému připojit.
+A Jam is not available for this account.	Jam není pro tento účet dostupný.
+This is not the link of a Jam.	Tohle není odkaz na Jam.
+Paste the link you were sent.	Vlož odkaz, který ti někdo poslal.
+Join a Jam	Připojit se k Jamu
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	V telefonu odkaz otevře Spotify. V gravify ho přátelé vloží do tohoto panelu.
+Link	Odkaz
 Guest	Host
 Host	Hostitel
 Join	Připojit se
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Zvol, pokud se připojuješ na dálku
 Choose if you're joining in person	Zvol, pokud jsi na místě
 Auto-invite people nearby to a Jam	Automaticky zvát do Jamu lidi v okolí
 Let others change what's playing	Povolit ostatním měnit hudbu
-Let others change the volume	Povolit ostatním měnit hlasitost
 You can start a Jam anytime by using the right-click menu.	Jam můžeš spustit kdykoli z nabídky pod pravým tlačítkem myši.
 Only the host can do this. You can right click on a track to add it to the queue.	Tohle může jen hostitel. Skladbu můžeš přidat do fronty kliknutím pravým tlačítkem.
 You’ve left the Jam.	Už nejsi v Jamu.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Teď můžou všic
 Only you can control what's playing now. Guests can still add to the Queue.	Hudbu teď ovládáš jen ty. Hosté můžou dál přidávat skladby do fronty.
 You can now control what's playing and add to the Queue.	Teď můžeš ovládat hudbu a přidávat skladby do fronty.
 Only the host can control what's playing now. You can still add to the Queue.	Hudbu teď ovládá jen hostitel. Skladby můžeš do fronty přidávat dál.
-Everyone on this speaker can now change its volume.	Hlasitost tohoto reproduktoru teď můžou měnit všichni, kdo ho používají.
-Only you can change the speaker volume for this session.	V této relaci můžeš hlasitost reproduktoru měnit jen ty.
-Only the host can change the speaker volume.	Hlasitost reproduktoru může měnit jen hostitel.
 # Questions and forms
 Delete from Your Library?	Smazat z knihovny?
 This will delete {0} from Your Library.	Smažeme „{0}“ z tvé knihovny.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Je určený pro novější verzi gra
 It has no colors.	Nemá žádné barvy.
 Edit theme	Upravit motiv
 My {0}	{0} (vlastní)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Každou změnu hned vidíš v celém okně. Můžeš si projít jiné stránky a vrátit se.
+Every change is seen in the whole window at once.	Každou změnu hned vidíš v celém okně.
+Do you want to save your unsaved changes?	Chceš uložit neuložené změny?
+If you don't save them, the changes to {0} are lost.	Když je neuložíš, změny v motivu {0} se ztratí.
+Don't save	Neukládat
 Colors	Barvy
 Accent	Zvýraznění
 Background	Pozadí
@@ -1570,7 +1577,6 @@ Show the lyrics later	Zobrazit text později
 Show the lyrics earlier	Zobrazit text dříve
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Nad 0 se text zobrazí dříve. gravify si to pro tuto skladbu pamatuje.
 Back to the usual timing	Obvyklé časování
-Full screen	Celá obrazovka
 Mode	Režim
 Synced	Po řádcích
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Odebrat {0} skladbu z oblíbených sklad
 Quit gravify	Ukončit gravify
 Estimated key: {0}	Odhadovaná tónina: {0}
 An estimate, may be wrong	Odhad, nemusí být správný
+Picture size	Velikost obrázku
+Fill the window	Vyplnit okno
+Show all of it	Zobrazit celý
+Position	Umístění
+Movement	Pohyb
+Slow	Pomalu
+Stands still	Stojí
+Drag to move it.	Přetažením ho posuneš.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Tento obrázek nejde otevřít. gravify čte soubory JPEG, PNG, GIF a WebP do 256 MB.
+A light picture shows best behind a light theme.	Světlý obrázek vynikne nejlépe za světlým motivem.
+A dark picture shows best behind a dark theme.	Tmavý obrázek vynikne nejlépe za tmavým motivem.
+Strip at the right edge	Proužek na pravém okraji
+It opens the Now playing view. Without it, the player bar has a button for that.	Otevírá panel Právě hraje. Bez něj je na to tlačítko na liště přehrávače.
+Buttons in the player bar	Tlačítka na liště přehrávače
+A right click on the bar opens the same list.	Stejný seznam otevřeš kliknutím pravým tlačítkem na lištu.
+Miniplayer	Minipřehrávač
+Full screen	Celá obrazovka
+Other font	Jiné písmo
+Find a font	Najít písmo
+No installed font has this name.	Žádné nainstalované písmo se tak nejmenuje.
+{0} is not installed on this PC. gravify uses its own font instead.	Písmo {0} na tomhle počítači není nainstalované. gravify místo něj používá své vlastní.
+{0} has no letters. gravify uses its own font instead.	Písmo {0} nemá písmena. gravify místo něj používá své vlastní.

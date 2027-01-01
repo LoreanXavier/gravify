@@ -84,9 +84,6 @@ impl SpotifyClient {
             Request::QueueOnly(on) => {
                 (Put, format!("v2/sessions/current/queue_only_mode/{}", if *on { "enabled" } else { "disabled" }), None)
             }
-            Request::Volume(on) => {
-                (Put, format!("v2/sessions/current/volume_control/{}", if *on { "ENABLED" } else { "DISABLED" }), None)
-            }
             Request::Broadcast { device, on } => (
                 Post,
                 "v2/devices/set_broadcast_status".into(),
@@ -212,11 +209,6 @@ fn parse_session(v: &Value, preview: bool) -> Result<Arc<Session>, ApiError> {
             manage: yes(caps, "manage_participant_settings"),
         },
         queue_only: yes(v, "queue_only_mode"),
-        volume: match v["participantVolumeControl"].as_str().or_else(|| v["participant_volume_control"].as_str()) {
-            Some("ENABLED") => Some(true),
-            Some("DISABLED") => Some(false),
-            _ => None,
-        },
         paused: yes(v, "is_paused"),
         jam_paused: yes(v, "is_jam_paused"),
         device: v["hostActiveDeviceId"]
@@ -224,6 +216,7 @@ fn parse_session(v: &Value, preview: bool) -> Result<Arc<Session>, ApiError> {
             .or_else(|| v["host_active_device_id"].as_str())
             .unwrap_or_default()
             .into(),
+        redirect: v["redirect_commands"].as_bool().or_else(|| v["redirectCommands"].as_bool()),
     }))
 }
 

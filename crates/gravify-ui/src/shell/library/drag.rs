@@ -141,7 +141,9 @@ impl Sidebar {
         let can_reorder = source.as_ref().is_some_and(|s| item.pinned || custom && movable(s) && movable(item));
         let edge = can_reorder && !(0.25..=0.75).contains(&fraction);
         let on_folder = item.kind == Kind::Folder && source.as_deref().is_some_and(movable);
-        if !edge && self.linger(ui, drag.with(&item.uri), area) {
+        // The narrow sidebar opens first. Two that wait at the same place would begin anew with every frame.
+        let narrow = v.app.panels.left_state() == LeftState::Collapsed;
+        if !edge && !narrow && self.linger(ui, drag.with(&item.uri), area) {
             if item.kind == Kind::Folder {
                 if layout.grid() {
                     self.enter(v, item);

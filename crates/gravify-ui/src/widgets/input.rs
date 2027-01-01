@@ -1,7 +1,7 @@
 //! Plain editors keep rust-glass selection, IME, undo and caret behavior.
 use crate::{
     motion,
-    theme::{radius, Text, DARK, EDITOR, ELEVATED, INPUT, INPUT_LINE, LIBRARY_INPUT_SIZE, PLACEHOLDER, TINTED},
+    theme::{radius, Text, DARK, EDITOR, ELEVATED, INPUT, INPUT_LINE, LIBRARY_INPUT_SIZE, PLACEHOLDER, RAISED, TINTED},
     words::t,
     Icon, View,
 };
@@ -52,13 +52,13 @@ pub fn field(
     } else if form && (typing || settings) {
         *INPUT
     } else if clearable {
-        ELEVATED.highlight
+        RAISED.highlight
     } else if !search {
         TINTED.base
     } else if active || over {
         ELEVATED.highlight
     } else {
-        ELEVATED.base
+        RAISED.base
     };
     ui.painter().fill(area, Corner::Circular(corner), fill);
     let mut focus = false;

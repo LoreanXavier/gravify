@@ -456,6 +456,7 @@ Your listening history will appear here	Itt jelennek majd meg a hallgatási elő
 Can't play the current song.	Ez a dal nem játszható le.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Nem található hangkimenet, ezért semmi sem hallható. Indítsd el a PipeWire vagy a PulseAudio szolgáltatást.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Nem található hangkimenet, ezért semmi sem hallható. Csatlakoztass fejhallgatót vagy hangszórót.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	A fejhallgató vagy a hangszóró nem válaszol, ezért a dal vár. Az újrapróbáláshoz nyomd meg a lejátszást.
 The player didn't start, so nothing can be played.	A lejátszó nem indult el, ezért semmi sem játszható le.
 Unable to play	Nem játszható le
 Spotify is limiting new songs right now. Trying again in {0}.	A Spotify most korlátozza az új dalokat. Újabb próbálkozás ennyi idő múlva: {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	A mixet nem sikerült lemásolni. Próbáld újra.
 # Jam
 Start a Jam	Jam indítása
+Starting a Jam needs Premium. With a link you can join one.	Jam indításához Premium kell. Egy linkkel csatlakozhatsz egyhez.
+A Jam is not available for this account.	A Jam nem érhető el ehhez a fiókhoz.
+This is not the link of a Jam.	Ez nem egy Jam linkje.
+Paste the link you were sent.	Illeszd be a linket, amit kaptál.
+Join a Jam	Csatlakozás egy Jamhez
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Telefonon a link a Spotifyt nyitja meg. A gravifyban a barátaid ezen a panelen illesztik be.
+Link	Link
 Guest	Vendég
 Host	Házigazda
 Join	Csatlakozás
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Válaszd ezt, ha távolról csatlakozol
 Choose if you're joining in person	Válaszd ezt, ha ott vagy a helyszínen
 Auto-invite people nearby to a Jam	A közelben lévők automatikus meghívása a Jambe
 Let others change what's playing	Mások is választhatnak zenét
-Let others change the volume	Mások is módosíthatják a hangerőt
 You can start a Jam anytime by using the right-click menu.	Jamet bármikor indíthatsz a jobb gombos menüből.
 Only the host can do this. You can right click on a track to add it to the queue.	Ezt csak a házigazda teheti meg. Kattints jobb gombbal egy dalra, és add hozzá a várólistához.
 You’ve left the Jam.	Kiléptél a Jamből.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Mostantól mindenk
 Only you can control what's playing now. Guests can still add to the Queue.	Mostantól csak te irányíthatod a lejátszást. A vendégek továbbra is bővíthetik a várólistát.
 You can now control what's playing and add to the Queue.	Mostantól te is irányíthatod a lejátszást, és bővítheted a várólistát.
 Only the host can control what's playing now. You can still add to the Queue.	Mostantól csak a házigazda irányíthatja a lejátszást. A várólistát továbbra is bővítheted.
-Everyone on this speaker can now change its volume.	Mostantól a hangszóró minden használója módosíthatja a hangerőt.
-Only you can change the speaker volume for this session.	Ebben a munkamenetben csak te módosíthatod a hangszóró hangerejét.
-Only the host can change the speaker volume.	Csak a házigazda módosíthatja a hangszóró hangerejét.
 # Questions and forms
 Delete from Your Library?	Törlöd a könyvtárból?
 This will delete {0} from Your Library.	Ezzel törlődik a könyvtáradból: {0}.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	A gravify egy újabb verziójához k
 It has no colors.	Nincsenek színei.
 Edit theme	Téma szerkesztése
 My {0}	{0} (saját)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Minden változást azonnal látsz az egész ablakban. Közben más oldalakat is megnézhetsz, aztán visszajöhetsz.
+Every change is seen in the whole window at once.	Minden változást azonnal látsz az egész ablakban.
+Do you want to save your unsaved changes?	Szeretnéd menteni a nem mentett módosításokat?
+If you don't save them, the changes to {0} are lost.	Ha nem mented őket, {0} módosításai elvesznek.
+Don't save	Ne mentse
 Colors	Színek
 Accent	Kiemelőszín
 Background	Háttér
@@ -1570,7 +1577,6 @@ Show the lyrics later	Dalszöveg később
 Show the lyrics earlier	Dalszöveg korábban
 Above 0 the lyrics come earlier. gravify remembers it for this song.	0 felett a dalszöveg korábban jelenik meg. A gravify megjegyzi ennél a dalnál.
 Back to the usual timing	Vissza az eredeti időzítéshez
-Full screen	Teljes képernyő
 Mode	Mód
 Synced	Szinkronizált
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Eltávolítasz {0} dalt a kedvelt dalokb
 Quit gravify	Kilépés a gravify programból
 Estimated key: {0}	Becsült hangnem: {0}
 An estimate, may be wrong	Becslés, tévedhet
+Picture size	Kép mérete
+Fill the window	Ablak kitöltése
+Show all of it	Teljes kép
+Position	Elhelyezés
+Movement	Mozgás
+Slow	Lassú
+Stands still	Áll
+Drag to move it.	Húzd az áthelyezéshez.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Ez a kép nem nyitható meg. A gravify legfeljebb 256 MB-os JPEG, PNG, GIF és WebP fájlokat olvas.
+A light picture shows best behind a light theme.	Egy világos kép világos téma mögött látszik a legjobban.
+A dark picture shows best behind a dark theme.	Egy sötét kép sötét téma mögött látszik a legjobban.
+Strip at the right edge	Sáv a jobb szélen
+It opens the Now playing view. Without it, the player bar has a button for that.	A „Most szól” nézetet nyitja meg. Nélküle a lejátszósávon van erre gomb.
+Buttons in the player bar	A lejátszósáv gombjai
+A right click on the bar opens the same list.	A sávra jobb gombbal kattintva ugyanez a lista nyílik meg.
+Miniplayer	Minilejátszó
+Full screen	Teljes képernyő
+Other font	Másik betűtípus
+Find a font	Betűtípus keresése
+No installed font has this name.	Nincs ilyen nevű telepített betűtípus.
+{0} is not installed on this PC. gravify uses its own font instead.	A(z) {0} nincs telepítve ezen a gépen. A gravify a saját betűtípusát használja helyette.
+{0} has no letters. gravify uses its own font instead.	A(z) {0} nem tartalmaz betűket. A gravify a saját betűtípusát használja helyette.

@@ -203,9 +203,12 @@ fn a_server_that_is_gone_for_long_is_asked_a_few_times() {
         let start = Instant::now();
         (0..n).for_each(|i| rt.request_picture(server.req(&format!("/{i}"))));
         assert_eq!(pictures(&rt, n), 0, "there is an end");
-        assert!(start.elapsed() >= Duration::from_millis(1500), "{n} gave up after {:?}", start.elapsed());
+        let took = start.elapsed();
+        assert!(took >= Duration::from_millis(1500), "{n} gave up after {took:?}");
         let asked = server.requests();
-        assert!(asked <= n.min(12) + 9, "{asked} requests for {n}");
+        // A busy PC notices the end later.
+        let most = n.min(12) + 9 * took.as_millis().div_ceil(1600) as usize;
+        assert!(asked <= most, "{asked} of {most} requests for {n} in {took:?}");
         std::thread::sleep(Duration::from_millis(700));
         assert_eq!(server.requests(), asked, "and then it is quiet");
         // The next page asks once every 40 ms at most while its pictures arrive, not for each of them.

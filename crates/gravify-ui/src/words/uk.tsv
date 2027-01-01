@@ -456,6 +456,7 @@ Your listening history will appear here	Тут з’явиться історі�
 Can't play the current song.	Не вдається увімкнути цю пісню.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Не знайдено пристрою виведення, тому звуку немає. Запустіть PipeWire або PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Не знайдено пристрою виведення, тому звуку немає. Підключіть навушники або колонки.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Навушники або колонки не відповідають, тому трек чекає. Натисніть «Слухати», щоб спробувати ще раз.
 The player didn't start, so nothing can be played.	Програвач не запустився, тому нічого не можна увімкнути.
 Unable to play	Не вдається увімкнути
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify зараз обмежує нові пісні. Повторимо через {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Не вдалося створити копію міксу. Спробуйте ще раз.
 # Jam
 Start a Jam	Почати Jam
+Starting a Jam needs Premium. With a link you can join one.	Щоб почати Jam, потрібна підписка Premium. За посиланням можна приєднатися.
+A Jam is not available for this account.	Jam недоступний для цього облікового запису.
+This is not the link of a Jam.	Це не посилання на Jam.
+Paste the link you were sent.	Вставте отримане посилання.
+Join a Jam	Приєднатися до Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	На телефоні посилання відкриває Spotify. У gravify друзі вставляють його в цю панель.
+Link	Посилання
 Guest	Гість
 Host	Організатор
 Join	Приєднатися
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Якщо ви приєднуєтеся від�
 Choose if you're joining in person	Якщо ви поруч
 Auto-invite people nearby to a Jam	Автоматично запрошувати до Jam тих, хто поруч
 Let others change what's playing	Дозволити іншим змінювати музику
-Let others change the volume	Дозволити іншим змінювати гучність
 You can start a Jam anytime by using the right-click menu.	Почати Jam можна будь-коли з контекстного меню.
 Only the host can do this. You can right click on a track to add it to the queue.	Це може лише організатор. Щоб додати пісню до черги, натисніть на неї правою кнопкою миші.
 You’ve left the Jam.	Ви вийшли з Jam.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Тепер усі 
 Only you can control what's playing now. Guests can still add to the Queue.	Тепер музикою керуєте лише ви. Гості й далі можуть додавати пісні до черги.
 You can now control what's playing and add to the Queue.	Тепер ви можете керувати музикою та додавати пісні до черги.
 Only the host can control what's playing now. You can still add to the Queue.	Тепер музикою керує лише організатор. Ви й далі можете додавати пісні до черги.
-Everyone on this speaker can now change its volume.	Тепер усі, хто слухає цю колонку, можуть змінювати її гучність.
-Only you can change the speaker volume for this session.	У цьому сеансі гучність колонки можете змінювати лише ви.
-Only the host can change the speaker volume.	Змінювати гучність колонки може лише організатор.
 # Questions and forms
 Delete from Your Library?	Видалити з медіатеки?
 This will delete {0} from Your Library.	«{0}» буде видалено з вашої медіатеки.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Її створено для нов�
 It has no colors.	У ній немає кольорів.
 Edit theme	Змінити тему
 My {0}	{0} (моя)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Кожну зміну одразу видно в усьому вікні. Можна переглянути інші сторінки й повернутися.
+Every change is seen in the whole window at once.	Кожну зміну одразу видно в усьому вікні.
+Do you want to save your unsaved changes?	Зберегти незбережені зміни?
+If you don't save them, the changes to {0} are lost.	Якщо їх не зберегти, зміни в темі {0} буде втрачено.
+Don't save	Не зберігати
 Colors	Кольори
 Accent	Акцент
 Background	Тло
@@ -1570,7 +1577,6 @@ Show the lyrics later	Показувати текст пізніше
 Show the lyrics earlier	Показувати текст раніше
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Якщо більше 0, текст з’являється раніше. gravify запам’ятовує це для треку.
 Back to the usual timing	Повернути звичайну синхронізацію
-Full screen	Повний екран
 Mode	Режим
 Synced	По рядках
 Karaoke	Караоке
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Вилучити {0} пісню з уп�
 Quit gravify	Завершити gravify
 Estimated key: {0}	Імовірна тональність: {0}
 An estimate, may be wrong	Оцінка, можлива помилка
+Picture size	Розмір зображення
+Fill the window	Заповнити вікно
+Show all of it	Показати повністю
+Position	Розташування
+Movement	Рух
+Slow	Повільно
+Stands still	Нерухомо
+Drag to move it.	Перетягніть, щоб пересунути.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Не вдається відкрити це зображення. gravify читає файли JPEG, PNG, GIF і WebP розміром до 256 МБ.
+A light picture shows best behind a light theme.	Світле зображення найкраще видно за світлою темою.
+A dark picture shows best behind a dark theme.	Темне зображення найкраще видно за темною темою.
+Strip at the right edge	Смуга біля правого краю
+It opens the Now playing view. Without it, the player bar has a button for that.	Відкриває екран «Зараз грає». Без неї для цього є кнопка на панелі програвача.
+Buttons in the player bar	Кнопки на панелі програвача
+A right click on the bar opens the same list.	Той самий список відкриває клацання правою кнопкою на панелі.
+Miniplayer	Мініпрогравач
+Full screen	Повний екран
+Other font	Інший шрифт
+Find a font	Знайти шрифт
+No installed font has this name.	Немає встановленого шрифту з такою назвою.
+{0} is not installed on this PC. gravify uses its own font instead.	Шрифт {0} не встановлено на цьому комп’ютері. gravify використовує власний.
+{0} has no letters. gravify uses its own font instead.	У шрифті {0} немає літер. gravify використовує власний.

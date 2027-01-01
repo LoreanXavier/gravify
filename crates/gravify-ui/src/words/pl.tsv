@@ -456,6 +456,7 @@ Your listening history will appear here	Tu pojawi się historia słuchania
 Can't play the current song.	Nie można odtworzyć tego utworu.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Nie znaleziono wyjścia audio, więc nic nie słychać. Uruchom PipeWire lub PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Nie znaleziono wyjścia audio, więc nic nie słychać. Podłącz słuchawki lub głośniki.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Słuchawki lub głośniki nie odpowiadają, więc utwór czeka. Naciśnij odtwarzanie, aby spróbować ponownie.
 The player didn't start, so nothing can be played.	Odtwarzacz się nie uruchomił, więc nic nie można odtworzyć.
 Unable to play	Nie można odtworzyć
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify ogranicza teraz nowe utwory. Ponowimy próbę za {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Nie udało się skopiować tego miksu. Spróbuj ponownie.
 # Jam
 Start a Jam	Rozpocznij Jam
+Starting a Jam needs Premium. With a link you can join one.	Aby rozpocząć Jam, potrzebujesz Premium. Z linkiem możesz do niego dołączyć.
+A Jam is not available for this account.	Jam nie jest dostępny dla tego konta.
+This is not the link of a Jam.	To nie jest link do Jamu.
+Paste the link you were sent.	Wklej otrzymany link.
+Join a Jam	Dołącz do Jamu
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Na telefonie link otwiera Spotify. W gravify znajomi wklejają go w tym panelu.
+Link	Link
 Guest	Gość
 Host	Gospodarz
 Join	Dołącz
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Wybierz, jeśli dołączasz zdalnie
 Choose if you're joining in person	Wybierz, jeśli jesteś na miejscu
 Auto-invite people nearby to a Jam	Automatycznie zapraszaj do Jamu osoby w pobliżu
 Let others change what's playing	Pozwól innym zmieniać muzykę
-Let others change the volume	Pozwól innym zmieniać głośność
 You can start a Jam anytime by using the right-click menu.	Jam możesz rozpocząć w każdej chwili z menu pod prawym przyciskiem myszy.
 Only the host can do this. You can right click on a track to add it to the queue.	To może zrobić tylko gospodarz. Możesz kliknąć utwór prawym przyciskiem myszy i dodać go do kolejki.
 You’ve left the Jam.	Nie jesteś już w Jamie.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Teraz wszyscy mog�
 Only you can control what's playing now. Guests can still add to the Queue.	Teraz tylko Ty sterujesz muzyką. Goście nadal mogą dodawać utwory do kolejki.
 You can now control what's playing and add to the Queue.	Możesz teraz sterować muzyką i dodawać utwory do kolejki.
 Only the host can control what's playing now. You can still add to the Queue.	Teraz tylko gospodarz steruje muzyką. Nadal możesz dodawać utwory do kolejki.
-Everyone on this speaker can now change its volume.	Teraz wszyscy przy tym głośniku mogą zmieniać jego głośność.
-Only you can change the speaker volume for this session.	W tej sesji tylko Ty możesz zmieniać głośność głośnika.
-Only the host can change the speaker volume.	Tylko gospodarz może zmieniać głośność głośnika.
 # Questions and forms
 Delete from Your Library?	Usunąć z biblioteki?
 This will delete {0} from Your Library.	Usuniemy „{0}” z Twojej biblioteki.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Powstał dla nowszej wersji gravify.
 It has no colors.	Nie ma w nim kolorów.
 Edit theme	Edytuj motyw
 My {0}	{0} (własny)
-Every change is seen in the whole window at once. You can look at other pages and come back.	Każdą zmianę od razu widać w całym oknie. Możesz zajrzeć na inne strony i wrócić.
+Every change is seen in the whole window at once.	Każdą zmianę od razu widać w całym oknie.
+Do you want to save your unsaved changes?	Chcesz zapisać niezapisane zmiany?
+If you don't save them, the changes to {0} are lost.	Jeśli ich nie zapiszesz, zmiany w motywie {0} przepadną.
+Don't save	Nie zapisuj
 Colors	Kolory
 Accent	Akcent
 Background	Tło
@@ -1570,7 +1577,6 @@ Show the lyrics later	Pokaż tekst później
 Show the lyrics earlier	Pokaż tekst wcześniej
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Powyżej 0 tekst pojawia się wcześniej. gravify zapamiętuje to dla tego utworu.
 Back to the usual timing	Przywróć zwykłą synchronizację
-Full screen	Pełny ekran
 Mode	Tryb
 Synced	Zsynchronizowany
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	Usunąć {0} utwór z polubionych utwor�
 Quit gravify	Zakończ gravify
 Estimated key: {0}	Szacowana tonacja: {0}
 An estimate, may be wrong	Szacunek, może być błędny
+Picture size	Rozmiar obrazu
+Fill the window	Wypełnij okno
+Show all of it	Pokaż cały
+Position	Położenie
+Movement	Ruch
+Slow	Wolno
+Stands still	Nieruchomy
+Drag to move it.	Przeciągnij, aby przesunąć.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Nie można otworzyć tego obrazu. gravify odczytuje pliki JPEG, PNG, GIF i WebP do 256 MB.
+A light picture shows best behind a light theme.	Jasny obraz najlepiej widać za jasnym motywem.
+A dark picture shows best behind a dark theme.	Ciemny obraz najlepiej widać za ciemnym motywem.
+Strip at the right edge	Pasek przy prawej krawędzi
+It opens the Now playing view. Without it, the player bar has a button for that.	Otwiera widok „Teraz odtwarzane”. Bez niego służy do tego przycisk na pasku odtwarzacza.
+Buttons in the player bar	Przyciski na pasku odtwarzacza
+A right click on the bar opens the same list.	Kliknięcie paska prawym przyciskiem otwiera tę samą listę.
+Miniplayer	Miniodtwarzacz
+Full screen	Pełny ekran
+Other font	Inna czcionka
+Find a font	Znajdź czcionkę
+No installed font has this name.	Żadna zainstalowana czcionka nie ma takiej nazwy.
+{0} is not installed on this PC. gravify uses its own font instead.	Czcionka {0} nie jest zainstalowana na tym komputerze. gravify używa zamiast niej własnej.
+{0} has no letters. gravify uses its own font instead.	Czcionka {0} nie ma liter. gravify używa zamiast niej własnej.

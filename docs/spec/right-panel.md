@@ -79,6 +79,12 @@ pointer in home/idle at the three sizes.
 - The surface then becomes 10 % transparent within 300 ms. The content of the Now Playing view shows through it.
 - The tooltip belongs to the button, not to the whole surface.
 
+**Ours:** "Strip at the right edge" in the settings takes it away. It is there at first. Without it
+`main = window - left - 16` while the panel is closed, so the page has the same distance to both edges of the window. The
+stored widths and limits stay as they are. The player bar then has a button for the view next to Lyrics
+(`now-playing-bar.md`, 5.11). The view opens and closes with the same movement as with the strip. When
+it closes, the focus of the keyboard goes to that button. An empty panel, before anything was played, has no ground either.
+
 ## 6. Coordination step
 
 Runs after every change of the window, a width, a limit, a state or a stored width, and again after its own changes until

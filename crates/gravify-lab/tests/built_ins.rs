@@ -63,7 +63,9 @@ fn a_part_of_a_song_is_repeated() {
     let mut l = page("/");
     l.step(&Step::RightClick(mark("playback-progressbar"))).unwrap();
     l.wait(200);
-    assert!(!has(&l, "loop-part") && l.outcome().elements.iter().all(|e| !e.name.starts_with("menu-item")));
+    // The list of the buttons answers there, and nothing about a part.
+    assert!(!has(&l, "loop-part") && l.outcome().elements.iter().all(|e| !e.name.starts_with("menu-item: Repeat ")));
+    l.step(&Step::Key("Escape".into())).unwrap();
     on(&mut l, BuiltIn::LoopPart);
     let mut report = gravify_lab::fake::playing();
     (report.is_playing, report.position_ms, report.allowed.seek) = (true, 20_000, true);

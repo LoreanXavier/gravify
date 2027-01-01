@@ -69,9 +69,13 @@ impl Entry {
     }
 }
 
-/// How a list is shown can be tried out: the menu stays open. An order closes it.
+/// How a list is shown and what stands in the player can be tried out: the menu stays open. An order closes it.
 fn stays(choose: &Action) -> bool {
-    matches!(choose, Action::Music(Setting::Compact(_) | Setting::CompactAlbum(_)))
+    matches!(
+        choose,
+        Action::Music(Setting::Compact(_) | Setting::CompactAlbum(_))
+            | Action::Set(gravify_state::Setting::BarButton(..))
+    )
 }
 
 fn mark(v: &View, choose: &Action, mark: Option<Icon>) -> Option<Icon> {
@@ -79,6 +83,7 @@ fn mark(v: &View, choose: &Action, mark: Option<Icon>) -> Option<Icon> {
     match *choose {
         Action::Music(Setting::Compact(on)) => (music.compact == on).then_some(Icon::Check),
         Action::Music(Setting::CompactAlbum(on)) => (music.compact_album == on).then_some(Icon::Check),
+        Action::Set(gravify_state::Setting::BarButton(button, _)) => v.app.shows(button).then_some(Icon::Check),
         _ => mark,
     }
 }
@@ -232,8 +237,12 @@ pub(crate) fn surface(ui: &mut Ui, v: &mut View, area: Rect, list: Option<Rect>)
 impl Panel {
     /// A menu of choices opens on the chosen one.
     pub fn open(entries: &[Entry], v: &View) -> Self {
-        let chosen =
-            |e: &Entry| matches!(e, Entry::Choice { choose, mark: given, .. } if mark(v, choose, *given).is_some());
+        let chosen = |e: &Entry| match e {
+            // Of these several are checked.
+            Entry::Choice { choose: Action::Set(gravify_state::Setting::BarButton(..)), .. } => false,
+            Entry::Choice { choose, mark: given, .. } => mark(v, choose, *given).is_some(),
+            _ => false,
+        };
         Self { selected: entries.iter().position(chosen), ..Default::default() }
     }
 
@@ -432,7 +441,13 @@ impl Panel {
                     v.act(Action::OpenUrl(url.clone()));
                     picked = Pick::Close;
                 } else if let Entry::Choice { choose, .. } = entry {
-                    v.act(choose.clone());
+                    // The same row takes it out and brings it back.
+                    v.act(match choose {
+                        Action::Set(gravify_state::Setting::BarButton(button, _)) => {
+                            Action::Set(gravify_state::Setting::BarButton(*button, !v.app.shows(*button)))
+                        }
+                        choose => choose.clone(),
+                    });
                     if !stays(choose) {
                         picked = Pick::Close;
                     }

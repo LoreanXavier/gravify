@@ -35,6 +35,19 @@ pub fn order(order: &Order) -> String {
         Order::Options { .. } => format!("{order:?}"),
         Order::Jump { .. } => "skip to a row".into(),
         Order::Coming(rows) => format!("{} rows follow", rows.len()),
+        Order::Renew { songs, .. } => format!("the list has changed, {} songs sent along", songs.len()),
+    }
+}
+
+/// A word of the service, which writes them all in small or all in capital letters. Whatever could be a name or an id
+/// stays out.
+pub fn word(text: &str) -> &str {
+    let plain = |one: fn(&char) -> bool| text.chars().all(|c| one(&c) || c == '_');
+    let small = plain(char::is_ascii_lowercase) || plain(char::is_ascii_uppercase);
+    if !text.is_empty() && text.len() <= 40 && small {
+        text
+    } else {
+        "something unusual"
     }
 }
 
@@ -50,5 +63,14 @@ mod tests {
         let device = command(&Command::TransferTo { device: "kitchen".into(), play: None });
         assert!(!device.contains("kitchen"), "{device}");
         assert_eq!(order(&Order::Command(Command::SeekTo(9))), "jump to 9 ms");
+        // An id can be made of letters only, and so can a name.
+        for private in ["AbCdEfGhIjKlMnOpQrStUv", "Alice", "AnnaBlue"] {
+            assert_eq!(word(private), "something unusual");
+        }
+        assert_eq!(word("NO_HOST_ACTIVE_DEVICE"), "NO_HOST_ACTIVE_DEVICE");
+        assert_eq!(
+            ["skip_next", "4uLU6hMCjMI75M1A2tKUQC", ""].map(word),
+            ["skip_next", "something unusual", "something unusual"]
+        );
     }
 }

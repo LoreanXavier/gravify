@@ -4,7 +4,7 @@ mod dates;
 mod drag;
 mod items;
 
-use crate::theme::{self, radius, Text, DARK, ELEVATED, GREEN, OPEN_LINE, TINTED};
+use crate::theme::{self, radius, Text, DARK, ELEVATED, GREEN, OPEN_LINE, RAISED, TINTED};
 use crate::words::{count, put, t};
 use crate::{motion, widgets, Icon, View};
 use gravify_model::{

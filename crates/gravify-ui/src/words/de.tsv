@@ -456,6 +456,7 @@ Your listening history will appear here	Hier erscheint dein Hörverlauf
 Can't play the current song.	Der aktuelle Song kann nicht abgespielt werden.
 No sound output found, so nothing can be heard. Start PipeWire or PulseAudio.	Keine Audioausgabe gefunden, darum ist nichts zu hören. Starte PipeWire oder PulseAudio.
 No sound output found, so nothing can be heard. Connect headphones or speakers.	Keine Audioausgabe gefunden, darum ist nichts zu hören. Schließe Kopfhörer oder Lautsprecher an.
+Your headphones or speakers don't respond, so the song waits. Press play to try again.	Deine Kopfhörer oder Lautsprecher reagieren nicht, darum wartet der Song. Drück auf Play, um es noch einmal zu versuchen.
 The player didn't start, so nothing can be played.	Der Player ist nicht gestartet, darum kann nichts abgespielt werden.
 Unable to play	Wiedergabe nicht möglich
 Spotify is limiting new songs right now. Trying again in {0}.	Spotify begrenzt gerade neue Songs. Nächster Versuch in {0}.
@@ -616,6 +617,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Dieser Mix konnte nicht dupliziert werden. Bitte versuche es noch mal.
 # Jam
 Start a Jam	Jam starten
+Starting a Jam needs Premium. With a link you can join one.	Zum Starten eines Jams brauchst du Premium. Mit einem Link kannst du bei einem mitmachen.
+A Jam is not available for this account.	Ein Jam ist für dieses Konto nicht verfügbar.
+This is not the link of a Jam.	Das ist kein Link zu einem Jam.
+Paste the link you were sent.	Füge den Link ein, den du bekommen hast.
+Join a Jam	Bei einem Jam mitmachen
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Auf dem Handy öffnet der Link Spotify. In gravify fügen ihn deine Freunde in diesem Bereich ein.
+Link	Link
 Guest	Gast
 Host	Host
 Join	Beitreten
@@ -652,7 +660,6 @@ Choose if you're joining remotely	Wähle das, wenn du von woanders mithörst
 Choose if you're joining in person	Wähle das, wenn du vor Ort mithörst
 Auto-invite people nearby to a Jam	Leute in der Nähe automatisch zum Jam einladen
 Let others change what's playing	Andere dürfen ändern, was läuft
-Let others change the volume	Andere dürfen die Lautstärke ändern
 You can start a Jam anytime by using the right-click menu.	Über das Rechtsklick-Menü kannst du jederzeit einen Jam starten.
 Only the host can do this. You can right click on a track to add it to the queue.	Das kann nur der Host. Mit einem Rechtsklick auf einen Titel kannst du ihn zur Warteschlange hinzufügen.
 You’ve left the Jam.	Du hast den Jam verlassen.
@@ -668,9 +675,6 @@ Everyone can now control what's playing and add to the Queue.	Alle können jetzt
 Only you can control what's playing now. Guests can still add to the Queue.	Nur du kannst jetzt steuern, was läuft. Gäste können weiter zur Warteschlange hinzufügen.
 You can now control what's playing and add to the Queue.	Du kannst jetzt steuern, was läuft, und zur Warteschlange hinzufügen.
 Only the host can control what's playing now. You can still add to the Queue.	Nur der Host kann jetzt steuern, was läuft. Du kannst weiter zur Warteschlange hinzufügen.
-Everyone on this speaker can now change its volume.	Alle an diesem Lautsprecher können jetzt die Lautstärke ändern.
-Only you can change the speaker volume for this session.	In diesem Jam kannst nur du die Lautstärke des Lautsprechers ändern.
-Only the host can change the speaker volume.	Nur der Host kann die Lautstärke des Lautsprechers ändern.
 # Questions and forms
 Delete from Your Library?	Aus Bibliothek löschen?
 This will delete {0} from Your Library.	{0} wird damit aus deiner Bibliothek gelöscht.
@@ -1398,7 +1402,10 @@ It was made for a newer version of gravify.	Es ist für eine neuere Version von 
 It has no colors.	Es hat keine Farben.
 Edit theme	Theme bearbeiten
 My {0}	Mein {0}
-Every change is seen in the whole window at once. You can look at other pages and come back.	Jede Änderung siehst du sofort im ganzen Fenster. Du kannst dir andere Seiten ansehen und wiederkommen.
+Every change is seen in the whole window at once.	Jede Änderung siehst du sofort im ganzen Fenster.
+Do you want to save your unsaved changes?	Möchtest du deine ungespeicherten Änderungen speichern?
+If you don't save them, the changes to {0} are lost.	Wenn du sie nicht speicherst, gehen die Änderungen an {0} verloren.
+Don't save	Nicht speichern
 Colors	Farben
 Accent	Akzent
 Background	Hintergrund
@@ -1570,7 +1577,6 @@ Show the lyrics later	Songtext später zeigen
 Show the lyrics earlier	Songtext früher zeigen
 Above 0 the lyrics come earlier. gravify remembers it for this song.	Über 0 kommt der Songtext früher. gravify merkt es sich für diesen Song.
 Back to the usual timing	Zurück zum normalen Timing
-Full screen	Vollbild
 Mode	Modus
 Synced	Synchron
 Karaoke	Karaoke
@@ -1881,3 +1887,25 @@ Remove {0} songs from your Liked Songs?	{0} Songs aus deinen Lieblingssongs entf
 Quit gravify	gravify beenden
 Estimated key: {0}	Geschätzte Tonart: {0}
 An estimate, may be wrong	Geschätzt, kann falsch sein
+Picture size	Bildgröße
+Fill the window	Fenster füllen
+Show all of it	Ganz zeigen
+Position	Position
+Movement	Bewegung
+Slow	Langsam
+Stands still	Steht still
+Drag to move it.	Zum Verschieben ziehen.
+This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Dieses Bild lässt sich nicht öffnen. gravify liest JPEG-, PNG-, GIF- und WebP-Dateien bis 256 MB.
+A light picture shows best behind a light theme.	Ein helles Bild kommt hinter einem hellen Theme am besten zur Geltung.
+A dark picture shows best behind a dark theme.	Ein dunkles Bild kommt hinter einem dunklen Theme am besten zur Geltung.
+Strip at the right edge	Streifen am rechten Rand
+It opens the Now playing view. Without it, the player bar has a button for that.	Er öffnet die Ansicht „Aktuelle Wiedergabe“. Ohne ihn hat die Playerleiste dafür einen Button.
+Buttons in the player bar	Buttons in der Playerleiste
+A right click on the bar opens the same list.	Ein Rechtsklick auf die Leiste öffnet dieselbe Liste.
+Miniplayer	Miniplayer
+Full screen	Vollbild
+Other font	Andere Schrift
+Find a font	Schrift suchen
+No installed font has this name.	Keine installierte Schrift heißt so.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} ist auf diesem PC nicht installiert. gravify nimmt stattdessen seine eigene Schrift.
+{0} has no letters. gravify uses its own font instead.	{0} hat keine Buchstaben. gravify nimmt stattdessen seine eigene Schrift.

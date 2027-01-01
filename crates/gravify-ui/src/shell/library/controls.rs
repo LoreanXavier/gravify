@@ -45,7 +45,7 @@ fn icon(ui: &mut Ui, v: &mut View, name: &'static str, area: Rect, glyph: Icon) 
         ui.painter().fill(
             area,
             Corner::Circular(area.height() / 2.),
-            if r.held { TINTED.press } else { ELEVATED.highlight },
+            if r.held { TINTED.press } else { RAISED.highlight },
         );
     }
     let size = if glyph == Icon::Library {
@@ -130,13 +130,13 @@ impl Sidebar {
             create,
             Corner::Circular(18.),
             if self.creating.is_some() && !over {
-                ELEVATED.base
+                RAISED.base
             } else if over || r.hovered {
-                ELEVATED.highlight
+                RAISED.highlight
             } else if r.held {
-                ELEVATED.press
+                RAISED.press
             } else {
-                ELEVATED.base
+                RAISED.base
             },
         );
         let center = if pill { vec2(create.min.x + 24., create.center().y) } else { create.center() };
@@ -392,7 +392,7 @@ impl Sidebar {
                     ui.painter().gradient(rect(start, area.min.y, 120., area.height()), 0., from, to, vec2(1., 0.));
                 }
                 let a = rect(x, y, 32., 32.);
-                ui.painter().fill(a, Corner::Circular(16.), ELEVATED.base);
+                ui.painter().fill(a, Corner::Circular(16.), RAISED.base);
                 if icon(ui, v, name, a, icon_name).clicked {
                     glide_to(ui.ctx, id, self.chips_left + area.width() * by);
                 }
@@ -549,7 +549,7 @@ impl Sidebar {
         ];
         // The entries keep their number, which says what they do.
         let mixed = v.local.can_create_mixed_playlist;
-        let jam = v.app.jam.can_start(v.app.online);
+        let jam = v.app.jam.session.is_some() || v.app.jam.can_start(v.app.online);
         let entries: Vec<_> =
             entries.into_iter().enumerate().filter(|(i, _)| (mixed || *i != 1) && (jam || *i != 3)).collect();
         let count = entries.len();
@@ -634,6 +634,7 @@ impl Sidebar {
                     2 => {
                         Action::Do(Change::CreateFolder { name: t("New Folder").into(), folder, items: Arc::from([]) })
                     }
+                    _ if v.app.jam.session.is_some() => Action::Jam(gravify_state::jam::Intent::Show),
                     _ => Action::Jam(gravify_state::jam::Intent::Start(None)),
                 });
                 self.creating = None;

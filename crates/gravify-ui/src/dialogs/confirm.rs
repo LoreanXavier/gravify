@@ -10,6 +10,8 @@ pub(super) struct Content {
     pub body: String,
     pub yes: &'static str,
     pub no: Option<&'static str>,
+    /// Between the two.
+    pub third: Option<(&'static str, Action)>,
     pub destructive: bool,
 }
 
@@ -18,6 +20,7 @@ pub(super) fn content(v: &View, dialog: &Dialog) -> Option<Content> {
     // Those of this PC can be liked too.
     let song = |u: &Uri| matches!(u.kind(), UriKind::Track | UriKind::Local);
     let mut no = Some("Cancel");
+    let mut third = None;
     let (title, body, yes, destructive) = match dialog {
         Dialog::Cut { change, .. } => return content(v, &Dialog::Confirm(change.clone())),
         Dialog::Confirm(Change::DeletePlaylist(p)) => (
@@ -105,6 +108,16 @@ pub(super) fn content(v: &View, dialog: &Dialog) -> Option<Content> {
                 put("One of each stays in the list: {0}.", &names.join(", ")),
                 "Remove",
                 true,
+            )
+        }
+        Dialog::UnsavedTheme => {
+            third = Some(("Don't save", Action::LeaveTheme { save: false }));
+            let name = v.app.look.draft.as_ref().map_or("", |theme| &theme.name);
+            (
+                t("Do you want to save your unsaved changes?").into(),
+                put("If you don't save them, the changes to {0} are lost.", name),
+                "Save",
+                false,
             )
         }
         Dialog::ConfirmClearQueue => (t("Clear queue?").into(), t("You can't undo this.").into(), "Clear", true),
@@ -216,7 +229,7 @@ pub(super) fn content(v: &View, dialog: &Dialog) -> Option<Content> {
         }
         _ => return None,
     };
-    Some(Content { title, body, yes, no, destructive })
+    Some(Content { title, body, yes, no, third, destructive })
 }
 
 pub(super) fn private(name: &str) -> Content {
@@ -225,11 +238,28 @@ pub(super) fn private(name: &str) -> Content {
         body: t("Only you and people you invite will be able to view your playlist.").into(),
         yes: "Make private",
         no: Some("Cancel"),
+        third: None,
         destructive: false,
     }
 }
 
+/// What was clicked.
+pub(super) enum Answer {
+    Yes,
+    Third,
+    No,
+}
+
 impl Content {
+    /// Room for all its buttons beside each other, in every language.
+    pub fn width(&self, ui: &mut Ui, v: &View) -> f32 {
+        let third = self.third.as_ref().map(|(label, _)| *label);
+        let others = [third, self.no].into_iter().flatten().map(|label| (label, 40.));
+        let all =
+            others.chain([(self.yes, 64.)]).map(|(label, more)| v.text(ui, t(label), Text::BodyBold).size.x + more);
+        (all.sum::<f32>() + 64.).ceil().max(420.)
+    }
+
     pub fn height(&self, ui: &mut Ui, v: &View) -> f32 {
         let title = v.wrapped(ui, &self.title, Text::TitleSmall, 356.0, 4);
         let body = if self.body.is_empty() {
@@ -272,12 +302,16 @@ impl Content {
     }
 
     pub fn draw(&self, ui: &mut Ui, v: &mut View, area: Rect, fresh: bool) {
-        if let Some(yes) = self.answer(ui, v, area, fresh) {
-            v.act(if yes { Action::Confirmed } else { Action::ShowDialog(None) });
+        match self.answer(ui, v, area, fresh) {
+            Some(Answer::Yes) if v.app.dialog == Some(Dialog::UnsavedTheme) => v.act(Action::LeaveTheme { save: true }),
+            Some(Answer::Yes) => v.act(Action::Confirmed),
+            Some(Answer::Third) => v.actions.extend(self.third.as_ref().map(|(_, action)| action.clone())),
+            Some(Answer::No) => v.act(Action::ShowDialog(None)),
+            None => {}
         }
     }
 
-    pub fn answer(&self, ui: &mut Ui, v: &mut View, area: Rect, fresh: bool) -> Option<bool> {
+    pub fn answer(&self, ui: &mut Ui, v: &mut View, area: Rect, fresh: bool) -> Option<Answer> {
         let inner = area.shrink(32.0);
         let heading = v.wrapped(ui, &self.title, Text::TitleSmall, inner.width(), 4);
         ui.painter().text(inner.min, &heading, LIGHT.text);
@@ -286,12 +320,17 @@ impl Content {
             self.words(ui, v, below, true);
         }
         let mut right = inner.max.x;
-        for (yes, label) in [(true, Some(self.yes)), (false, self.no)] {
+        let third = self.third.as_ref().map(|(label, _)| *label);
+        for (answer, label) in [(Answer::Yes, Some(self.yes)), (Answer::Third, third), (Answer::No, self.no)] {
             let Some(label) = label else { continue };
+            let yes = matches!(answer, Answer::Yes);
             let layout = v.text(ui, t(label), Text::BodyBold);
             let width = layout.size.x + if yes { 64.0 } else { 32.0 };
             let r = rect(right - width, inner.max.y - 48.0, width, 48.0);
-            let id = ui.make_id(("confirm", yes));
+            let id = match answer {
+                Answer::Third => ui.make_id("confirm-third"),
+                _ => ui.make_id(("confirm", yes)),
+            };
             ui.focusable(id);
             if fresh && yes {
                 ui.ctx.set_focus(Some(id));
@@ -330,7 +369,7 @@ impl Content {
             if hit.clicked
                 || (hit.focused && !fresh && (ui.ctx.input.take_key(Key::Enter) || ui.ctx.input.take_key(Key::Space)))
             {
-                return Some(yes);
+                return Some(answer);
             }
             right -= width + 8.0;
         }

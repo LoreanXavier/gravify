@@ -1,7 +1,7 @@
 //! The page with what was heard on this PC. What counts is in `gravify_state::builtin::Numbers`.
 
 use super::manage::line;
-use crate::theme::{radius, Text, DARK, ELEVATED, GREEN, TINTED};
+use crate::theme::{radius, Text, DARK, GREEN, RAISED, TINTED};
 use crate::widgets::{self, Fill, Shape, Size};
 use crate::words::{count, minutes, put, t};
 use crate::View;
@@ -162,7 +162,7 @@ fn tiles(ui: &mut Ui, v: &mut View, x: f32, w: f32, numbers: &Numbers) {
     let size = [Text::TitleSmall, Text::BodyBold, Text::SmallBold].into_iter().find(fits).unwrap_or(Text::MarginalBold);
     for (i, (label, time, more)) in all.iter().enumerate() {
         let tile = rect(x + i as f32 * (wide + GAP), y, wide, 84.);
-        ui.painter().fill(tile, *radius::CARD, ELEVATED.base);
+        ui.painter().fill(tile, *radius::CARD, RAISED.base);
         let inner = rect(tile.min.x + 16., tile.min.y, wide - 32., tile.height());
         line(ui, v, rect(inner.min.x, y + 12., inner.width(), 20.), t(label), Text::Small, DARK.subdued);
         line(ui, v, rect(inner.min.x, y + 36., inner.width(), 32.), time, size, DARK.text);
@@ -188,7 +188,7 @@ fn bars(ui: &mut Ui, v: &mut View, x: f32, w: f32, numbers: &Numbers) {
     let today = v.local.today();
     let area = ui.allocate(vec2(w, HIGH + 56. + GAP));
     let box_ = rect(x, area.min.y, w, HIGH + 56.);
-    ui.painter().fill(box_, *radius::CARD, ELEVATED.base);
+    ui.painter().fill(box_, *radius::CARD, RAISED.base);
     let title = count("The last {0} day", "The last {0} days", DAYS as u64);
     line(ui, v, rect(x + 16., box_.min.y + 10., w - 32., 20.), &title, Text::Small, DARK.subdued);
     let of = |day: i64| numbers.days.get(&day).copied().unwrap_or(0);

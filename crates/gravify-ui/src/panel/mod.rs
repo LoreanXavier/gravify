@@ -150,6 +150,7 @@ fn content(ui: &mut Ui, v: &mut View, panel: RightPanel) {
         }
         RightPanel::FriendActivity => friends::draw(ui, v),
         RightPanel::Queue => queue::draw(ui, v),
+        RightPanel::Jam => crate::jam::panel(ui, v),
         RightPanel::EditTransition => edit_transition::draw(ui, v),
         _ => {}
     }
@@ -162,6 +163,9 @@ pub(crate) fn finish(v: &mut View) {
     if v.app.panels.right_panel.open() != Some(RightPanel::Queue) {
         v.local.queue = Default::default();
     }
+    if v.app.panels.right_panel.open() != Some(RightPanel::Jam) {
+        v.local.jam = Default::default();
+    }
     // After an advertisement the editor is back, with what was not saved yet.
     if !v.app.panels.right_panel.keeps(RightPanel::EditTransition) {
         v.local.edit_transition = Default::default();
@@ -169,7 +173,7 @@ pub(crate) fn finish(v: &mut View) {
     }
 }
 
-fn header(ui: &mut Ui, v: &mut View, title: &'static str) -> Rect {
+pub(crate) fn header(ui: &mut Ui, v: &mut View, title: &'static str) -> Rect {
     let area = ui.allocate(vec2(ui.available_width(), 64.0));
     if !title.is_empty() {
         v.write(ui, area.min + vec2(16.0, 21.0), t(title), Text::BodyBold, DARK.text);
@@ -268,7 +272,8 @@ pub struct Video {
     /// Height of the uncut portrait, in physical pixels.
     pub height_px: u32,
     pub first_frame: Option<f64>,
-    pub frame: Option<(VideoSource, ImageId)>,
+    /// The frame with its width and height. Most clips are 9:16, but some are wide, and some are narrower than that.
+    pub frame: Option<(VideoSource, ImageId, Vec2)>,
 }
 
 impl Video {
@@ -287,7 +292,7 @@ impl Video {
     }
 
     pub(crate) fn covers(&self, ctx: &Context, source: &VideoSource) -> bool {
-        self.frame.as_ref().is_some_and(|(current, _)| current == source) && self.opacity(ctx) >= 1.
+        self.frame.as_ref().is_some_and(|(current, ..)| current == source) && self.opacity(ctx) >= 1.
     }
 
     /// Shows the frame of `source` in `a`, and asks for it as long as a part of `a` can be seen.
@@ -310,21 +315,43 @@ impl Video {
             self.height_px = (height * ui.ctx.pixels_per_point).ceil() as u32;
             self.wanted = Some(source.clone());
         }
-        if let Some((_, image)) = self.frame.as_ref().filter(|(current, _)| *current == source) {
+        if let Some((_, image, size)) = self.frame.as_ref().filter(|(current, ..)| *current == source) {
             let tint = Color::WHITE.alpha(self.opacity(ui.ctx));
-            let uv = if height > a.height() {
-                Rect::from_center_size(Vec2::splat(0.5), vec2(1., a.height() / height))
-            } else {
-                rect(0., 0., 1., 1.)
-            };
-            ui.painter().image(a, corner, *image, uv, tint);
+            ui.painter().image(a, corner, *image, middle(a.size(), *size), tint);
         }
     }
+}
+
+/// The part of a frame of `size` that fills `room` without being stretched: its middle, cut at two sides.
+fn middle(room: Vec2, size: Vec2) -> Rect {
+    let scale = (room.x / size.x).max(room.y / size.y);
+    Rect::from_center_size(Vec2::splat(0.5), vec2(room.x / (size.x * scale), room.y / (size.y * scale)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_clip_of_another_shape_is_cut_and_not_stretched() {
+        let panel = vec2(270., 480.);
+        let near = |a: Rect, b: Rect| (a.min - b.min).length() < 1e-4 && (a.max - b.max).length() < 1e-4;
+        assert!(near(middle(panel, vec2(720., 1280.)), rect(0., 0., 1., 1.)));
+        for (room, size) in [
+            (panel, vec2(1620., 1080.)),
+            (panel, vec2(590., 1280.)),
+            (Vec2::splat(200.), vec2(720., 1280.)),
+            (Vec2::splat(200.), vec2(1620., 1080.)),
+        ] {
+            let part = middle(room, size);
+            assert!(
+                near(part.intersect(rect(0., 0., 1., 1.)), part) && (part.center() - Vec2::splat(0.5)).length() < 1e-4
+            );
+            assert!((part.width() - 1.).abs() < 1e-4 || (part.height() - 1.).abs() < 1e-4, "no more than needed");
+            let (x, y) = (room.x / (part.width() * size.x), room.y / (part.height() * size.y));
+            assert!((x / y - 1.).abs() < 1e-4, "{size:?} in {room:?} is stretched: {x} {y}");
+        }
+    }
 
     #[test]
     fn a_video_is_wanted_while_a_part_of_it_can_be_seen() {
@@ -348,7 +375,8 @@ mod tests {
         let mut ctx = Context::new();
         let source = VideoSource::Canvas("clip".into());
         let image = ctx.add_image(1, 1, vec![255; 4]);
-        let video = Video { first_frame: Some(0.), frame: Some((source.clone(), image)), ..Default::default() };
+        let video =
+            Video { first_frame: Some(0.), frame: Some((source.clone(), image, vec2(9., 16.))), ..Default::default() };
         ctx.theme.reduce_motion = false;
         ctx.time = 0.;
         assert_eq!(video.opacity(&ctx), 0.);

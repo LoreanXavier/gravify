@@ -8,6 +8,7 @@ mod clean;
 mod time;
 
 pub use clean::clean;
+pub use time::stamp;
 
 use std::fmt::{self, Write as _};
 use std::fs::{File, OpenOptions};
@@ -28,6 +29,8 @@ const WAITING: usize = 2000;
 
 enum Message {
     Line(SystemTime, &'static str, String),
+    /// One that is clean already.
+    Clean(SystemTime, &'static str, String),
     /// Everything before it is on the disk when the answer comes.
     Flush(SyncSender<()>),
 }
@@ -67,8 +70,18 @@ pub fn begin(file: PathBuf, about: &str) {
 }
 
 pub fn write(area: &'static str, words: fmt::Arguments) {
+    send(|| Message::Line(SystemTime::now(), area, words.to_string()));
+}
+
+/// For words that [`clean`] would take for a key, such as the place of a fault. The caller has looked that they name
+/// nobody.
+pub fn write_clean(area: &'static str, words: &str) {
+    send(|| Message::Clean(SystemTime::now(), area, words.to_owned()));
+}
+
+fn send(line: impl FnOnce() -> Message) {
     let Some(log) = LOG.get() else { return };
-    let line = Message::Line(SystemTime::now(), area, words.to_string());
+    let line = line();
     if let Err(TrySendError::Full(_)) = log.to.try_send(line) {
         log.lost.fetch_add(1, Ordering::Relaxed);
     }
@@ -83,17 +96,18 @@ pub fn flush() {
     }
 }
 
-/// The end of the log, for the one who wants to send it.
-pub fn text() -> String {
+/// The end of the log with `below` under it, for the one who wants to send it.
+pub fn text(below: &str) -> String {
     flush();
-    LOG.get().map_or_else(String::new, |log| last_of(&log.file))
+    let room = HANDED_OUT.saturating_sub(below.len());
+    LOG.get().map_or_else(String::new, |log| last_of(&log.file, room)) + below
 }
 
-fn last_of(file: &Path) -> String {
+fn last_of(file: &Path, room: usize) -> String {
     // A computer that was switched off in the middle of a line leaves anything behind.
     let read = |path: &Path| std::fs::read(path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
     let all = read(&before(file)) + &read(file);
-    let mut from = all.len().saturating_sub(HANDED_OUT);
+    let mut from = all.len().saturating_sub(room);
     while !all.is_char_boundary(from) {
         from += 1;
     }
@@ -122,25 +136,28 @@ fn keep(file: &Path, from: &Receiver<Message>) {
         let mut waits = Vec::new();
         // What came meanwhile goes to the disk in one piece.
         for message in std::iter::once(message).chain(from.try_iter()).take(WAITING) {
-            match message {
-                Message::Line(at, area, words) => {
-                    let lost = LOG.get().map_or(0, |log| log.lost.swap(0, Ordering::Relaxed));
-                    if lost > 0 {
-                        let _ = writeln!(text, "{} log      {lost} lines are missing here", time::stamp(at));
-                    }
-                    let line = format!("{area:<8} {}", one_line(&words));
-                    if line == last.0 {
-                        last.1 += 1;
-                        continue;
-                    }
-                    again(&mut text, &mut last.1);
-                    let _ = writeln!(text, "{} {line}", time::stamp(at));
-                    last.0 = line;
-                }
+            let line = match message {
+                Message::Line(at, area, words) => Some((at, area, one_line(&words))),
+                Message::Clean(at, area, words) => Some((at, area, words.replace(['\r', '\n'], " "))),
                 Message::Flush(to) => {
                     again(&mut text, &mut last.1);
                     waits.push(to);
+                    None
                 }
+            };
+            if let Some((at, area, words)) = line {
+                let lost = LOG.get().map_or(0, |log| log.lost.swap(0, Ordering::Relaxed));
+                if lost > 0 {
+                    let _ = writeln!(text, "{} log      {lost} lines are missing here", time::stamp(at));
+                }
+                let line = format!("{area:<8} {words}");
+                if line == last.0 {
+                    last.1 += 1;
+                    continue;
+                }
+                again(&mut text, &mut last.1);
+                let _ = writeln!(text, "{} {line}", time::stamp(at));
+                last.0 = line;
             }
         }
         if let Some((file_now, length)) = &mut out {
@@ -204,7 +221,7 @@ mod tests {
         note!("early", "nobody hears this");
         begin(file.clone(), "gravify 1.2.3");
         note!("player", "jump to {} ms\nin spotify:track:7xLfmCx9jcZNgzlIK7NupN", 22_000);
-        let text = text();
+        let text = text("");
         let lines: Vec<_> = text.lines().collect();
         assert_eq!((lines.len(), lines[0]), (3, "of the run before"), "{text}");
         assert!(lines[1].ends_with("start    ---------- gravify 1.2.3"), "{text}");
@@ -219,8 +236,9 @@ mod tests {
         flush();
         let length = |f: &Path| std::fs::metadata(f).unwrap().len();
         assert!(length(&file) <= MOST + 200_000 && length(&before(&file)) <= MOST + 200_000);
-        let text = super::text();
+        let text = super::text("\nbelow\n");
         assert!(text.len() <= HANDED_OUT && text.contains("line 19999 "), "{}", text.len());
+        let text = text.strip_suffix("\nbelow\n").unwrap();
         assert!(text.lines().all(|l| l.starts_with("20")), "only whole lines");
     }
 

@@ -27,7 +27,6 @@ pub fn session(host: bool, n: usize) -> Session {
         token: Token::new("exampleJam"),
         members,
         capabilities: Capabilities { invite: true, remove: host, manage: host },
-        volume: Some(true),
         ..Default::default()
     }
 }
@@ -68,10 +67,8 @@ pub(crate) fn seed(app: &mut App, mode: &str) {
     );
     if mode == "queue-only" {
         s.queue_only = true;
-        s.volume = Some(false);
     }
     app.handle(Event::Social(Push::Session(Arc::new(s))), 0.);
-    app.jam.members = mode == "members";
     if let Some(row) = Arc::make_mut(&mut app.player.queue.upcoming).first_mut() {
         row.queued_by = Some("listener1".into());
     }
@@ -86,6 +83,7 @@ pub(crate) fn panel(mode: &str) -> Option<RightPanel> {
     match mode {
         "" => None,
         "nearby" | "start" | "offline" | "none" => Some(RightPanel::Devices),
+        "members" => Some(RightPanel::Jam),
         _ => Some(RightPanel::Queue),
     }
 }
@@ -114,7 +112,6 @@ pub(crate) fn answer(app: &App, request: &Request) -> Reply {
         }
         Request::Leave(_) | Request::End(_) | Request::Broadcast { .. } => return Reply::Done,
         Request::QueueOnly(only) => current.queue_only = *only,
-        Request::Volume(on) => current.volume = Some(*on),
         Request::Remove { member, .. } => {
             current.members = current
                 .members

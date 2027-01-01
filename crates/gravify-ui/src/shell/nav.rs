@@ -1,6 +1,6 @@
 //! Windows title bar and global navigation. Coordinates are logical points.
 use super::{hit, ink, menu, panel_button, search};
-use crate::theme::{shell::*, Text, DARK, ELEVATED, TINTED};
+use crate::theme::{shell::*, Text, DARK, ELEVATED, RAISED, TINTED};
 use crate::widgets::{picture, Shape};
 use crate::words::t;
 use crate::Icon;
@@ -210,7 +210,8 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, area: Rect) {
         }
     }
     let avatar = rect(w - if native_frame { 64.0 } else { 199.0 }, 8.0, 48.0, 48.0);
-    let end = avatar.min.x - 80.;
+    let jam = crate::jam::top_width(ui, v);
+    let end = avatar.min.x - 80. - if jam > 0. { jam + 8. } else { 0. };
     let extra = crate::extensions::buttons(ui, v, gravify_ext::ButtonLocation::Navigation, vec2(end, 32.), w - 840.);
     // The button for a new version takes its place from the search field only while that stays in the middle.
     let spare = end - extra - (w + (w * 0.5).clamp(350.0, 546.0)) * 0.5;
@@ -228,7 +229,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, area: Rect) {
     let here = v.app.page().route == Route::Home;
     let r = hit(ui, v, "home-button", home, true, t("Home"));
     let scale = super::grow(ui, &r);
-    ui.painter().fill(home.scale_from_center(scale, scale), Corner::Circular(25.0), ELEVATED.base);
+    ui.painter().fill(home.scale_from_center(scale, scale), Corner::Circular(25.0), RAISED.base);
     ui.painter().icon(
         home.center(),
         24.0 * scale,
@@ -373,7 +374,12 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, area: Rect) {
     }
     let available = |label| if v.app.online { t(label) } else { t("Not available while you're offline.") };
     if expanded.max.x <= right {
-        let right = end;
+        if jam > 0. {
+            let place = rect(end, 16., jam, 32.);
+            drag &= !ui.pointer_in(place);
+            crate::jam::top(ui, v, place);
+        }
+        let right = avatar.min.x - 80.;
         let feed = rect(right, 16.0, 32.0, 32.0);
         let friends = rect(right + 40.0, 16.0, 32.0, 32.0);
         drag &= !ui.pointer_in(feed) && !ui.pointer_in(friends);
@@ -423,7 +429,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, area: Rect) {
     }
     let user = v.app.store.account.view(&()).ready();
     let r = hit(ui, v, "user-widget-link", avatar, true, user.map_or(t("Profile"), |a| &a.display_name));
-    ui.painter().fill(avatar, Corner::Circular(24.0), ELEVATED.base);
+    ui.painter().fill(avatar, Corner::Circular(24.0), RAISED.base);
     let face = avatar.shrink(8.0);
     v.mark(ui, "user-widget-avatar", face);
     if let Some(user) = user {

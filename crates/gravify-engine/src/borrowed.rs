@@ -183,6 +183,7 @@ impl BorrowedDeck {
             speed: s.speed(),
             volume: s.volume,
             failures: s.error_serial.wrapping_add(s.notice_serial),
+            mutes: s.mute_serial,
             ends: self.seen.ends,
             rest_ms: spclient::license_rest().map_or(0, |d| d.as_millis() as u64),
         }

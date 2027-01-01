@@ -49,6 +49,10 @@ struct State {
     connect_times: Vec<Instant>,
     /// Reports it did not accept.
     refused: u32,
+    /// The service that holds a Jam together, if this account is in one.
+    room: Option<Room>,
+    /// What it was told of that is passed on.
+    mirrored: Option<(Value, i64)>,
 }
 
 /// What Spotify does for Connect, as far as we use it.
@@ -155,6 +159,13 @@ impl Server {
     async fn answer(self, call: Call) -> Result<Vec<u8>, Refused> {
         let refused = |status| Err(Refused { status: Some(status), retry_after: None, revoked: false });
         self.state.lock().unwrap().calls.push((call.method, call.path.clone()));
+        if let Some(path) = call.path.strip_prefix("/social-connect/v2/sessions/room/commands/from/") {
+            let room = self.state.lock().unwrap().room.clone().expect("only from within a Jam");
+            return match room.pass_on(path, call.body.unwrap()["command"].clone()) {
+                Some(status) => refused(status),
+                None => Ok(br#"{"status":"OK"}"#.to_vec()),
+            };
+        }
         let (path, _) = call.path.split_once('?').unwrap_or((&call.path, ""));
         let parts: Vec<&str> = path.trim_start_matches("/connect-state/v1/").split('/').collect();
         let body = call.body.unwrap_or_default();
@@ -175,6 +186,7 @@ impl Server {
                 if body["is_active"] == true && (!taken || body["started_playing_at"].is_string()) {
                     s.active = Some(id.to_string());
                     s.player = body["device"]["player_state"].clone();
+                    s.mirror(id);
                 } else if s.active.as_deref() == Some(*id) {
                     s.active = None;
                 }
@@ -271,6 +283,86 @@ impl State {
     }
 }
 
+/// A made-up Jam in which each person listens to a player and an account of their own. What is known of the real one and
+/// what is assumed: `docs/spec/jam.md` section 6.
+#[derive(Clone)]
+struct Room {
+    /// The account and the device of each person. The first one is the host.
+    people: Arc<Vec<(Server, &'static str)>>,
+    rules: Arc<Mutex<Rules>>,
+}
+
+#[derive(Default)]
+struct Rules {
+    /// Guests may only add songs.
+    locked: bool,
+    /// Takes commands and does nothing with them.
+    deaf: bool,
+    /// Has too much to do.
+    busy: bool,
+    /// Where each command came from, and its name.
+    heard: Vec<(String, String)>,
+}
+
+impl Room {
+    fn of(people: &[(&Server, &'static str)]) -> Self {
+        let people: Vec<_> = people.iter().map(|(server, device)| ((*server).clone(), *device)).collect();
+        let room = Self { people: Arc::new(people), rules: Arc::default() };
+        for (server, _) in room.people.iter() {
+            server.state.lock().unwrap().room = Some(room.clone());
+        }
+        room
+    }
+
+    /// Everybody's player gets the command, also that of whoever gave it. Answers with a status when it refuses.
+    fn pass_on(&self, from: &str, command: Value) -> Option<u16> {
+        let what = command["endpoint"].as_str().unwrap().to_owned();
+        let mut rules = self.rules.lock().unwrap();
+        rules.heard.push((from.into(), what.clone()));
+        if rules.busy {
+            return Some(429);
+        }
+        if rules.locked && from != self.people[0].1 && what != "add_to_queue" {
+            return Some(403);
+        }
+        for (server, device) in self.people.iter().filter(|_| !rules.deaf).cloned() {
+            let command = command.clone();
+            tokio::spawn(async move { server.ask("social-connect-room", device, command).await });
+        }
+        None
+    }
+
+    fn heard(&self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.rules.lock().unwrap().heard)
+    }
+
+    fn lock(&self, on: bool) {
+        self.rules.lock().unwrap().locked = on;
+    }
+}
+
+impl State {
+    /// The players of the guests are brought in line with that of the host whenever it does something.
+    fn mirror(&mut self, id: &str) {
+        let Some(room) = self.room.clone().filter(|r| r.people[0].1 == id) else { return };
+        let p = &self.player;
+        let queued = p["next_tracks"].as_array().into_iter().flatten().filter(|r| r["provider"] == "queue");
+        let about = json!([p["track"]["uri"], p["is_paused"], queued.map(|r| r["uri"].clone()).collect::<Vec<_>>()]);
+        let number = |v: &Value| v.as_str().and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+        let began = number(&p["timestamp"]) - number(&p["position_as_of_timestamp"]);
+        let same = self.mirrored.as_ref().is_some_and(|(was, at)| *was == about && (at - began).abs() < 1000);
+        if same || p["is_buffering"] == true {
+            return;
+        }
+        self.mirrored = Some((about, began));
+        let data = BASE64.encode(transfer_state(p));
+        for (server, device) in room.people.iter().skip(1).cloned() {
+            let command = json!({ "endpoint": "transfer", "data": data, "options": {} });
+            tokio::spawn(async move { server.ask("social-connect-room", device, command).await });
+        }
+    }
+}
+
 fn gzip(bytes: &[u8]) -> Vec<u8> {
     use std::io::Write;
     let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
@@ -361,9 +453,15 @@ struct Silent {
     state: DeckState,
     since: Instant,
     waker: Waker,
+    /// What was done to the sound.
+    sound: Arc<Mutex<Vec<String>>>,
 }
 
 impl Silent {
+    fn note(&self, what: String) {
+        self.sound.lock().unwrap().push(what);
+    }
+
     fn settle(&mut self) {
         if self.state.playing {
             self.state.position_ms += self.since.elapsed().as_millis() as u64;
@@ -374,6 +472,7 @@ impl Silent {
 
 impl Deck for Silent {
     fn load(&mut self, item: &Item, _: Option<&PlaylistItemContent>, at_ms: u64, play: bool) {
+        self.note(format!("load {}", item.uri.id()));
         self.since = Instant::now();
         self.state.starts += 1;
         self.state.uri = Some(item.uri.clone());
@@ -382,16 +481,19 @@ impl Deck for Silent {
     }
     fn follow(&mut self, _: Option<(&Item, Option<&PlaylistItemContent>)>) {}
     fn play(&mut self) {
+        self.note("play".into());
         self.settle();
         self.state.playing = true;
         self.waker.wake();
     }
     fn pause(&mut self) {
+        self.note("pause".into());
         self.settle();
         self.state.playing = false;
         self.waker.wake();
     }
     fn seek(&mut self, ms: u64) {
+        self.note(format!("seek {ms}"));
         self.settle();
         self.state.position_ms = ms;
         self.waker.wake();
@@ -425,6 +527,7 @@ struct Player {
     emptied: bool,
     changes: Vec<String>,
     social: Vec<gravify_model::jam::Push>,
+    sound: Arc<Mutex<Vec<String>>>,
 }
 
 impl Player {
@@ -442,8 +545,10 @@ impl Player {
         let me = publish::describe(id, name);
         let net = Arc::new(Line { server: server.clone(), tokens: Mutex::new(0) });
         let (tx, events) = mpsc::channel();
-        let deck =
-            |waker| Silent { state: DeckState { volume: 1.0, ..DeckState::default() }, since: Instant::now(), waker };
+        let sound: Arc<Mutex<Vec<String>>> = Arc::default();
+        let made = sound.clone();
+        let state = DeckState { volume: 1.0, ..DeckState::default() };
+        let deck = |waker| Silent { state, since: Instant::now(), waker, sound: made };
         let connect = Some(Connect { net, me, rhythm });
         let tokio = tokio::runtime::Handle::current();
         let tell = move |e| drop(tx.send(e));
@@ -461,6 +566,7 @@ impl Player {
             emptied: false,
             changes: Vec::new(),
             social: Vec::new(),
+            sound,
         }
     }
 
@@ -508,6 +614,11 @@ impl Player {
 
     fn queued(&self) -> Vec<&str> {
         self.queue.upcoming.iter().filter(|r| r.source == QueueSource::User).map(|r| r.item.uri().id()).collect()
+    }
+
+    /// What was done to the sound since this was asked last.
+    fn sound(&self) -> Vec<String> {
+        std::mem::take(&mut self.sound.lock().unwrap())
     }
 
     fn play(&self, start: usize) {
@@ -596,6 +707,244 @@ async fn jam_notices_and_attribution_reach_both_players() {
             .await;
         assert_eq!(p.queue.upcoming[0].queued_by.as_deref(), Some("guest"));
     }
+}
+
+/// The ids under which Spotify knows what A plays.
+fn playback(server: &Server) -> [Value; 3] {
+    let s = server.state.lock().unwrap();
+    ["playback_id", "logical_playback_identifier", "session_id"].map(|key| s.player[key].clone())
+}
+
+/// A phone changes what follows, and so does the one who listens. It is the host of a Jam who gets this.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_changed_queue_does_not_touch_the_song_that_plays() {
+    let server = Server::start().await;
+    let (mut a, _b) = both(&server).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let (ids, before) = (playback(&server), a.report.position_ms);
+    a.sound();
+    a.lowest = u64::MAX;
+    let song = |id: &str, from: &str| json!({ "uri": format!("spotify:track:{id}"), "uid": id, "provider": from });
+    assert!(server.ask("phone", "a", json!({ "endpoint": "add_to_queue", "track": song("x", "queue") })).await);
+    a.until("one is queued", |p| p.queued() == ["x"]).await;
+    let rows = json!([song("y", "queue"), song("x", "queue"), song("s4", "context")]);
+    assert!(server.ask("phone", "a", json!({ "endpoint": "set_queue", "next_tracks": rows })).await);
+    a.until("two are queued", |p| p.queued() == ["y", "x"]).await;
+    assert!(server.ask("phone", "a", json!({ "endpoint": "set_queue", "next_tracks": [song("s4", "context")] })).await);
+    a.until("none is queued", |p| p.queued().is_empty()).await;
+    a.engine.command(Command::AddToQueue([Uri::track("z")].into()));
+    a.until("our own is queued", |p| p.queued() == ["z"]).await;
+    let context = json!({ "uri": "spotify:playlist:p" });
+    assert!(server.ask("phone", "a", json!({ "endpoint": "update_context", "context": context })).await);
+    tokio::time::sleep(Duration::from_millis(1_300)).await;
+    a.take_news();
+    assert_eq!((a.sound(), a.song(), a.failures), (Vec::new(), "s3".into(), 0));
+    assert!(a.lowest >= before && a.report.is_playing, "{} is before {before}", a.lowest);
+    assert_eq!(playback(&server), ids, "for Spotify it is still the same play");
+}
+
+/// The song waits here while another device goes on with it, and comes back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_song_that_comes_back_goes_on_where_the_other_device_was() {
+    let server = Server::start().await;
+    let (mut a, mut b) = both(&server).await;
+    a.engine.command(Command::TransferTo { device: "b".into(), play: None });
+    for p in [&mut a, &mut b] {
+        p.until("B has the song", |p| p.active() == "b" && p.song() == "s3" && p.report.is_playing).await;
+    }
+    b.engine.command(Command::SeekTo(90_000));
+    a.until("A shows it", |p| p.report.position_ms >= 90_000).await;
+    a.sound();
+    b.engine.command(Command::TransferTo { device: "a".into(), play: None });
+    a.until("A has it again", |p| p.sound.lock().unwrap().iter().any(|s| s == "play")).await;
+    let sound = a.sound();
+    assert!(sound[0].starts_with("seek 9") && sound[1..] == ["play"], "{sound:?}");
+    b.until("B shows A", |p| p.report.is_playing && p.report.position_ms >= 90_000).await;
+    // Somebody starts the same song over, on purpose.
+    let context = json!({ "uri": "spotify:playlist:p" });
+    let over = json!({ "endpoint": "play", "context": context, "options": { "skip_to": { "track_uid": "u3" } } });
+    assert!(server.ask("phone", "a", over).await);
+    a.until("it starts over", |p| p.report.is_playing && p.report.position_ms < 5_000).await;
+    assert!(a.sound().contains(&"load s3".to_owned()));
+    assert_eq!((a.failures, b.failures), (0, 0));
+}
+
+/// Two people in two accounts, each with a player of ours. The host plays the fourth song and the guest has joined.
+async fn jam(redirects: bool) -> (Server, Server, Room, Player, Player) {
+    let (home, away) = (Server::start().await, Server::start().await);
+    let (mut host, mut guest) = (Player::start(&home, "h", "Host"), Player::start(&away, "g", "Guest"));
+    // A player lists itself before the service knows it, and a Jam can only reach those that the service knows.
+    host.until("known", |_| home.state.lock().unwrap().devices.contains_key("h")).await;
+    guest.until("known", |_| away.state.lock().unwrap().devices.contains_key("g")).await;
+    let room = Room::of(&[(&home, "h"), (&away, "g")]);
+    host.engine.jam(Some(session(true, redirects, false)));
+    guest.engine.jam(Some(session(false, true, false)));
+    guest.engine.command(Command::SetVolume(0.5));
+    // The host begins, whichever way.
+    let start = Some(StartAt::Index(3));
+    host.engine.command(Command::PlayContext { uri: Uri::playlist("p"), start, shuffle: None });
+    for p in [&mut host, &mut guest] {
+        p.until("the Jam begins", |p| p.song() == "s3" && p.report.is_playing).await;
+    }
+    (home, away, room, host, guest)
+}
+
+fn session(host: bool, redirect: bool, queue_only: bool) -> Arc<gravify_model::jam::Session> {
+    let (id, redirect) = ("room".into(), Some(redirect));
+    Arc::new(gravify_model::jam::Session {
+        id,
+        active: true,
+        host,
+        remote: true,
+        queue_only,
+        redirect,
+        ..Default::default()
+    })
+}
+
+async fn all(players: [&mut Player; 2], what: &str, ready: impl Fn(&Player) -> bool) {
+    for p in players {
+        p.until(what, &ready).await;
+    }
+}
+
+async fn everybody_follows(redirects: bool) {
+    let (home, away, room, mut host, mut guest) = jam(redirects).await;
+    let on = |song: &'static str| move |p: &Player| p.song() == song && p.report.is_playing;
+    tokio::time::sleep(Duration::from_millis(1_200)).await;
+    drop((room.heard(), guest.sound(), host.sound()));
+
+    // A song that somebody adds is there for both, and nobody hears a gap.
+    guest.engine.command(Command::AddToQueue([Uri::track("x"), Uri::track("y")].into()));
+    all([&mut host, &mut guest], "both have the queue", |p| p.queued() == ["x", "y"]).await;
+    host.engine.command(Command::AddToQueue([Uri::track("z")].into()));
+    all([&mut host, &mut guest], "the host adds one", |p| p.queued() == ["x", "y", "z"]).await;
+    let last = guest.queue.upcoming[2].uid.clone();
+    guest.engine.command(Command::RemoveFromQueue([last].into()));
+    all([&mut host, &mut guest], "the guest takes it out", |p| p.queued() == ["x", "y"]).await;
+    tokio::time::sleep(Duration::from_millis(1_200)).await;
+    assert_eq!((guest.sound(), host.sound()), (Vec::new(), Vec::new()));
+
+    // The guest changes what plays, the host follows, and the other way round.
+    guest.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the guest skips", on("x")).await;
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the host skips", on("y")).await;
+    guest.engine.command(Command::Pause);
+    all([&mut host, &mut guest], "the guest pauses", |p| !p.report.is_playing).await;
+    // The service knows only what the host's player has reported, at most once a second.
+    host.until("that is reported", |_| home.state.lock().unwrap().player["is_paused"] == true).await;
+    host.engine.command(Command::Resume);
+    all([&mut host, &mut guest], "the host goes on", on("y")).await;
+    guest.engine.command(Command::SeekTo(90_000));
+    all([&mut host, &mut guest], "the guest jumps", |p| p.report.position_ms >= 90_000).await;
+    guest.play(9);
+    all([&mut host, &mut guest], "the guest chooses", on("s9")).await;
+    host.play(1);
+    all([&mut host, &mut guest], "the host chooses", on("s1")).await;
+
+    // The line of the guest breaks.
+    away.hang_up();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    guest.until("the guest is back", |_| away.state.lock().unwrap().lines.len() == 1).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the host skips again", on("s2")).await;
+    guest.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the guest skips again", on("s3")).await;
+    assert_eq!((host.failures, guest.failures), (0, 0));
+
+    // The host does not want to be changed any more. The guest does not know it yet, and then it does.
+    room.lock(true);
+    for (n, told) in [(1, false), (2, true)] {
+        if told {
+            guest.engine.jam(Some(session(false, true, true)));
+        }
+        guest.engine.command(Command::Next);
+        guest.until("refused", |p| p.failures == n).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        all([&mut host, &mut guest], "nobody has moved", on("s3")).await;
+    }
+    guest.engine.command(Command::AddToQueue([Uri::track("w")].into()));
+    all([&mut host, &mut guest], "songs may still be added", |p| p.queued() == ["w"]).await;
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the host leads", on("w")).await;
+    room.lock(false);
+    guest.engine.jam(Some(session(false, true, false)));
+    guest.engine.command(Command::Next);
+    all([&mut host, &mut guest], "and the guest may again", on("s4")).await;
+    guest.engine.command(Command::Previous);
+    all([&mut host, &mut guest], "and back", |p| p.song() != "s4").await;
+    assert_eq!(host.song(), guest.song());
+
+    // Only the host's commands that are for the Jam went there.
+    assert_eq!(room.heard().iter().any(|(from, _)| from == "h"), redirects);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn everybody_in_a_jam_follows_the_others() {
+    everybody_follows(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn everybody_in_a_jam_follows_the_others_when_the_host_asks_the_jam_too() {
+    everybody_follows(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn everybody_in_a_jam_has_a_volume_of_their_own() {
+    let (home, away, room, mut host, mut guest) = jam(true).await;
+    let volume = |p: &Player| p.report.volume.map(|v| (v * 100.0).round());
+    guest.until("their own from the start", |p| volume(p) == Some(50.0)).await;
+    room.heard();
+    room.lock(true);
+    guest.engine.jam(Some(session(false, true, true)));
+    guest.engine.command(Command::SetVolume(0.0));
+    guest.until("the guest is silent", |p| volume(p) == Some(0.0)).await;
+    host.engine.command(Command::SetVolume(0.25));
+    host.until("the host is quieter", |p| volume(p) == Some(25.0)).await;
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the next song", |p| p.song() == "s4").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    host.take_news();
+    guest.take_news();
+    assert_eq!((volume(&host), volume(&guest), guest.failures), (Some(25.0), Some(0.0), 0));
+    assert_eq!(room.heard(), [("h".to_owned(), "skip_next".to_owned())], "no volume was sent");
+    for server in [&home, &away] {
+        assert!(!server.state.lock().unwrap().calls.iter().any(|(_, path)| path.contains("volume")));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_jam_with_too_much_to_do_is_left_alone_and_the_host_still_leads() {
+    let (_home, _away, room, mut host, mut guest) = jam(true).await;
+    tokio::time::sleep(Duration::from_millis(1_200)).await;
+    room.heard();
+    room.rules.lock().unwrap().busy = true;
+    guest.engine.command(Command::AddToQueue([Uri::track("x"), Uri::track("y")].into()));
+    guest.until("refused", |p| p.failures == 1).await;
+    guest.engine.command(Command::Next);
+    guest.until("refused at once", |p| p.failures == 2).await;
+    assert_eq!(room.heard(), [("g".to_owned(), "add_to_queue".to_owned())], "asked once and then no more");
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the click of the host is not lost", |p| p.song() == "s4").await;
+    assert_eq!((host.failures, room.heard().len()), (0, 1));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_jam_that_does_not_answer_leaves_the_guest_in_place_and_the_host_in_charge() {
+    let (_home, _away, room, mut host, mut guest) = jam(true).await;
+    // What the start has set off is over.
+    tokio::time::sleep(Duration::from_millis(1_200)).await;
+    room.rules.lock().unwrap().deaf = true;
+    let refresh = |p: &Player| p.social.contains(&gravify_model::jam::Push::Refresh);
+    guest.engine.command(Command::Next);
+    host.engine.command(Command::Next);
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    all([&mut host, &mut guest], "both look whether the Jam is still there", refresh).await;
+    assert_eq!((host.song(), guest.song()), ("s3".into(), "s3".into()));
+    host.engine.command(Command::Next);
+    all([&mut host, &mut guest], "the host does it alone and the guest follows", |p| p.song() == "s4").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
