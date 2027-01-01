@@ -99,6 +99,13 @@ pub fn skip(s: &str) -> bool {
         && words.all(|w| w.eq_ignore_ascii_case(first))
 }
 
+/// Lyrics without a usable language get the one that they are written in.
+pub(crate) fn name_language(lyrics: &mut Lyrics) {
+    if language(lyrics.language.as_deref().unwrap_or("")).is_empty() {
+        lyrics.language = Some(detect(lyrics).into());
+    }
+}
+
 // Used once when the answer has no usable language. Script evidence wins over isolated loan words.
 pub fn detect(lyrics: &Lyrics) -> String {
     let text = lyrics

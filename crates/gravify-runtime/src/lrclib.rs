@@ -12,17 +12,19 @@ const ADDRESS: &str = "https://lrclib.net/api/get";
 /// Larger answers are no lyrics.
 const LARGEST: usize = 1 << 20;
 /// A record of a longer or shorter recording has other times.
-pub(crate) const SAME_LENGTH_MS: u64 = 2000;
+const SAME_LENGTH_MS: u64 = 2000;
 /// Two sources mean the same line when they place it no further apart.
 const SAME_LINE_MS: u64 = 1500;
 /// How long it is left alone when it does not say how long.
 const PAUSE: u64 = 60;
+/// The same after it has refused to answer. The next song would be refused too.
+const REFUSED: u64 = 60 * 60;
 
 #[derive(Default)]
 pub(crate) struct Lrclib {
     /// The user wants it.
     pub on: AtomicBool,
-    /// It was chosen as the source. Then its lyrics come before those of Spotify, even if they say no more.
+    /// It was chosen as the source. Then its lyrics come before those of Spotify when their times are as good.
     pub first: AtomicBool,
     /// Seconds since 1970 until which it wants no more requests.
     rest: AtomicU64,
@@ -38,12 +40,13 @@ struct Record {
     lyricsfile: Option<String>,
 }
 
-pub(crate) fn now() -> u64 {
+fn now() -> u64 {
     UNIX_EPOCH.elapsed().map_or(0, |d| d.as_secs())
 }
 
 impl Lrclib {
-    /// Its lyrics when they say more about the times than `known` does. Whatever goes wrong here changes nothing.
+    /// Its lyrics when they say more about the times than `known` does, or as much if it was chosen. Whatever goes wrong
+    /// here changes nothing.
     pub async fn better(&self, track: &Track, known: Option<&Lyrics>) -> Option<Lyrics> {
         let first = self.first.load(Relaxed);
         let has_words = !first && known.is_some_and(|l| l.sync_type == LyricsSyncType::SyllableSynced);
@@ -51,6 +54,11 @@ impl Lrclib {
             return None;
         }
         choose(self.ask(track).await?, track.duration_ms, known, first)
+    }
+
+    #[cfg(test)]
+    pub fn at(&self, address: String) {
+        self.address.set(address).unwrap();
     }
 
     fn address(&self) -> &str {
@@ -61,6 +69,12 @@ impl Lrclib {
     }
 
     async fn ask(&self, track: &Track) -> Option<Record> {
+        let client = gravify_api::proxy::client()
+            .user_agent(concat!("gravify/", env!("CARGO_PKG_VERSION")))
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(8))
+            .build()
+            .ok()?;
         let seconds = (track.duration_ms as f64 / 1000.).round().to_string();
         let query = [
             ("track_name", &*track.name),
@@ -68,84 +82,71 @@ impl Lrclib {
             ("album_name", track.album.as_ref().map_or("", |a| &a.name)),
             ("duration", &seconds),
         ];
-        let request = web()?.get(self.address()).query(&query);
-        serde_json::from_slice(&send(request, &self.rest, LARGEST).await?).ok()
-    }
-}
-
-/// For servers of lyrics. It has no cookies and follows nobody to another server.
-pub(crate) fn web() -> Option<reqwest::Client> {
-    gravify_api::proxy::client()
-        .user_agent(concat!("gravify/", env!("CARGO_PKG_VERSION")))
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(8))
-        .build()
-        .ok()
-}
-
-/// The answer, if it is a good one and not larger than `largest`. `rest` is until when the server wants to be left alone.
-pub(crate) async fn send(request: reqwest::RequestBuilder, rest: &AtomicU64, largest: usize) -> Option<Vec<u8>> {
-    let mut answer = request.send().await.ok()?;
-    if matches!(answer.status().as_u16(), 429 | 503) {
-        let after = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
-        rest.store(now().saturating_add(after.unwrap_or(PAUSE)), Relaxed);
-    }
-    if answer.status() != 200 {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    while let Some(part) = answer.chunk().await.ok()? {
-        bytes.extend_from_slice(&part);
-        if bytes.len() > largest {
+        let mut answer = client.get(self.address()).query(&query).send().await.ok()?;
+        let pause = match answer.status().as_u16() {
+            429 | 503 => Some(PAUSE),
+            401 | 403 => Some(REFUSED),
+            _ => None,
+        };
+        if let Some(pause) = pause {
+            let after = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
+            self.rest.store(now().saturating_add(after.unwrap_or(pause)), Relaxed);
+        }
+        if answer.status() != 200 {
             return None;
         }
+        let mut bytes = Vec::new();
+        while let Some(part) = answer.chunk().await.ok()? {
+            bytes.extend_from_slice(&part);
+            if bytes.len() > LARGEST {
+                return None;
+            }
+        }
+        serde_json::from_slice(&bytes).ok()
     }
-    Some(bytes)
 }
 
-/// `first`: it has been chosen, so it does not have to say more than `known`.
+/// `first`: it was chosen, so it may say as much as `known`. It never replaces better times with worse ones.
 fn choose(record: Record, duration_ms: u64, known: Option<&Lyrics>, first: bool) -> Option<Lyrics> {
     let length = (record.duration * 1000.) as u64;
     if length.abs_diff(duration_ms) > SAME_LENGTH_MS {
         return None;
     }
-    let lines = record.lyricsfile.as_deref().and_then(read_file).map(|file| file.lines);
-    let lines = lines.filter(|l| l.iter().any(|l| !l.syllables.is_empty()));
+    let lines = record.lyricsfile.as_deref().and_then(read_file).filter(|l| l.iter().any(|l| !l.syllables.is_empty()));
     let (lines, sync_type) = match lines {
         Some(lines) => (lines, LyricsSyncType::SyllableSynced),
         None => (read_lrc(record.synced_lyrics.as_deref()?), LyricsSyncType::LineSynced),
     };
     let rank = |t: LyricsSyncType| t as u8;
-    let no_better = known.is_some_and(|k| !k.lines.is_empty() && rank(k.sync_type) >= rank(sync_type));
-    if lines.is_empty() || !first && no_better || !fits_times(&lines, known) {
+    let least = known.filter(|k| !k.lines.is_empty()).map_or(0, |k| rank(k.sync_type) + u8::from(!first));
+    if lines.is_empty() || rank(sync_type) < least {
         return None;
     }
+    if let Some(known) = known.filter(|k| k.sync_type != LyricsSyncType::Unsynced) {
+        let starts: Vec<u64> = known.lines.iter().filter(|l| sung(&l.words)).map(|l| l.start_ms).collect();
+        let near = |at: &&u64| {
+            let i = lines.partition_point(|l| l.start_ms < **at);
+            lines[i.saturating_sub(1)..(i + 1).min(lines.len())]
+                .iter()
+                .any(|l| l.start_ms.abs_diff(**at) <= SAME_LINE_MS)
+        };
+        if starts.iter().filter(near).count() * 2 < starts.len() {
+            return None;
+        }
+    }
+    let right_to_left =
+        |c: char| matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{feff}');
+    let rtl = lines.iter().filter(|l| l.words.chars().any(right_to_left)).count() * 2 > lines.len();
     Some(Lyrics {
         sync_type,
-        is_rtl: right_to_left(&lines),
         lines,
         provider: Some("LRCLIB".into()),
         provider_display_name: Some("LRCLIB".into()),
         language: known.and_then(|k| k.language.clone()),
+        is_rtl: rtl,
         colors: known.and_then(|k| k.colors),
         ..Lyrics::default()
     })
-}
-
-/// Whether at least half of the lines that Spotify has with times are there too. Otherwise it is another recording.
-pub(crate) fn fits_times(lines: &[LyricLine], known: Option<&Lyrics>) -> bool {
-    let Some(known) = known.filter(|k| k.sync_type != LyricsSyncType::Unsynced) else { return true };
-    let starts: Vec<u64> = known.lines.iter().filter(|l| sung(&l.words)).map(|l| l.start_ms).collect();
-    let near = |at: &&u64| {
-        let i = lines.partition_point(|l| l.start_ms < **at);
-        lines[i.saturating_sub(1)..(i + 1).min(lines.len())].iter().any(|l| l.start_ms.abs_diff(**at) <= SAME_LINE_MS)
-    };
-    starts.iter().filter(near).count() * 2 >= starts.len()
-}
-
-pub(crate) fn right_to_left(lines: &[LyricLine]) -> bool {
-    let letter = |c: char| matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{feff}');
-    lines.iter().filter(|l| l.words.chars().any(letter)).count() * 2 > lines.len()
 }
 
 fn sung(words: &str) -> bool {
@@ -153,7 +154,7 @@ fn sung(words: &str) -> bool {
 }
 
 /// `[01:02.34] words`. A line can have several times.
-pub(crate) fn read_lrc(text: &str) -> Vec<LyricLine> {
+fn read_lrc(text: &str) -> Vec<LyricLine> {
     fn time(stamp: &str) -> Option<u64> {
         let (minutes, seconds) = stamp.split_once(':')?;
         let seconds: f64 = seconds.parse().ok().filter(|s: &f64| (0. ..60.).contains(s))?;
@@ -196,15 +197,9 @@ impl Timed {
     }
 }
 
-pub(crate) struct File {
-    pub lines: Vec<LyricLine>,
-    /// Of the recording, if it says so.
-    pub duration_ms: Option<u64>,
-}
-
 /// The lines of a `lyricsfile`. It is read event by event: people who can send records could also send one that
 /// repeats itself or is nested without end.
-pub(crate) fn read_file(text: &str) -> Option<File> {
+fn read_file(text: &str) -> Option<Vec<LyricLine>> {
     /// A map with the key whose value comes next, or a list.
     enum Level {
         Map(Option<String>),
@@ -212,7 +207,7 @@ pub(crate) fn read_file(text: &str) -> Option<File> {
     }
     let mut parser = Parser::new_from_str(text);
     let mut levels: Vec<Level> = Vec::new();
-    let (mut lines, mut duration_ms) = (Vec::new(), None);
+    let mut lines = Vec::new();
     let (mut line, mut word, mut words) = (Timed::default(), Timed::default(), Vec::new());
     loop {
         // The names of the maps around this place: `lines`, or `lines` and `words`.
@@ -245,7 +240,6 @@ pub(crate) fn read_file(text: &str) -> Option<File> {
                         Some(key) => match around.iter().map(String::as_str).collect::<Vec<_>>()[..] {
                             ["lines"] => line.set(&key, value),
                             ["lines", "words"] => word.set(&key, value),
-                            ["metadata"] if key == "duration_ms" => duration_ms = value.parse().ok(),
                             _ => {}
                         },
                     }
@@ -255,7 +249,7 @@ pub(crate) fn read_file(text: &str) -> Option<File> {
         }
     }
     lines.sort_by_key(|l: &LyricLine| l.start_ms);
-    Some(File { lines, duration_ms })
+    Some(lines)
 }
 
 /// Without a time a line has no place in the song. Its words count only if all of them are found in it, in order.
@@ -314,7 +308,7 @@ lines:
 
     #[test]
     fn words_are_placed_in_their_line() {
-        let lines = read_file(FILE).unwrap().lines;
+        let lines = read_file(FILE).unwrap();
         assert_eq!(lines.iter().map(|l| l.start_ms).collect::<Vec<_>>(), [1000, 9000, 12_000]);
         let cues: Vec<_> = lines[0].syllables.iter().map(|s| (s.start_byte, s.start_ms, s.end_ms)).collect();
         assert_eq!(cues, [(0, 1000, Some(1400)), (6, 1400, Some(2000)), (12, 2100, Some(3900))]);
@@ -357,12 +351,58 @@ lines:
             (found.provider.as_deref(), found.language.as_deref(), found.is_rtl),
             (Some("LRCLIB"), Some("en"), false)
         );
-        // Chosen as the source it does not have to say more, but it must still be the same recording.
-        let first = |r: Record, k: &Lyrics| choose(r, 60_000, Some(k), true).map(|l| l.sync_type);
-        assert_eq!(first(record(60., lrc, ""), &known(LineSynced, &[1000, 9000])), Some(LineSynced));
-        assert_eq!(first(record(60., lrc, ""), &known(SyllableSynced, &[1000, 9000])), Some(LineSynced));
-        assert_eq!(first(record(60., lrc, ""), &known(LineSynced, &[30_000, 40_000])), None);
-        assert_eq!(first(record(70., lrc, ""), &known(Unsynced, &[0])), None);
+    }
+
+    #[test]
+    fn the_chosen_source_may_say_as_much_but_never_less() {
+        use LyricsSyncType::*;
+        let lrc = "[00:01.00]one\n[00:09.00]two\n[00:12.00]three";
+        let pick = |r: Record, k: &Lyrics| choose(r, 60_000, Some(k), true).map(|l| l.sync_type);
+        assert_eq!(pick(record(60., lrc, ""), &known(LineSynced, &[1000, 9000])), Some(LineSynced));
+        assert_eq!(pick(record(60., lrc, FILE), &known(SyllableSynced, &[1000, 9000])), Some(SyllableSynced));
+        assert_eq!(pick(record(60., lrc, ""), &known(SyllableSynced, &[1000, 9000])), None, "words became lines");
+        assert_eq!(pick(record(60., lrc, ""), &known(LineSynced, &[30_000, 40_000])), None, "other times");
+        assert_eq!(pick(record(70., lrc, ""), &known(Unsynced, &[0])), None, "another recording");
+    }
+
+    /// Answers every request with `head` and counts them.
+    fn refusing(head: &'static str) -> (Lrclib, std::sync::Arc<AtomicU64>) {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let source = Lrclib::default();
+        source.address.set(format!("http://{}/get", server.local_addr().unwrap())).unwrap();
+        source.on.store(true, Relaxed);
+        let asked = std::sync::Arc::new(AtomicU64::new(0));
+        let count = asked.clone();
+        std::thread::spawn(move || {
+            for to in server.incoming() {
+                let mut to = to.unwrap();
+                count.fetch_add(1, Relaxed);
+                let _ = to.read(&mut [0; 4096]);
+                let _ = write!(to, "HTTP/1.1 {head}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+            }
+        });
+        (source, asked)
+    }
+
+    #[test]
+    fn a_source_that_refuses_is_not_asked_again_for_every_song() {
+        let run = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        for (head, least, asks) in [
+            ("403 Forbidden", REFUSED, 1),
+            ("401 Unauthorized", REFUSED, 1),
+            ("403 Forbidden\r\nretry-after: 7200", 7200, 1),
+            ("429 Too Many Requests", PAUSE, 1),
+            ("404 Not Found", 0, 3),
+        ] {
+            let (source, asked) = refusing(head);
+            for _ in 0..3 {
+                assert!(run.block_on(source.better(&Track::default(), None)).is_none());
+            }
+            assert_eq!(asked.load(Relaxed), asks, "{head}");
+            let rest = source.rest.load(Relaxed).saturating_sub(now());
+            assert!(rest <= least && rest + 30 >= least, "{head}: {rest}");
+        }
     }
 
     #[test]

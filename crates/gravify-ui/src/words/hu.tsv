@@ -1626,11 +1626,6 @@ Source	Forrás
 Source of the lyrics	A dalszöveg forrása
 The lyrics that Spotify has. Nobody else is asked.	A Spotify dalszövege. Senki mást nem kérdez a gravify.
 LRCLIB receives the title, artist, album and length of the song.	Az LRCLIB megkapja a dal címét, előadóját, albumát és hosszát.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	Az lrc.red a felvétel kódját (ISRC) kapja meg. A gravify előbb a Spotify-tól kéri el.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	A kínai NetEase Cloud Music a címet és az előadót kapja meg. Gyakran van kínai fordítása.
-Genius receives the title and the artist. Its lyrics have no times.	A Genius a címet és az előadót kapja meg. A dalszövegeihez nincs időzítés.
-They are asked for the song that plays and the next one, and they see your internet address.	A szóló és a következő dalról kapnak kérdést, és látják az internetcímedet.
-{0} has no matching lyrics for this song. These are from Spotify.	A(z) {0} nem talált illő szöveget ehhez a dalhoz. Ez a Spotify-tól van.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Amíg a dalszöveg és teljes képernyő bővítmény be van kapcsolva, az választja a forrást.
 Cover beside the lyrics	Borító a dalszöveg mellett
 Cover without lyrics	Borító dalszöveg nélkül
@@ -1638,6 +1633,8 @@ Height of the cover	A borító magassága
 Top	Fent
 Middle	Középen
 Bottom	Lent
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	Az LRCLIB a most szóló és a következő dalról kap kérdést, és látja az internetcímedet.
+{0} has nothing as good for this song. These lyrics are from Spotify.	A(z) {0} nem tud ugyanilyen jót ehhez a dalhoz. Ez a szöveg a Spotifytól van.
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

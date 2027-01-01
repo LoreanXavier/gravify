@@ -42,7 +42,6 @@ const NOT_SHOWN: &[&str] = &[
     "Português",
     "Русский",
     "gravify {}",
-    "Genius",
     "Windows (64-bit)",
     "Windows (ARM64)",
     "Windows (32-bit)",

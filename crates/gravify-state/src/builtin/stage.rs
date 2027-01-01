@@ -64,22 +64,16 @@ pub enum Source {
     #[default]
     Spotify,
     Lrclib,
-    LrcRed,
-    Netease,
-    Genius,
 }
 
 impl Source {
-    pub const ALL: [Self; 5] = [Self::Spotify, Self::Lrclib, Self::LrcRed, Self::Netease, Self::Genius];
+    pub const ALL: [Self; 2] = [Self::Spotify, Self::Lrclib];
 
     /// Its own name, the same in every language. The lyrics that it gave carry it as their provider.
     pub fn name(self) -> &'static str {
         match self {
             Self::Spotify => "Spotify",
             Self::Lrclib => "LRCLIB",
-            Self::LrcRed => "lrc.red",
-            Self::Netease => "NetEase",
-            Self::Genius => "Genius",
         }
     }
 
@@ -463,7 +457,7 @@ mod tests {
             Set::Size(130),
             Set::Offset(song.clone(), 500),
             Set::Mode(Mode::Synced),
-            Set::Source(Source::Genius),
+            Set::Source(Source::Spotify),
             Set::Lyrics(Shows::Off),
             Set::CoverRight(true),
             Set::CoverAlone(Align::Right),

@@ -1626,11 +1626,6 @@ Source	Fuente
 Source of the lyrics	Fuente de la letra
 The lyrics that Spotify has. Nobody else is asked.	La letra que tiene Spotify. No se consulta a nadie más.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB recibe el título, el artista, el álbum y la duración de la canción.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red recibe el código de la grabación (ISRC). gravify se lo pide antes a Spotify.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music, en China, recibe el título y el artista. A menudo tiene traducciones al chino.
-Genius receives the title and the artist. Its lyrics have no times.	Genius recibe el título y el artista. Sus letras no tienen tiempos.
-They are asked for the song that plays and the next one, and they see your internet address.	Se les pregunta por la canción que suena y la siguiente, y ven tu dirección de internet.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} no tiene una letra que coincida con esta canción. Esta es de Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Mientras la extensión de letras y pantalla completa está activada, ella elige la fuente.
 Cover beside the lyrics	Portada junto a la letra
 Cover without lyrics	Portada sin letra
@@ -1638,6 +1633,8 @@ Height of the cover	Altura de la portada
 Top	Arriba
 Middle	En medio
 Bottom	Abajo
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	Se consulta a LRCLIB por la canción que suena y la siguiente, y ve tu dirección de internet.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} no tiene nada igual de bueno para esta canción. Esta letra es de Spotify.
 Full release date	Fecha de lanzamiento completa
 The day an album came out instead of only the year.	El día en que salió un álbum en lugar de solo el año.
 Copy song info	Copiar información de la canción

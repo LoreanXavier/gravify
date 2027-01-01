@@ -1626,11 +1626,6 @@ Source	Bron
 Source of the lyrics	Bron van de songtekst
 The lyrics that Spotify has. Nobody else is asked.	De songtekst van Spotify. Niemand anders wordt gevraagd.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB krijgt de titel, artiest, het album en de lengte van het nummer.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red krijgt de code van de opname (ISRC). gravify vraagt die eerst aan Spotify.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music in China krijgt de titel en de artiest. Vaak zijn er Chinese vertalingen.
-Genius receives the title and the artist. Its lyrics have no times.	Genius krijgt de titel en de artiest. De songteksten hebben geen tijden.
-They are asked for the song that plays and the next one, and they see your internet address.	Ze worden gevraagd naar het huidige en het volgende nummer en zien je internetadres.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} heeft geen passende songtekst voor dit nummer. Deze is van Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Zolang de extensie voor songteksten en volledig scherm aan staat, kiest die de bron.
 Cover beside the lyrics	Cover naast de songtekst
 Cover without lyrics	Cover zonder songtekst
@@ -1638,6 +1633,8 @@ Height of the cover	Hoogte van de cover
 Top	Boven
 Middle	Midden
 Bottom	Onder
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB wordt gevraagd naar het nummer dat speelt en het volgende, en ziet je internetadres.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} heeft niets dat even goed is voor dit nummer. Deze songtekst komt van Spotify.
 Full release date	Volledige releasedatum
 The day an album came out instead of only the year.	De dag waarop een album uitkwam in plaats van alleen het jaar.
 Copy song info	Nummerinfo kopiëren

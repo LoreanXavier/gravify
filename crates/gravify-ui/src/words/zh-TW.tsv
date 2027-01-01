@@ -1626,11 +1626,6 @@ Source	來源
 Source of the lyrics	歌詞來源
 The lyrics that Spotify has. Nobody else is asked.	Spotify 提供的歌詞。不會詢問其他服務。
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB 會收到歌曲的標題、藝人、專輯和長度。
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red 會收到錄音代碼 (ISRC)。gravify 會先向 Spotify 查詢該代碼。
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	中國的網易雲音樂會收到標題和藝人。它通常有中文翻譯。
-Genius receives the title and the artist. Its lyrics have no times.	Genius 會收到標題和藝人。它的歌詞沒有時間資訊。
-They are asked for the song that plays and the next one, and they see your internet address.	會向它們查詢正在播放和下一首歌曲，它們能看到你的網路位址。
-{0} has no matching lyrics for this song. These are from Spotify.	{0} 沒有與這首歌相符的歌詞。目前的歌詞來自 Spotify。
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌詞和全螢幕擴充功能開啟時，由它選擇歌詞來源。
 Cover beside the lyrics	歌詞旁的封面
 Cover without lyrics	無歌詞時的封面
@@ -1638,6 +1633,8 @@ Height of the cover	封面的垂直位置
 Top	頂部
 Middle	中間
 Bottom	底部
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	會向 LRCLIB 查詢正在播放的歌曲和下一首，它能看到你的網路位址。
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} 沒有這首歌同樣好的歌詞。此歌詞來自 Spotify。
 Full release date	完整發行日期
 The day an album came out instead of only the year.	顯示專輯發行的確切日期，而不只是年份。
 Copy song info	複製歌曲資訊

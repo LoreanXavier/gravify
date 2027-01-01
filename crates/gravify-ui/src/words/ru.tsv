@@ -1626,11 +1626,6 @@ Source	Источник
 Source of the lyrics	Источник текста
 The lyrics that Spotify has. Nobody else is asked.	Текст от Spotify. Больше никто не запрашивается.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB получает название, исполнителя, альбом и длину трека.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red получает код записи (ISRC). Сначала gravify запрашивает его у Spotify.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music в Китае получает название и исполнителя. Там часто есть перевод на китайский.
-Genius receives the title and the artist. Its lyrics have no times.	Genius получает название и исполнителя. В его текстах нет меток времени.
-They are asked for the song that plays and the next one, and they see your internet address.	У них запрашиваются текущий и следующий треки, и они видят ваш интернет-адрес.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} не имеет подходящего текста этого трека. Этот текст от Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Пока включено расширение для текстов и полного экрана, источник выбирается в нём.
 Cover beside the lyrics	Обложка рядом с текстом
 Cover without lyrics	Обложка без текста
@@ -1638,6 +1633,8 @@ Height of the cover	Положение обложки по высоте
 Top	Сверху
 Middle	Посередине
 Bottom	Снизу
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB получает запрос о текущей и следующей песне и видит ваш интернет-адрес.
+{0} has nothing as good for this song. These lyrics are from Spotify.	У {0} нет ничего столь же хорошего для этой песни. Этот текст из Spotify.
 Full release date	Полная дата выхода
 The day an album came out instead of only the year.	День выхода альбома, а не только год.
 Copy song info	Копирование сведений о треке

@@ -1626,11 +1626,6 @@ Source	Nguồn
 Source of the lyrics	Nguồn lời bài hát
 The lyrics that Spotify has. Nobody else is asked.	Lời bài hát của Spotify. Không hỏi nơi nào khác.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB nhận tên, nghệ sĩ, album và độ dài của bài hát.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red nhận mã bản ghi (ISRC). gravify hỏi Spotify mã này trước.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music ở Trung Quốc nhận tên bài hát và nghệ sĩ. Nơi này thường có bản dịch tiếng Trung.
-Genius receives the title and the artist. Its lyrics have no times.	Genius nhận tên bài hát và nghệ sĩ. Lời bài hát ở đây không có thời gian.
-They are asked for the song that plays and the next one, and they see your internet address.	Chúng được hỏi về bài đang phát và bài tiếp theo, và thấy địa chỉ internet của bạn.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} không có lời phù hợp cho bài hát này. Lời này là của Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Khi tiện ích lời bài hát và toàn màn hình đang bật, nguồn được chọn ở đó.
 Cover beside the lyrics	Ảnh bìa cạnh lời bài hát
 Cover without lyrics	Ảnh bìa khi không có lời
@@ -1638,6 +1633,8 @@ Height of the cover	Vị trí dọc của ảnh bìa
 Top	Trên
 Middle	Giữa
 Bottom	Dưới
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB được hỏi về bài hát đang phát và bài tiếp theo, và thấy địa chỉ internet của bạn.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} không có lời nào tốt bằng cho bài hát này. Lời này là từ Spotify.
 Full release date	Ngày phát hành đầy đủ
 The day an album came out instead of only the year.	Ngày album ra mắt thay vì chỉ có năm.
 Copy song info	Sao chép thông tin bài hát

@@ -571,14 +571,6 @@ fn sources_of_lyrics(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
         let (key, learns) = match source {
             Source::Spotify => ("spotify", t("The lyrics that Spotify has. Nobody else is asked.")),
             Source::Lrclib => ("lrclib", t("LRCLIB receives the title, artist, album and length of the song.")),
-            Source::LrcRed => {
-                ("lrc-red", t("lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first."))
-            }
-            Source::Netease => {
-                let words = "NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.";
-                ("netease", t(words))
-            }
-            Source::Genius => ("genius", t("Genius receives the title and the artist. Its lyrics have no times.")),
         };
         let words = v.wrapped(ui, learns, Text::Marginal, w - 28., 4);
         let row = rect(x - 8., ui.next_pos().y, w + 16., words.size.y + 36.);
@@ -612,14 +604,14 @@ fn sources_of_lyrics(ui: &mut Ui, v: &mut View, x: f32, w: f32) {
         v,
         x,
         w,
-        t("They are asked for the song that plays and the next one, and they see your internet address."),
+        t("LRCLIB is asked for the song that plays and the next one, and it sees your internet address."),
     );
 }
 
 /// Why the lyrics are not what was chosen.
 fn differs(v: &View, song: &Uri, lyrics: &Lyrics) -> Option<String> {
     if v.app.lyrics_from_elsewhere(song, lyrics) {
-        let words = "{0} has no matching lyrics for this song. These are from Spotify.";
+        let words = "{0} has nothing as good for this song. These lyrics are from Spotify.";
         return Some(put(words, v.app.lyrics_source().name()));
     }
     let timed = lyrics.sync_type != LyricsSyncType::Unsynced;

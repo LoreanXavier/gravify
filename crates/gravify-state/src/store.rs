@@ -862,6 +862,8 @@ impl Store {
                 rows.arrived(0, total, page.items);
                 self.library.seed(view, Listing { info: page.available_filters, rows }, now);
             }
+            // Those of Spotify, while the source that was chosen is still asked.
+            (Query::Lyrics(uri), Answer::Lyrics(lyrics)) => self.lyrics.seed(uri, lyrics, now),
             _ => {}
         }
     }

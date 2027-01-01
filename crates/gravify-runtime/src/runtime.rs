@@ -827,7 +827,13 @@ impl Dispatcher {
         let shared = self.shared.clone();
         let q = query.clone();
         let task = self.tasks.spawn(async move {
-            let answer = fetch::fetch(&shared.client, &q, &shared.time_zone, &shared.cached_username, &shared.memory);
+            let answer = async {
+                if let Query::Lyrics(uri) = &q {
+                    let early = |found| shared.emit(Event::Seed(q.clone(), Answer::Lyrics(found)));
+                    return fetch::lyrics(&shared.client, uri, &shared.memory, early).await.map(Answer::Lyrics);
+                }
+                fetch::fetch(&shared.client, &q, &shared.time_zone, &shared.cached_username, &shared.memory).await
+            };
             let result = match shared.memory.failed_before(&q) {
                 true => ONCE.scope((), answer).await,
                 false => answer.await,

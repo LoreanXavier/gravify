@@ -1626,11 +1626,6 @@ Source	Źródło
 Source of the lyrics	Źródło tekstu
 The lyrics that Spotify has. Nobody else is asked.	Tekst ze Spotify. Nikt inny nie jest pytany.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB otrzymuje tytuł, wykonawcę, album i długość utworu.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red otrzymuje kod nagrania (ISRC). gravify najpierw pyta o niego Spotify.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music w Chinach otrzymuje tytuł i wykonawcę. Często ma chińskie tłumaczenia.
-Genius receives the title and the artist. Its lyrics have no times.	Genius otrzymuje tytuł i wykonawcę. Jego teksty nie mają czasów.
-They are asked for the song that plays and the next one, and they see your internet address.	Są pytane o odtwarzany i następny utwór i widzą twój adres internetowy.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} nie ma pasującego tekstu tego utworu. Ten jest ze Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Gdy rozszerzenie tekstów i pełnego ekranu jest włączone, to ono wybiera źródło.
 Cover beside the lyrics	Okładka obok tekstu
 Cover without lyrics	Okładka bez tekstu
@@ -1638,6 +1633,8 @@ Height of the cover	Wysokość okładki
 Top	U góry
 Middle	Pośrodku
 Bottom	U dołu
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB dostaje zapytanie o odtwarzany i następny utwór i widzi Twój adres internetowy.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} nie ma nic równie dobrego dla tego utworu. Ten tekst pochodzi ze Spotify.
 Full release date	Pełna data wydania
 The day an album came out instead of only the year.	Dzień wydania albumu, a nie tylko rok.
 Copy song info	Kopiowanie danych utworu

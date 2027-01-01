@@ -619,19 +619,19 @@ fn the_source_is_chosen_on_the_lyrics_and_in_the_panel() {
         l.wait(400);
         let (panel, button) = (at(&l, "stage-options").unwrap(), at(&l, "lyrics-source").unwrap());
         assert!(panel[1] >= 0. && panel[1] + panel[3] <= button[1], "it is above its button: {panel:?} {button:?}");
-        for source in ["spotify", "lrclib", "lrc-red", "netease", "genius"] {
+        for source in ["spotify", "lrclib"] {
             assert!(has(&l, &format!("lyrics-source:{source}")), "{source}");
         }
         assert!(!has(&l, "lyrics-size"), "only the sources");
-        click(&mut l, "lyrics-source:netease");
+        click(&mut l, "lyrics-source:lrclib");
         l.wait(400);
-        assert_eq!(l.app().lyrics_source(), Source::Netease);
+        assert_eq!(l.app().lyrics_source(), Source::Lrclib);
         assert!(l.effects().contains(&Effect::SaveSettings) && asked(&l) > before, "it is asked at once");
         click(&mut l, "lyrics-source");
         l.wait(300);
         assert!(!has(&l, "stage-options"), "a second click closes it");
 
-        give(&mut l, from(Source::Netease, true));
+        give(&mut l, from(Source::Lrclib, true));
         l.wait(400);
         assert!(has(&l, "lyrics-from") && !has(&l, "lyrics-note"));
         give(&mut l, lyrics(false));
@@ -654,6 +654,27 @@ fn the_source_is_chosen_on_the_lyrics_and_in_the_panel() {
         l.step(&Step::Key("Escape".into())).unwrap();
         l.wait(300);
         assert!(!has(&l, "stage-options") && has(&l, "lyrics-page"), "Escape closes only the sources");
+    }
+}
+
+#[test]
+fn the_lyrics_of_spotify_are_there_while_the_chosen_source_is_asked() {
+    let mut l = lab(1440, 900);
+    turn(&mut l, true);
+    set(&mut l, Set::Source(Source::Lrclib));
+    player(&mut l, false, false);
+    let query = Query::Lyrics(song());
+    for (found, note) in [(from(Source::Lrclib, false), false), (lyrics(false), true)] {
+        l.await_lyrics(song());
+        l.wait(300);
+        assert!(!has(&l, "lyrics-active-line"), "nothing has come yet");
+        l.event(Event::Seed(query.clone(), Answer::Lyrics(lyrics(false))));
+        l.wait(900);
+        assert!(has(&l, "lyrics-active-line") && !has(&l, "lyrics-note"), "nobody knows yet what the source has");
+        l.event(Event::Answer(query.clone(), Ok(Answer::Lyrics(found))));
+        l.wait(900);
+        assert!(has(&l, "lyrics-active-line"));
+        assert_eq!(has(&l, "lyrics-note"), note);
     }
 }
 
@@ -752,8 +773,8 @@ fn a_source_can_be_changed_when_there_are_no_lyrics() {
     }
     click(&mut l, "cinema-options");
     l.wait(400);
-    choose(&mut l, "lyrics-source:genius");
-    assert_eq!(l.app().lyrics_source(), Source::Genius);
+    choose(&mut l, "lyrics-source:lrclib");
+    assert_eq!(l.app().lyrics_source(), Source::Lrclib);
 }
 
 #[test]
@@ -957,7 +978,7 @@ fn pictures() {
     set(&mut l, Set::CoverRight(false));
     set(&mut l, Set::CoverHeight(Height::Middle));
     l.wait(1500);
-    set(&mut l, Set::Source(Source::LrcRed));
+    set(&mut l, Set::Source(Source::Lrclib));
     give(&mut l, lyrics(false));
     over_the_lines(&mut l);
     save(&mut l, "source-note");

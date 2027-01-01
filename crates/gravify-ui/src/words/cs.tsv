@@ -1626,11 +1626,6 @@ Source	Zdroj
 Source of the lyrics	Zdroj textů
 The lyrics that Spotify has. Nobody else is asked.	Texty, které má Spotify. Nikdo jiný se neptá.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB dostane název, interpreta, album a délku skladby.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red dostane kód nahrávky (ISRC). gravify se na něj nejdřív zeptá Spotify.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music v Číně dostane název a interpreta. Často má čínské překlady.
-Genius receives the title and the artist. Its lyrics have no times.	Genius dostane název a interpreta. Jeho texty nemají časy.
-They are asked for the song that plays and the next one, and they see your internet address.	Ptá se jich na hranou a následující skladbu a vidí vaši internetovou adresu.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} nemá odpovídající text této skladby. Tento je ze Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Zdroj textů teď vybírá rozšíření „Doplňky pro text a celou obrazovku“.
 Cover beside the lyrics	Obal vedle textu
 Cover without lyrics	Obal bez textu
@@ -1638,6 +1633,8 @@ Height of the cover	Výška umístění obalu
 Top	Nahoře
 Middle	Uprostřed
 Bottom	Dole
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB dostává dotaz na přehrávanou a následující skladbu a vidí vaši internetovou adresu.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} nemá pro tuto skladbu nic stejně dobrého. Tento text je ze Spotify.
 Full release date	Celé datum vydání
 The day an album came out instead of only the year.	Den, kdy album vyšlo, a ne jen rok.
 Copy song info	Kopírování údajů o skladbě

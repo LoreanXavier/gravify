@@ -566,11 +566,15 @@ impl Lab {
         uri: gravify_model::Uri,
         answer: Result<gravify_state::Answer, gravify_state::Failure>,
     ) {
-        let now = self.host.ctx.time;
-        self.screen.ui.app.store.lyrics.remove(&uri);
-        let query = gravify_state::Query::Lyrics(uri);
-        assert!(self.screen.ui.app.store.want(&query, now));
-        self.event(AppEvent::Answer(query, answer));
+        self.await_lyrics(uri.clone());
+        self.event(AppEvent::Answer(gravify_state::Query::Lyrics(uri), answer));
+    }
+
+    /// The lyrics of this song are on their way, and nothing has come yet.
+    pub fn await_lyrics(&mut self, uri: gravify_model::Uri) {
+        let store = &mut self.screen.ui.app.store;
+        store.lyrics.remove(&uri);
+        assert!(store.want(&gravify_state::Query::Lyrics(uri), self.host.ctx.time));
     }
 
     /// Fixes the time, in seconds since 1970.

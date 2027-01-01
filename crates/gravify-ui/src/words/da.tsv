@@ -1626,11 +1626,6 @@ Source	Kilde
 Source of the lyrics	Kilde til sangteksten
 The lyrics that Spotify has. Nobody else is asked.	Teksten, som Spotify har. Ingen andre bliver spurgt.
 LRCLIB receives the title, artist, album and length of the song.	LRCLIB modtager sangens titel, kunstner, album og længde.
-lrc.red receives the code of the recording (ISRC). gravify asks Spotify for it first.	lrc.red modtager optagelsens kode (ISRC). gravify spørger først Spotify om den.
-NetEase Cloud Music in China receives the title and the artist. It often has Chinese translations.	NetEase Cloud Music i Kina modtager titel og kunstner. Den har ofte kinesiske oversættelser.
-Genius receives the title and the artist. Its lyrics have no times.	Genius modtager titel og kunstner. Teksterne har ingen tider.
-They are asked for the song that plays and the next one, and they see your internet address.	De bliver spurgt om sangen, der spiller, og den næste, og de ser din internetadresse.
-{0} has no matching lyrics for this song. These are from Spotify.	{0} har ingen passende tekst til denne sang. Denne er fra Spotify.
 “Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Udvidelsen til sangtekster og fuld skærm vælger kilden, mens den er slået til.
 Cover beside the lyrics	Cover ved siden af teksten
 Cover without lyrics	Cover uden tekst
@@ -1638,6 +1633,8 @@ Height of the cover	Coverets højde
 Top	Øverst
 Middle	Midten
 Bottom	Nederst
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB bliver spurgt om sangen, der afspilles, og den næste, og ser din internetadresse.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} har ikke noget lige så godt til denne sang. Denne tekst er fra Spotify.
 Full release date	Hele udgivelsesdatoen
 The day an album came out instead of only the year.	Den dag, et album udkom, i stedet for kun året.
 Copy song info	Kopier sanginfo
