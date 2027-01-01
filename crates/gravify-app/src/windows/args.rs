@@ -58,8 +58,11 @@ pub fn page(text: &str) -> Option<Uri> {
 /// An address any web page may have handed over: only `spotify:`, and only characters that such an address needs.
 /// Which checks the official client makes here is `unconfirmed`.
 pub fn link(text: &str) -> Option<Uri> {
-    let allowed = |c: char| c.is_ascii_alphanumeric() || ":/%-_.~?=&#+@".contains(c);
-    page(text.strip_prefix("spotify:").filter(|rest| rest.chars().all(allowed)).map(|_| text)?)
+    let rest = text.strip_prefix("spotify:")?;
+    // Only `spotify://kind/name` has slashes: an id with one would lead to another address of the service.
+    let slashes = rest.starts_with('/');
+    let allowed = |c: char| c.is_ascii_alphanumeric() || ":%-_.~?=&#+@".contains(c) || slashes && c == '/';
+    page(rest.chars().all(allowed).then_some(text)?)
 }
 
 #[cfg(test)]
@@ -94,6 +97,10 @@ mod tests {
             assert_eq!(parse(&[&format!("--protocol-uri={text}")]).uri, Some(uri), "{text}");
         }
         for bad in ["spotify://", "spotify://user", "spotify:///", "spotify://a/b/c/d"] {
+            assert_eq!(link(bad), None, "{bad}");
+        }
+        // What stands after the name of the kind becomes a part of addresses.
+        for bad in ["spotify:playlist:a/../../b", "spotify:user:a/b", "spotify:track:/t"] {
             assert_eq!(link(bad), None, "{bad}");
         }
     }

@@ -73,8 +73,11 @@ pub fn page(text: &str) -> Option<Uri> {
 }
 
 pub fn link(text: &str) -> Option<Uri> {
-    let allowed = |c: char| c.is_ascii_alphanumeric() || ":/%-_.~?=&#+@".contains(c);
-    page(text.strip_prefix("spotify:").filter(|rest| rest.chars().all(allowed)).map(|_| text)?)
+    let rest = text.strip_prefix("spotify:")?;
+    // Only `spotify://kind/name` has slashes: an id with one would lead to another address of the service.
+    let slashes = rest.starts_with('/');
+    let allowed = |c: char| c.is_ascii_alphanumeric() || ":%-_.~?=&#+@".contains(c) || slashes && c == '/';
+    page(rest.chars().all(allowed).then_some(text)?)
 }
 
 /// Runs in the lab never collide with the installed program or with each other.
@@ -623,6 +626,12 @@ mod tests {
         let bad = Start::parse(["https://evil.example/track/1".into(), "--mu=../escape".into()]);
         assert_eq!(bad.uri, None);
         assert_eq!(bad.apart, None);
+    }
+
+    #[test]
+    fn a_link_has_slashes_only_in_place_of_colons() {
+        assert_eq!(link("spotify://user/somebody"), Some(Uri::user("somebody")));
+        assert_eq!(link("spotify:playlist:a/../../b"), None);
     }
 
     #[test]
