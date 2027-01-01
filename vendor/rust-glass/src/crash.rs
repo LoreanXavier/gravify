@@ -27,7 +27,7 @@ pub fn watch(file: PathBuf, about: &str) {
         let words = info.payload();
         let words =
             words.downcast_ref::<&str>().copied().or_else(|| words.downcast_ref::<String>().map(|s| s.as_str()));
-        let words: String = nameless(words.unwrap_or(""), home().as_deref()).chars().take(300).collect();
+        let words: String = wordless(&nameless(words.unwrap_or(""), home().as_deref())).chars().take(300).collect();
         note(&format!("panic at {place}: {words}"));
         before(info);
     }));
@@ -50,6 +50,47 @@ fn nameless(words: &str, home: Option<&str>) -> String {
     let Some(home) = home else { return words.into() };
     let words = words.replace(&home.replace('\\', r"\\"), "~");
     words.replace(home, "~")
+}
+
+/// Takes out of the words of a panic what it was about: a text in quotes can be the name of a song or of somebody, and
+/// some versions of Rust quote one that was cut in the wrong place. What went wrong stays. The words become one line.
+pub fn wordless(words: &str) -> String {
+    let words = words.replace(['\r', '\n'], " ");
+    // These quote the text at their end, with everything that is in it.
+    let quoted = [" is out of bounds of `", ") of `", " when slicing `"].iter();
+    let words = quoted.filter_map(|w| Some(words.find(w)? + w.len())).min().map_or(&*words, |end| &words[..end]);
+    let (mut out, mut inside, mut letters) = (String::with_capacity(words.len()), false, words.chars());
+    while let Some(c) = letters.next() {
+        match c {
+            '\\' if inside => drop(letters.next()),
+            '"' => {
+                out.push_str(if inside { "\"" } else { "\"…" });
+                inside = !inside;
+            }
+            _ if inside => {}
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// The notes in `text`, which comes from the file, the newest last. The words of one can have empty lines in them, so
+/// only a line like "gravify 0.9.1, 1767225600, thread main" begins another.
+pub fn notes(text: &str) -> Vec<&str> {
+    let begins = |line: &str| {
+        let mut parts = line.splitn(3, ", ").skip(1);
+        parts.next().is_some_and(|at| at.parse::<u64>().is_ok())
+            && parts.next().is_some_and(|t| t.starts_with("thread "))
+    };
+    let (mut starts, mut at) = (Vec::new(), 0);
+    for line in text.split_inclusive('\n') {
+        if begins(line) {
+            starts.push(at);
+        }
+        at += line.len();
+    }
+    let ends = starts.iter().skip(1).copied().chain([text.len()]);
+    starts.iter().zip(ends).map(|(from, to)| text[*from..to].trim()).collect()
 }
 
 fn note(what: &str) {
@@ -163,6 +204,44 @@ mod tests {
         assert_eq!(nameless(&quoted, home), r#""~\\a.txt""#);
         assert_eq!(nameless("no /home/somebody/a", Some("/home/somebody")), "no ~/a");
         assert_eq!(nameless("as it was", None), "as it was");
+    }
+
+    #[test]
+    fn a_panic_about_a_text_does_not_quote_it() {
+        let song = "Éßt \"Zürich\" `Ünal`";
+        #[allow(clippy::reversed_empty_ranges)]
+        let cuts: [fn(&str) -> &str; 6] =
+            [|s| &s[1..], |s| &s[..1], |s| &s[99..], |s| &s[..99], |s| &s[1..99], |s| &s[7..6]];
+        for cut in cuts {
+            let end = std::panic::catch_unwind(|| cut(song).len()).unwrap_err();
+            let words = wordless(end.downcast_ref::<String>().unwrap());
+            // One letter at most is named, and that tells nothing.
+            assert!(!words.contains("rich") && !words.contains("nal`"), "{words}");
+        }
+        // As Rust said it before.
+        for (said, left) in [
+            (
+                format!("byte index 1 is not a char boundary; it is inside 'É' (bytes 0..2) of `{song}`"),
+                "(bytes 0..2) of `",
+            ),
+            (format!("byte index 99 is out of bounds of `{song}`[...]"), "99 is out of bounds of `"),
+            (format!("begin <= end (7 <= 6) when slicing `{song}`"), "(7 <= 6) when slicing `"),
+        ] {
+            assert!(wordless(&said).ends_with(left), "{}", wordless(&said));
+        }
+
+        assert_eq!(wordless("no entry for \"a \\\"b\\\" c\" here\n\nor there"), "no entry for \"…\" here  or there");
+        assert_eq!(wordless("cut in \"the mid"), "cut in \"…");
+        let plain = "called `Option::unwrap()` on a `None` value";
+        assert_eq!(wordless(plain), plain);
+    }
+
+    #[test]
+    fn the_notes_of_a_file_are_told_apart() {
+        let (one, two) = ("a 1, 5, thread x\nfault\n  b", "a 1, 6, thread x\npanic at c: of `one\n\ntwo, three`");
+        assert_eq!(notes(&format!("{one}\n\n{two}\n\n")), [one, two]);
+        assert!(notes("half of one that was cut\n").is_empty());
+        assert!(notes("").is_empty());
     }
 
     #[test]

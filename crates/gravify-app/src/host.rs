@@ -66,6 +66,8 @@ pub struct Host {
     clipboard: Option<String>,
     /// The log on its way from the disk to the clipboard.
     log_read: (mpsc::Sender<String>, mpsc::Receiver<String>),
+    /// The notes about crashes go with it.
+    crash: PathBuf,
     invite: Option<gravify_model::jam::Invite>,
     wake: Wake,
     songs: PathBuf,
@@ -118,7 +120,7 @@ fn made_up_server(config: &mut RuntimeConfig) {
 impl Host {
     pub fn new(places: Places, program: &Program, updates: Option<Updates>) -> Result<Self, String> {
         let (songs, shell, extensions) = (places.songs(), places.shell(), places.extensions());
-        let (translation, heard) = (places.translation(), places.heard());
+        let (translation, heard, crash) = (places.translation(), places.heard(), places.crash());
         let device = places.settings.parent().filter(|_| places.connects()).map(PathBuf::from);
         let mut config = RuntimeConfig::live(places.session);
         #[cfg(feature = "silent")]
@@ -166,6 +168,7 @@ impl Host {
             to_us,
             clipboard: None,
             log_read: mpsc::channel(),
+            crash,
             invite: std::env::args_os().skip(1).find_map(|arg| gravify_model::jam::Invite::parse(arg.to_str()?)),
             wake,
             songs,
@@ -538,9 +541,9 @@ impl Host {
                 }
                 Effect::SettingsTask(gravify_state::SettingsTask::CopyLog) => {
                     // It waits for the disk, and a frame must not.
-                    let (tx, wake) = (self.log_read.0.clone(), waker(&self.wake));
+                    let (tx, wake, crash) = (self.log_read.0.clone(), waker(&self.wake), self.crash.clone());
                     std::thread::spawn(move || {
-                        let _ = tx.send(gravify_log::text());
+                        let _ = tx.send(gravify_log::text(&crate::crashes::for_the_log(&crash)));
                         wake();
                     });
                 }

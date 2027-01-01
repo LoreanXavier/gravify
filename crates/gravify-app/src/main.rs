@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cover;
+mod crashes;
 mod fonts;
 mod frame;
 mod host;
@@ -54,6 +55,7 @@ fn main() {
     let how = if matches!(kind, Kind::Portable(_)) { "portable" } else { "installed" };
     let about = format!("{}, {how}, {}", gravify_setup::BUILD, platform::system());
     gravify_log::begin(places.log(), &about);
+    crashes::tell(&places.crash());
     let updates = updates::Updates::find(&exe, &kind, &places);
     // Mostly at once. Otherwise a newer version runs now.
     let program = match &updates {
