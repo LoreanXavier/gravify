@@ -121,10 +121,17 @@ impl Stage {
         }
     }
 
+    /// Waits until this song plays, and tells where it came in. A busy PC that wakes this test late changes nothing here.
+    async fn enters(&self, song: &str) -> u64 {
+        self.shows(song).await;
+        let told = self.told.lock().unwrap();
+        told.iter().rev().skip_while(|t| t.1 != song).take_while(|t| t.1 == song && t.3).last().unwrap().2
+    }
+
     /// Waits until both songs are heard.
     async fn overlap(&self) {
         self.shows("one").await;
-        near(self.shows("two").await, ENTER);
+        near(self.enters("two").await, ENTER);
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
 
@@ -151,7 +158,7 @@ async fn next_in_the_middle_starts_the_song_after_the_new_one() {
     let s = Stage::new();
     s.overlap().await;
     s.send(Command::Next);
-    near(s.shows("three").await, 0);
+    near(s.enters("three").await, 0);
     assert_eq!(s.songs(), ["one", "two", "three"]);
     s.end().await;
 }
@@ -161,11 +168,9 @@ async fn previous_in_the_middle_goes_back_and_the_transition_comes_again() {
     let s = Stage::new();
     s.overlap().await;
     s.send(Command::Previous);
-    let mut at = s.shows("one").await;
-    near(at, 0);
-    near(s.shows("two").await, ENTER);
-    at = s.shows("three").await;
-    near(at, ENTER);
+    near(s.enters("one").await, 0);
+    near(s.enters("two").await, ENTER);
+    near(s.enters("three").await, ENTER);
     assert_eq!(s.songs(), ["one", "two", "one", "two", "three"]);
     s.end().await;
 }
@@ -175,7 +180,7 @@ async fn another_list_in_the_middle_starts_at_once_and_ends_alone() {
     let s = Stage::new();
     s.overlap().await;
     s.send(Command::PlayContext { uri: Uri::playlist("plain"), start: None, shuffle: None });
-    near(s.shows("other").await, 0);
+    near(s.enters("other").await, 0);
     let began = Instant::now();
     while s.last().is_some_and(|t| t.3) {
         assert!(began.elapsed() < Duration::from_secs(10), "it never ends");
@@ -221,7 +226,7 @@ async fn a_queued_song_that_is_taken_out_again_gives_the_transition_back() {
     s.send(Command::AddToQueue([Uri::track("queued")].into()));
     tokio::time::sleep(Duration::from_millis(700)).await;
     s.send(Command::ClearQueue);
-    near(s.shows("two").await, ENTER);
+    near(s.enters("two").await, ENTER);
     assert_eq!(s.songs(), ["one", "two"]);
     s.end().await;
 }
@@ -230,7 +235,7 @@ async fn a_queued_song_that_is_taken_out_again_gives_the_transition_back() {
 async fn the_last_song_of_a_mix_ends_once() {
     let s = Stage::new();
     s.overlap().await;
-    near(s.shows("three").await, ENTER);
+    near(s.enters("three").await, ENTER);
     let began = Instant::now();
     while s.last().is_some_and(|t| t.3) {
         assert!(began.elapsed() < Duration::from_secs(10), "it never ends");
