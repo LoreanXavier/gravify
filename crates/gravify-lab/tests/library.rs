@@ -428,6 +428,34 @@ fn the_songs_on_this_pc_are_a_row_of_the_library_while_the_setting_is_on() {
     assert!(!local_row(&lab));
 }
 
+/// The server knows nothing of this row, so it cannot pin it. Nothing else can stand beside it by hand either.
+#[test]
+fn the_row_of_the_songs_on_this_pc_cannot_be_pinned_by_dragging() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.act(Action::Set(Setting::Switch(Switch::LocalFiles, true)));
+    lab.wait(600);
+    let edge = |lab: &Lab, i: usize, low: bool| {
+        let all = lab.outcome().elements;
+        let [x, y, w, h] = all.iter().filter(|e| e.name == "library-item").nth(i).unwrap().rect;
+        Target::At(x + w / 2., y + if low { h - 4. } else { 4. })
+    };
+    let moves = |lab: &Lab| {
+        let asks = matches!(lab.app().dialog, Some(Dialog::Confirm(Change::MoveLibrary { .. })));
+        asks || lab.effects().iter().any(|e| matches!(e, Effect::Change(Change::MoveLibrary { .. })))
+    };
+    for (from, to) in [(2, 0), (2, 1), (2, 5), (4, 2)] {
+        for low in [false, true] {
+            let to = edge(&lab, to, low);
+            walk(&mut lab, &[Step::Drag(name(&format!("library-item#{from}")), to)]);
+            assert!(!moves(&lab), "{from}");
+        }
+    }
+    // Another row can be pinned so.
+    let to = edge(&lab, 0, false);
+    walk(&mut lab, &[Step::Drag(name("library-item#4"), to)]);
+    assert!(moves(&lab));
+}
+
 #[test]
 fn the_search_and_the_order_scroll_away_with_the_list() {
     let mut lab = Lab::new(&Setup { page: "/playlist/x".into(), ..Setup::default() }).unwrap();

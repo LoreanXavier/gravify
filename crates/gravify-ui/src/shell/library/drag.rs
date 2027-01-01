@@ -138,7 +138,10 @@ impl Sidebar {
             (pointer.x - r.rect.min.x) / r.rect.width()
         };
         let custom = self.last.as_ref().is_some_and(|k| k.order == Sort::Custom);
-        let can_reorder = source.as_ref().is_some_and(|s| item.pinned || custom && movable(s) && movable(item));
+        // The server does not know the songs on this PC, so it cannot pin them.
+        let can_reorder = source
+            .as_ref()
+            .is_some_and(|s| !s.uri.is_local_files() && (item.pinned || custom && movable(s) && movable(item)));
         let edge = can_reorder && !(0.25..=0.75).contains(&fraction);
         let on_folder = item.kind == Kind::Folder && source.as_deref().is_some_and(movable);
         // The narrow sidebar opens first. Two that wait at the same place would begin anew with every frame.
