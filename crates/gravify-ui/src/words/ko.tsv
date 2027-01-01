@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	좋아요 표시한 곡에서 {0}곡을 
 Quit gravify	gravify 종료
 Estimated key: {0}	추정 조성: {0}
 An estimate, may be wrong	추정값이라 틀릴 수 있어요
+Strip at the right edge	오른쪽 가장자리의 띠
+It opens the Now playing view. Without it, the player bar has a button for that.	지금 재생 중 화면을 열어요. 띠가 없으면 플레이어 바에 그 버튼이 생겨요.
+Buttons in the player bar	플레이어 바의 버튼
+A right click on the bar opens the same list.	바를 마우스 오른쪽 버튼으로 클릭해도 같은 목록이 열려요.
+Miniplayer	미니 플레이어
+Full screen	전체 화면
+Other font	다른 글꼴
+Find a font	글꼴 찾기
+No installed font has this name.	설치된 글꼴 중에 이런 이름은 없어요.
+{0} is not installed on this PC. gravify uses its own font instead.	이 PC에 {0} 글꼴이 설치되어 있지 않아요. 대신 gravify의 글꼴을 사용해요.
+{0} has no letters. gravify uses its own font instead.	{0} 글꼴에는 글자가 없어요. 대신 gravify의 글꼴을 사용해요.

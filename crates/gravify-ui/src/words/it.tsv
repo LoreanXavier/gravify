@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Rimuovere {0} brani da Brani che ti piac
 Quit gravify	Esci da gravify
 Estimated key: {0}	Tonalità stimata: {0}
 An estimate, may be wrong	Stima, può essere sbagliata
+Strip at the right edge	Striscia sul bordo destro
+It opens the Now playing view. Without it, the player bar has a button for that.	Apre la vista In riproduzione. Senza, la barra del player ha un pulsante per farlo.
+Buttons in the player bar	Pulsanti nella barra del player
+A right click on the bar opens the same list.	Un clic destro sulla barra apre lo stesso elenco.
+Miniplayer	Mini player
+Full screen	Schermo intero
+Other font	Altro carattere
+Find a font	Trova un carattere
+No installed font has this name.	Nessun carattere installato ha questo nome.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} non è installato su questo PC. gravify usa il proprio carattere.
+{0} has no letters. gravify uses its own font instead.	{0} non ha lettere. gravify usa il proprio carattere.

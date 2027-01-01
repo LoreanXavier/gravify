@@ -445,3 +445,101 @@ fn the_strip_of_another_device_stands_below_the_panels_of_the_player() {
     assert_eq!((strip[1], strip[3]), (bar[1] + bar[3] + 4., 24.));
     assert_eq!(strip[1] + strip[3] + 8., 900.);
 }
+
+fn place(l: &Lab, name: &str) -> Option<[f32; 4]> {
+    l.outcome().elements.into_iter().find(|e| e.name == name).map(|e| e.rect)
+}
+
+fn family(l: &mut Lab, name: &str) {
+    let mut draft = l.app().look.draft.clone().unwrap();
+    draft.style.font_family = name.into();
+    l.act(Action::Set(Setting::Theme(Intent::Draft(draft))));
+    l.wait(600);
+}
+
+/// As high as all of it, so that nothing has to be scrolled.
+fn editor() -> Lab {
+    let mut l = Lab::new(&Setup { page: "/themes".into(), width: 1440, height: 2800, ..Setup::default() }).unwrap();
+    l.act(Action::Set(Setting::Theme(Intent::Edit)));
+    l.wait(600);
+    l
+}
+
+#[test]
+fn an_installed_font_is_found_by_its_name_and_drawn_at_once() {
+    let mut l = editor();
+    let font = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/figtree-title-bold.ttf");
+    l.install_font(&font).unwrap();
+    click(&mut l, "theme-font-other");
+    assert!(place(&l, "theme-fonts").is_some());
+    l.step(&Step::Type("no such font anywhere".into())).unwrap();
+    assert!(place(&l, "theme-font-none").is_some());
+    l.step(&Step::Key("Ctrl+A".into())).unwrap();
+    l.step(&Step::Type("figtree TITLE".into())).unwrap();
+    l.step(&Step::Key("Enter".into())).unwrap();
+    l.wait(300);
+    assert_eq!(l.app().theme().0.style.font_family, "Gravify Figtree Title");
+    assert!(place(&l, "theme-fonts").is_some(), "another one can be tried");
+    assert!(place(&l, "theme-font-note").is_none());
+    l.step(&Step::Key("Escape".into())).unwrap();
+    l.wait(50);
+    assert!(place(&l, "theme-fonts").is_none());
+    // One of ours puts it away again.
+    click(&mut l, "theme-choice:Font:System");
+    assert_eq!(l.app().theme().0.style.font_family, "");
+}
+
+#[test]
+fn a_font_that_is_not_here_is_named_and_kept() {
+    let mut l = editor();
+    family(&mut l, "Nobody Has This Serif");
+    assert!(place(&l, "theme-font-note").is_some());
+    l.act(Action::Set(Setting::Theme(Intent::Save)));
+    let own = &l.app().settings.appearance.own[0];
+    assert!(own.export().contains("Nobody Has This Serif"), "the other computer may have it");
+}
+
+#[test]
+fn a_font_that_is_not_here_changes_nothing_on_screen() {
+    let draw = |name: &str| {
+        let mut l = page("/");
+        l.act(Action::Set(Setting::Theme(Intent::Edit)));
+        family(&mut l, name);
+        l.pixels()
+    };
+    assert!(draw("") == draw("Nobody Has This Serif"));
+}
+
+/// Wingdings and its like have a sign at the place of each letter. Nobody could read the window, nor find the way back.
+/// Whoever gets a theme from somebody else did not even choose it.
+#[cfg(windows)]
+#[test]
+fn a_font_of_signs_is_not_used_for_text() {
+    let draw = |name: &str| {
+        let mut l = page("/");
+        l.act(Action::Set(Setting::Theme(Intent::Edit)));
+        family(&mut l, name);
+        l.pixels()
+    };
+    let usual = draw("");
+    for name in ["Wingdings", "Webdings", "Symbol"] {
+        assert!(draw(name) == usual, "{name}");
+        let mut l = editor();
+        family(&mut l, name);
+        assert!(place(&l, "theme-font-note").is_some(), "{name}");
+    }
+}
+
+#[test]
+fn after_an_installed_font_the_usual_one_looks_as_before() {
+    let mut l = page("/");
+    let font = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/figtree-text-bold.ttf");
+    l.install_font(&font).unwrap();
+    l.act(Action::Set(Setting::Theme(Intent::Edit)));
+    family(&mut l, "");
+    let usual = l.pixels();
+    family(&mut l, "Gravify Figtree");
+    assert!(l.pixels() != usual);
+    family(&mut l, "");
+    assert!(l.pixels() == usual);
+}

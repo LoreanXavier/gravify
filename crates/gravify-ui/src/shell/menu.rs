@@ -1,5 +1,5 @@
 //! Application menu, profile and player choices. Host-only commands leave in Todo.
-use super::WindowRequest;
+use super::{player, WindowRequest};
 use crate::Icon;
 use crate::{
     theme::{radius, Text, DARK, ELEVATED, TINTED},
@@ -11,7 +11,7 @@ use crate::{
     words::{put, t, told},
     View,
 };
-use gravify_state::{app::Phase, dialogs::SleepTimer, Action, Change, Command, Repeat, Route, Shuffle};
+use gravify_state::{app::Phase, dialogs::SleepTimer, Action, Change, Command, Repeat, RightPanel, Route, Shuffle};
 use rust_glass::{input::Key, prelude::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,8 +143,16 @@ enum Task {
     Host(DesktopCommand),
     Act(Action),
     Sub(Kind),
+    Show(Surface),
     Search,
     Line,
+}
+/// What has a button in the player bar, which can be hidden, and no key.
+#[derive(Clone, Copy)]
+enum Surface {
+    Lyrics,
+    Miniplayer,
+    FullScreen,
 }
 struct Row {
     label: String,
@@ -222,7 +230,29 @@ fn rows(v: &View, k: Kind) -> Vec<Row> {
                 ]);
             }
         }
-        Kind::View => list.extend([host("Zoom In", ZoomIn), host("Zoom Out", ZoomOut), host("Reset Zoom", ResetZoom)]),
+        Kind::View => {
+            if ready {
+                let show = |label, what| Row::new(label, Show(what));
+                let lyrics = player::lyrics_shown(v);
+                let view = RightPanel::NowPlaying;
+                let open = v.app.panels.right_panel.open() == Some(view);
+                list.extend([
+                    show("Lyrics", Surface::Lyrics).check(lyrics).allow(lyrics || player::has_lyrics(v)),
+                    act("Now playing view", Action::RightButton { panel: view, same_subject: true })
+                        .check(open)
+                        .allow((open || p.playing.is_some()) && !v.app.panels.right_panel.is_locked()),
+                ]);
+                if v.app.settings_info.capabilities.miniplayer {
+                    list.push(show("Miniplayer", Surface::Miniplayer).check(w.miniplayer).allow(p.has_context()));
+                }
+                let full = v.local.cinema.fullscreen();
+                list.extend([
+                    show("Full screen", Surface::FullScreen).check(full).allow(full || p.has_context()),
+                    line(),
+                ]);
+            }
+            list.extend([host("Zoom In", ZoomIn), host("Zoom Out", ZoomOut), host("Reset Zoom", ResetZoom)]);
+        }
         Kind::Playback => {
             let a = p.allowed;
             let playing = p.is_playing.get();
@@ -487,6 +517,7 @@ fn hint(task: &Task) -> Option<&'static str> {
         }
         Act(Action::SetShuffle(_)) => "Ctrl+S",
         Act(Action::CycleRepeat) => "Ctrl+R",
+        Act(Action::RightButton { panel: RightPanel::NowPlaying, .. }) => "Alt+Shift+R",
         Act(Action::WheelVolume(by)) => {
             if *by > 0. {
                 "Ctrl+Up"
@@ -663,6 +694,14 @@ pub(super) fn draw(ctx: &mut Context, v: &mut View, keys: Keys) {
                 };
             }
             Task::Host(c) => v.window.push(WindowRequest::Desktop(*c)),
+            Task::Show(Surface::Lyrics) => player::toggle_lyrics(v, row),
+            Task::Show(Surface::Miniplayer) => {
+                v.window.push(WindowRequest::Miniplayer(!v.local.shell.window.miniplayer));
+            }
+            Task::Show(Surface::FullScreen) => {
+                v.local.cinema.grow_from(row);
+                v.local.cinema.toggle_fullscreen();
+            }
             Task::Search => {
                 v.local.shell.search.focus = true;
                 v.act(Action::Go(Route::Browse.into()));

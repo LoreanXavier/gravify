@@ -16,8 +16,8 @@ use crate::{
 };
 use gravify_model::{PlaylistItemContent, Uri, UriKind};
 use gravify_state::{
-    theme::PlayerBar, Action, BuiltIn, Change, Command, PlayingKind, Query, QueueSource, Repeat, RightPanel, Route,
-    Shuffle,
+    player::Playing, theme::PlayerBar, Action, App, BarButton, BuiltIn, Change, Command, PlayingKind, Query,
+    QueueSource, Repeat, RightPanel, Route, Setting, Shuffle,
 };
 use rust_glass::prelude::*;
 use std::{sync::Arc, time::Duration};
@@ -52,7 +52,9 @@ fn inset(bar: PlayerBar) -> (f32, f32) {
 /// on the right. A panel above that is closed, or far too narrow or wide, does not decide. `None` where the line would
 /// have no room.
 ///
-/// The last one is wider than the panel above when extensions put more into it than that has room for.
+/// The last one is wider than the panel above when extensions put more into it than that has room for. Without the volume
+/// nothing fills it, so it is only as wide as its signs while the panel above is closed. With nothing in it, it has no
+/// width and the line goes to the end.
 pub(super) fn cards(
     app: &gravify_state::App,
     bar: Rect,
@@ -61,17 +63,41 @@ pub(super) fn cards(
     gap: f32,
 ) -> Option<[Rect; 3]> {
     let start = if (240. ..=480.).contains(&library) { library } else { SIDE };
-    let end = right.filter(|w| (SIDE..=480.).contains(w)).unwrap_or(SIDE);
-    let least = 16. + CLOSE + built_in::in_player(app, f32::MAX).width;
-    let middle = |end: f32| bar.width() - start - end - 2. * gap;
+    let least = signs(app, CLOSE) + built_in::in_player(app, f32::MAX).width;
+    let card = |x, width| rect(x, bar.min.y, width, bar.height());
+    let x = bar.min.x + start + gap;
     // Key and tempo would take their room from the volume.
-    let more = if app.has(BuiltIn::KeyTempo) { KEY_TEMPO } else { 0. };
+    let more = if app.has(BuiltIn::KeyTempo) && app.shows(BarButton::KeyTempo) { KEY_TEMPO } else { 0. };
+    // Of what is spoken there are no lyrics.
+    let silent = app.shows(BarButton::Lyrics) && app.player.playing.as_ref().is_some_and(|playing| !sung(playing));
+    if least + more - if silent { 32. } else { 0. } <= 0. {
+        let middle = bar.max.x - x;
+        return (middle >= LEAST).then(|| [card(bar.min.x, start), card(x, middle), card(bar.max.x, 0.)]);
+    }
+    let least = 16. + least;
+    let closed = if app.shows(BarButton::Volume) { SIDE } else { least + more };
+    let end = right.filter(|w| (SIDE..=480.).contains(w)).unwrap_or(closed);
+    let middle = |end: f32| bar.width() - start - end - 2. * gap;
     let more = if middle(end.max(least + more)) >= LEAST { more } else { 0. };
     let end = end.max(least + more);
     let middle = middle(end);
-    let card = |x, width| rect(x, bar.min.y, width, bar.height());
-    let x = bar.min.x + start + gap;
     (middle >= LEAST).then(|| [card(bar.min.x, start), card(x, middle), card(bar.max.x - end, end)])
+}
+
+/// Whether it can have lyrics.
+fn sung(playing: &Playing) -> bool {
+    playing.item.uri().kind() == UriKind::Track && playing.kind != PlayingKind::Ad
+}
+
+/// What is left of `all`, the room for the signs and the volume, without those that the user has taken out or that are
+/// not there on this system.
+fn signs(app: &App, all: f32) -> f32 {
+    use BarButton::*;
+    let part = |button, width| if app.offers(button, false) && app.shows(button) { 0. } else { width };
+    let view = if app.offers(NowPlaying, false) && app.shows(NowPlaying) { 32. } else { 0. };
+    let wide = part(Lyrics, 32.) + part(Queue, 32.) + part(Devices, 32.);
+    let window = part(Miniplayer, 26.) + part(FullScreen, 26.);
+    all + view - wide - window - part(Volume, all - 3. * 32. - 2. * 26.)
 }
 
 /// The width of the outer panels when nothing above them gives one.
@@ -122,13 +148,16 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, bar: Rect, cards: Option<[Rect; 3]
     let talk = v.app.player.playing.as_ref().is_some_and(|i| matches!(i.item, PlaylistItemContent::Episode(_)));
     about(ui, v, left, false);
     v.mark(ui, "player-controls", center);
-    transport(ui, v, rect(center.min.x, center.min.y, width, 32.0), talk);
+    let row = rect(center.min.x, center.min.y, width, 32.0);
+    Transport::of(v.app, talk).around(row).draw(ui, v, row);
     slider::progress(ui, v, rect(center.min.x, center.min.y + line, width, 17.0), talk);
     extras(ui, v, right, false);
+    choose(ui, v, bar);
 }
 
 /// Everything stands in the columns of the panels above, and the line takes the room that would be empty otherwise.
-fn in_cards(ui: &mut Ui, v: &mut View, [left, middle, right]: [Rect; 3]) {
+fn in_cards(ui: &mut Ui, v: &mut View, cards: [Rect; 3]) {
+    let [left, middle, right] = cards;
     let talk = v.app.player.playing.as_ref().is_some_and(|p| matches!(p.item, PlaylistItemContent::Episode(_)));
     let one_row = middle.width() >= ONE_ROW;
     let (start, end) = inset(PlayerBar::Columns);
@@ -140,15 +169,44 @@ fn in_cards(ui: &mut Ui, v: &mut View, [left, middle, right]: [Rect; 3]) {
     let y = middle.center().y;
     if one_row {
         // The first sign has 8 points of room on its left.
-        let buttons = rect(x - 8., y - 16., if talk { 308. } else { 208. }, 32.);
-        transport(ui, v, buttons, talk);
+        let (row, width) = Transport::of(v.app, talk).from(x - 8.);
+        let buttons = rect(x - 8., y - 16., width, 32.);
+        row.draw(ui, v, buttons);
         slider::progress(ui, v, rect(buttons.max.x, y - 18., middle.max.x - 8. - buttons.max.x, 36.), talk);
     } else {
         let row = rect(x - 8., middle.min.y + 5.5, middle.max.x - x, 32.);
-        transport(ui, v, row, talk);
+        Transport::of(v.app, talk).around(row).draw(ui, v, row);
         slider::progress(ui, v, rect(row.min.x, middle.min.y + 42., row.width(), 17.), talk);
     }
-    extras(ui, v, rect(right.min.x + 8., right.center().y - 16., right.width() - 16., 32.), true);
+    extras(ui, v, rect(right.min.x + 8., right.center().y - 16., (right.width() - 16.).max(0.), 32.), true);
+    for card in cards {
+        choose(ui, v, card);
+    }
+}
+
+/// A right click where nothing else answers it offers the buttons of the bar.
+fn choose(ui: &Ui, v: &mut View, ground: Rect) {
+    let taken = v.local.menu.as_ref().is_some_and(|menu| menu.since == ui.ctx.time);
+    if let Some(at) = ui.ctx.input.pointer.filter(|_| !taken && ui.ctx.input.secondary_clicked && ui.pointer_in(ground))
+    {
+        // Above the bar, so that no button is hidden by the list.
+        bar_menu(v, vec2(at.x, ground.min.y - 4.), ui.ctx.time);
+    }
+}
+
+/// The list of the buttons with a check at those that are shown. It stays open, so that the bar can be seen changing.
+pub(crate) fn bar_menu(v: &mut View, at: Vec2, since: f64) {
+    let talk = v.app.player.playing.as_ref().is_some_and(|i| matches!(i.item, PlaylistItemContent::Episode(_)));
+    let offered = BarButton::ALL.iter().filter(|button| v.app.offers(**button, talk));
+    let entries = offered.map(|&button| widgets::Entry::Choice {
+        label: t(button.name()).into(),
+        icon: None,
+        mark: None,
+        choose: Action::Set(Setting::BarButton(button, !v.app.shows(button))),
+    });
+    let entries = std::iter::once(widgets::Entry::Title("Buttons in the player bar")).chain(entries).collect();
+    v.local.menu_waits = None;
+    v.local.menu = Some(widgets::Open { at, entries, since });
 }
 
 /// The song, and what extensions put beside it. In a panel of its own Grave has the end of it, where the library above
@@ -582,135 +640,204 @@ fn button(
     true
 }
 
-fn transport(ui: &mut Ui, v: &mut View, row: Rect, talk: bool) {
-    let p = &v.app.player;
-    let a = p.allowed;
-    let playing = p.is_playing.get();
-    let ad = p.playing.as_ref().is_some_and(|item| item.kind == PlayingKind::Ad);
-    v.mark(ui, if ad { "ad-controls" } else { "general-controls" }, row);
-    let options = v.app.timer.unwrap_or_default();
-    let enabled = options.duration || options.end || (options.active && options.clear);
-    let timer = if row.width() < 400.0 && options.active { 32.0 } else { 52.0 };
-    let spacing = if talk {
-        ((row.width() - timer - 12.0) / 6.0).clamp(20.0, 40.0)
-    } else {
-        ((row.width() - 48.0) / 4.0).clamp(26.0, 40.0)
-    };
-    let offset = if talk { (row.width() * 0.5 - timer + 8.0 - 3.0 * spacing).clamp(-10.0, 0.0) } else { 0.0 };
-    let at = |i: f32| rect(row.center().x + offset + i * spacing + i.signum() * 8.0 - 16.0, row.min.y, 32.0, 32.0);
-    if talk {
-        if a.speed {
-            let speed = p.speed.get();
-            let r = hit(ui, v, "control-button-playback-speed", at(-3.0), true, t("Change speed"));
-            let label = v.text(
-                ui,
-                &format!("{}×", crate::words::fraction(&speed.to_string())),
-                if speed.fract() == 0.0 { Text::BodyBold } else { Text::MarginalBold },
-            );
-            ui.painter().text_centered(r.rect, &label, ink(&r, speed != 1.0, true), 1.0);
-            if r.clicked {
-                menu::toggle(ui.ctx, v, Kind::Speed, r.rect);
+/// A sign beside the play button.
+#[derive(Clone, Copy, PartialEq)]
+enum Sign {
+    Bar(BarButton),
+    /// The opinion about an advertisement.
+    Feedback(bool),
+}
+
+/// The play button and what stands beside it, from the inside to the outside. What was taken out leaves no gap.
+struct Transport {
+    left: Vec<Sign>,
+    right: Vec<Sign>,
+    /// Where the middle of the play button is, and the steps between the signs.
+    play: f32,
+    step: f32,
+    /// How wide the sign of the sleep timer is, and whether the time that is left stands behind it.
+    timer: f32,
+    tells: bool,
+    active: bool,
+}
+
+impl Transport {
+    fn of(app: &App, talk: bool) -> Self {
+        use {BarButton::*, Sign::Bar};
+        let ad = app.player.playing.as_ref().is_some_and(|item| item.kind == PlayingKind::Ad);
+        let (left, right) = match (talk, ad) {
+            (true, false) => {
+                (vec![Bar(Previous), Bar(Back), Bar(Speed)], vec![Bar(Next), Bar(Forward), Bar(SleepTimer)])
             }
+            (false, false) => (vec![Bar(Previous), Bar(Shuffle)], vec![Bar(Next), Bar(Repeat)]),
+            (true, true) => {
+                (vec![Bar(Back), Sign::Feedback(false), Bar(Speed)], vec![Bar(Forward), Sign::Feedback(true)])
+            }
+            (false, true) => (vec![Bar(Previous), Sign::Feedback(false)], vec![Bar(Next), Sign::Feedback(true)]),
+        };
+        let shown = |signs: Vec<Sign>| -> Vec<Sign> {
+            signs.into_iter().filter(|sign| !matches!(sign, Bar(button) if !app.shows(*button))).collect()
+        };
+        let active = app.timer.is_some_and(|timer| timer.active);
+        let (left, right) = (shown(left), shown(right));
+        Self { left, right, play: 0., step: 40., timer: 52., tells: false, active }
+    }
+
+    fn times(&self) -> bool {
+        self.right.last() == Some(&Sign::Bar(BarButton::SleepTimer))
+    }
+
+    /// With the play button in the middle of `row`.
+    fn around(mut self, row: Rect) -> Self {
+        let most = self.left.len().max(self.right.len()).max(1) as f32;
+        let mut aside = 0.;
+        if self.times() {
+            self.tells = row.width() >= 400.;
+            if !self.tells && self.active {
+                self.timer = 32.;
+            }
+            self.step = ((row.width() - self.timer - 12.) / (2. * most)).clamp(20., 40.);
+            aside = (row.width() * 0.5 - self.timer + 8. - self.right.len() as f32 * self.step).clamp(-10., 0.);
+        } else {
+            self.step = ((row.width() - 48.) / (2. * most)).clamp(if most > 2. { 20. } else { 26. }, 40.);
         }
-        if !ad
-            && button(
-                ui,
-                v,
-                at(-2.0),
-                "control-button-seek-back-15",
-                Icon::Back15,
-                t("Skip back 15 seconds"),
-                a.seek,
-                false,
-            )
-        {
-            v.act(Action::SeekBy(-15000));
+        self.play = row.center().x + aside;
+        self
+    }
+
+    /// With the room of the first sign beginning at `x`, and how wide all of it is.
+    fn from(mut self, x: f32) -> (Self, f32) {
+        let side = |signs: &[Sign]| 24. + signs.len() as f32 * self.step;
+        let (left, right) = (side(&self.left), side(&self.right) + if self.times() { self.timer - 32. } else { 0. });
+        self.play = x + left;
+        (self, left + right)
+    }
+
+    /// The sign `i` of a side, counted from the play button.
+    fn at(&self, row: Rect, side: f32, i: usize) -> Rect {
+        rect(self.play + side * ((i + 1) as f32 * self.step + 8.) - 16., row.min.y, 32., 32.)
+    }
+
+    fn draw(&self, ui: &mut Ui, v: &mut View, row: Rect) {
+        let p = &v.app.player;
+        let (a, playing) = (p.allowed, p.is_playing.get());
+        let ad = p.playing.as_ref().is_some_and(|item| item.kind == PlayingKind::Ad);
+        v.mark(ui, if ad { "ad-controls" } else { "general-controls" }, row);
+        // The focus goes from left to right.
+        for (i, sign) in self.left.iter().enumerate().rev() {
+            self.sign(ui, v, *sign, self.at(row, -1., i), ad);
         }
-    } else if !ad {
+        let play = rect(self.play - 16., row.min.y, 32., 32.);
+        let (icon, label) = if playing { (Icon::Pause, "Pause") } else { (Icon::Play, "Play") };
+        let enabled = p.has_context() && if playing { a.pause } else { a.resume };
+        if button(ui, v, play, "control-button-playpause", icon, t(label), enabled, false) {
+            v.act(Action::TogglePlay);
+        }
+        for (i, sign) in self.right.iter().enumerate() {
+            self.sign(ui, v, *sign, self.at(row, 1., i), ad);
+        }
+    }
+
+    fn sign(&self, ui: &mut Ui, v: &mut View, sign: Sign, at: Rect, ad: bool) {
+        let p = &v.app.player;
+        let a = p.allowed;
+        let pressed = match sign {
+            Sign::Feedback(likes) => {
+                let uri = p.playing.as_ref().unwrap().item.uri();
+                let feedback = v.app.store.now_playing.view(uri).ready().is_some_and(|d| d.ad_feedback);
+                let (name, icon, tip) = if likes {
+                    ("ad-positive-feedback", Icon::ThumbUp, "Like advertisement")
+                } else {
+                    ("ad-negative-feedback", Icon::ThumbDown, "Dislike advertisement")
+                };
+                if button(ui, v, at, name, icon, t(tip), feedback, false) {
+                    v.local.shell.ad_feedback = Some((uri.clone(), likes));
+                }
+                return;
+            }
+            Sign::Bar(button) => button,
+        };
+        match pressed {
+            BarButton::Speed if a.speed => {
+                let speed = p.speed.get();
+                let r = hit(ui, v, "control-button-playback-speed", at, true, t("Change speed"));
+                let label = v.text(
+                    ui,
+                    &format!("{}×", crate::words::fraction(&speed.to_string())),
+                    if speed.fract() == 0.0 { Text::BodyBold } else { Text::MarginalBold },
+                );
+                ui.painter().text_centered(r.rect, &label, ink(&r, speed != 1.0, true), 1.0);
+                if r.clicked {
+                    menu::toggle(ui.ctx, v, Kind::Speed, r.rect);
+                }
+            }
+            BarButton::Back => {
+                let (name, tip) = ("control-button-seek-back-15", t("Skip back 15 seconds"));
+                if button(ui, v, at, name, Icon::Back15, tip, a.seek && !ad, false) {
+                    v.act(Action::SeekBy(-15000));
+                }
+            }
+            BarButton::Forward => {
+                let (name, tip) = ("control-button-seek-forward-15", t("Skip forward 15 seconds"));
+                if button(ui, v, at, name, Icon::Forward15, tip, a.seek && !ad, false) {
+                    v.act(Action::SeekBy(15000));
+                }
+            }
+            BarButton::Previous => {
+                if button(ui, v, at, "control-button-skip-back", Icon::Previous, t("Previous"), p.can_go_back(), false)
+                {
+                    v.act(Action::Player(Command::Previous));
+                }
+            }
+            BarButton::Next => {
+                if button(ui, v, at, "control-button-skip-forward", Icon::Next, t("Next"), a.next, false) {
+                    v.act(Action::Player(Command::Next));
+                }
+            }
+            BarButton::Shuffle => self.shuffle(ui, v, at),
+            BarButton::Repeat => {
+                let repeat = p.repeat.get();
+                let next = p.next_repeat();
+                let label = match next {
+                    Some(Repeat::Track) => "Enable repeat one",
+                    Some(Repeat::Off) => "Disable repeat",
+                    _ => "Enable repeat",
+                };
+                let icon = if repeat == Repeat::Track { Icon::RepeatOne } else { Icon::Repeat };
+                let on = repeat != Repeat::Off;
+                if button(ui, v, at, "control-button-repeat", icon, t(label), next.is_some(), on) {
+                    v.act(Action::CycleRepeat);
+                }
+            }
+            BarButton::SleepTimer => self.sleep(ui, v, at),
+            _ => {}
+        }
+    }
+
+    fn shuffle(&self, ui: &mut Ui, v: &mut View, at: Rect) {
+        let p = &v.app.player;
         let shuffle = p.shuffle.get();
         let next = v.app.next_shuffle();
         let icon = if shuffle == Shuffle::Smart { Icon::SmartShuffle } else { Icon::Shuffle };
         let label = shuffle_label(shuffle, next, p.context.as_ref().map(|c| called(&c.uri, &c.name)));
-        if button(
-            ui,
-            v,
-            at(-2.0),
-            "control-button-shuffle",
-            icon,
-            &label,
-            p.has_context() && a.shuffle,
-            shuffle != Shuffle::Off,
-        ) {
-            if v.app.can_smart_shuffle() && v.app.panels.shuffle_menu_count < 3 {
-                menu::toggle(ui.ctx, v, Kind::Shuffle, at(-2.0));
-                if v.local.shell.menu.is_some() {
-                    v.act(Action::ShuffleMenuShown);
-                }
-            } else {
-                v.act(Action::SetShuffle(next));
+        let enabled = p.has_context() && p.allowed.shuffle;
+        if !button(ui, v, at, "control-button-shuffle", icon, &label, enabled, shuffle != Shuffle::Off) {
+            return;
+        }
+        if v.app.can_smart_shuffle() && v.app.panels.shuffle_menu_count < 3 {
+            menu::toggle(ui.ctx, v, Kind::Shuffle, at);
+            if v.local.shell.menu.is_some() {
+                v.act(Action::ShuffleMenuShown);
             }
+        } else {
+            v.act(Action::SetShuffle(next));
         }
     }
-    if ad {
-        let item = p.playing.as_ref().unwrap();
-        let uri = item.item.uri();
-        let feedback = v.app.store.now_playing.view(uri).ready().is_some_and(|d| d.ad_feedback);
-        for (i, name, icon, tip) in [
-            (-2., "ad-negative-feedback", Icon::ThumbDown, "Dislike advertisement"),
-            (2., "ad-positive-feedback", Icon::ThumbUp, "Like advertisement"),
-        ] {
-            if button(ui, v, at(i), name, icon, t(tip), feedback, false) {
-                v.local.shell.ad_feedback = Some((uri.clone(), i > 0.));
-            }
-        }
-    }
-    if ad && talk {
-        button(ui, v, at(-1.), "control-button-seek-back-15", Icon::Back15, t("Skip back 15 seconds"), false, false);
-        button(
-            ui,
-            v,
-            at(1.),
-            "control-button-seek-forward-15",
-            Icon::Forward15,
-            t("Skip forward 15 seconds"),
-            false,
-            false,
-        );
-    } else if button(ui, v, at(-1.0), "control-button-skip-back", Icon::Previous, t("Previous"), p.can_go_back(), false)
-    {
-        v.act(Action::Player(Command::Previous));
-    }
-    let play = rect(row.center().x + offset - 16.0, row.min.y, 32.0, 32.0);
-    if button(
-        ui,
-        v,
-        play,
-        "control-button-playpause",
-        if playing { Icon::Pause } else { Icon::Play },
-        t(if playing { "Pause" } else { "Play" }),
-        p.has_context() && if playing { a.pause } else { a.resume },
-        false,
-    ) {
-        v.act(Action::TogglePlay);
-    }
-    if !(ad && talk) && button(ui, v, at(1.0), "control-button-skip-forward", Icon::Next, t("Next"), a.next, false) {
-        v.act(Action::Player(Command::Next));
-    }
-    if talk && !ad {
-        if button(
-            ui,
-            v,
-            at(2.0),
-            "control-button-seek-forward-15",
-            Icon::Forward15,
-            t("Skip forward 15 seconds"),
-            a.seek,
-            false,
-        ) {
-            v.act(Action::SeekBy(15000));
-        }
-        let mut area = at(3.0);
-        area.max.x = area.min.x + timer;
+
+    fn sleep(&self, ui: &mut Ui, v: &mut View, at: Rect) {
+        let options = v.app.timer.unwrap_or_default();
+        let enabled = options.duration || options.end || (options.active && options.clear);
+        let area = rect(at.min.x, at.min.y, self.timer, at.height());
         let mut tip = t("Sleep timer").to_string();
         if let Some(until) = v.app.timer_until {
             let left = (until - ui.ctx.time).max(0.0);
@@ -718,7 +845,7 @@ fn transport(ui: &mut Ui, v: &mut View, row: Rect, talk: bool) {
             if left > 0.0 {
                 ui.ctx.request_repaint_after(Duration::from_secs_f64(1.0 + left - left.ceil()));
             }
-            if row.width() >= 400.0 {
+            if self.tells {
                 v.write(ui, area.max + vec2(0.0, -24.0), &time, Text::Marginal, *GREEN);
             }
             tip.push(' ');
@@ -727,77 +854,72 @@ fn transport(ui: &mut Ui, v: &mut View, row: Rect, talk: bool) {
         if button(ui, v, area, "control-button-sleep-timer", Icon::SleepTimer, &tip, enabled, options.active) {
             menu::toggle(ui.ctx, v, Kind::Sleep, area);
         }
-    } else if !ad {
-        let repeat = p.repeat.get();
-        let label = match p.next_repeat() {
-            Some(Repeat::Track) => "Enable repeat one",
-            Some(Repeat::Off) => "Disable repeat",
-            _ => "Enable repeat",
-        };
-        let icon = if repeat == Repeat::Track { Icon::RepeatOne } else { Icon::Repeat };
-        if button(
-            ui,
-            v,
-            at(2.0),
-            "control-button-repeat",
-            icon,
-            t(label),
-            p.next_repeat().is_some(),
-            repeat != Repeat::Off,
-        ) {
-            v.act(Action::CycleRepeat);
-        }
     }
 }
 
-/// `fills`: the volume takes all the room that is left, so that both ends of the panel are in use.
+/// `fills`: the volume takes all the room that is left, so that both ends of the panel are in use. Without the volume the
+/// signs share the room.
 fn extras(ui: &mut Ui, v: &mut View, area: Rect, fills: bool) {
+    v.mark(ui, "player-extras", area);
     let p = &v.app.player;
-    let lyrics = p.playing.as_ref().filter(|s| s.item.uri().kind() == UriKind::Track && s.kind != PlayingKind::Ad);
-    let pip = p.has_context() && v.app.settings_info.capabilities.miniplayer;
-    // Lyrics and the two sidebar buttons keep 32 px. The trailing window
+    let shows = |button| v.app.shows(button);
+    let song = p.playing.as_ref().filter(|playing| sung(playing));
+    if let Some(item) = song {
+        // Also without the button: the menu of the window has to know whether there are any.
+        v.act(Action::Want(Query::Lyrics(item.item.uri().clone())));
+    }
+    let lyrics = song.is_some() && shows(BarButton::Lyrics);
+    let view = v.app.offers(BarButton::NowPlaying, false) && shows(BarButton::NowPlaying);
+    let (queue, devices) = (shows(BarButton::Queue), shows(BarButton::Devices));
+    let pip = p.has_context() && v.app.settings_info.capabilities.miniplayer && shows(BarButton::Miniplayer);
+    let (full, rail) = (shows(BarButton::FullScreen), shows(BarButton::Volume));
+    let count = |signs: &[bool]| signs.iter().filter(|shown| **shown).count() as f32;
+    // Lyrics and the buttons of the sidebar keep 32 px. The trailing window
     // controls contract first, then the volume rail takes the remaining space.
-    let others = if fills { CLOSE } else { 250. };
-    let shown = built_in::in_player(v.app, area.width() - others);
-    let own = shown.width;
-    let base_fixed = 64. + if lyrics.is_some() { 32. } else { 0. } + own;
-    let trailing = if pip { 2. } else { 1. };
-    let avail_full = (area.width() - base_fixed - trailing * 26. - 72. - 8.).max(0.);
+    let shown = built_in::in_player(v.app, area.width() - signs(v.app, if fills { CLOSE } else { 250. }));
+    let base_fixed = 32. * count(&[lyrics, view, queue, devices]) + shown.width;
+    let trailing = count(&[pip, full]);
+    // What the volume keeps when key and tempo come with their values, and when only with their button.
+    let (wide, narrow) = if rail { (72. + 8., 52.) } else { (0., 0.) };
+    let avail_full = (area.width() - base_fixed - trailing * 26. - wide).max(0.);
     // The values of key and tempo make room before a button has to go.
     // Its small button lets the window controls go down to 22 px, so that 20 px of the volume rail stay.
-    let avail_compact = (area.width() - base_fixed - trailing * 22. - 52.).max(0.);
-    let (kt, kt_compact) = crate::key_tempo::bar_width(ui, v, if shown.all { avail_full } else { 0. }, avail_compact);
+    let avail_compact = (area.width() - base_fixed - trailing * 22. - narrow).max(0.);
+    let pill = shows(BarButton::KeyTempo);
+    let (kt, kt_compact) = match pill {
+        true => crate::key_tempo::bar_width(ui, v, if shown.all { avail_full } else { 0. }, avail_compact),
+        false => (0., false),
+    };
     let fixed = base_fixed + kt;
-    let gap = if area.width() - kt < 210. { 0. } else { 8. };
+    let gap = if area.width() - kt < 210. || !rail { 0. } else { 8. };
     let room = area.width() - gap - fixed;
     let least = if kt > 0. && kt_compact { 22. } else { 26. };
-    let volume = (room - trailing * 32.)
-        .clamp(104., if fills { f32::MAX } else { 125. })
-        .min((room - trailing * least).max(40.));
-    let side = ((room - volume) / trailing).clamp(16., 32.);
+    let volume = match rail {
+        true => (room - trailing * 32.)
+            .clamp(104., if fills { f32::MAX } else { 125. })
+            .min((room - trailing * least).max(40.)),
+        false => 0.,
+    };
+    let side = ((room - volume) / trailing.max(1.)).clamp(16., 32.);
     let mut x = area.max.x - trailing * side - fixed - volume - gap;
+    // Between two signs, and half of that before the first one. Otherwise they stand at the end.
+    let all = base_fixed / 32. + trailing + if kt > 0. { 1. } else { 0. };
+    let apart = if fills && !rail { ((x - area.min.x) / all.max(1.)).max(0.) } else { 0. };
+    x -= apart * (all - 0.5);
     if kt > 0. {
         crate::key_tempo::bar_pill(ui, v, x + kt, area.center().y, kt, kt_compact);
-        x += kt;
+        x += kt + apart;
     } else {
         crate::key_tempo::no_room(v, rect(area.max.x, area.min.y, 0., area.height()));
     }
     let at = |x| rect(x, area.min.y, side, 32.0);
     let panel = |x| rect(x, area.min.y, 32.0, 32.0);
     if shown.has(BuiltIn::JumpToSong) {
-        if button(
-            ui,
-            v,
-            panel(x),
-            "jump-to-song",
-            Icon::Locate,
-            t("Go to the playing song"),
-            p.playing.is_some(),
-            false,
-        ) {
+        let (tip, enabled) = (t("Go to the playing song"), p.playing.is_some());
+        if button(ui, v, panel(x), "jump-to-song", Icon::Locate, tip, enabled, false) {
             built_in::jump(v);
         }
-        x += 32.;
+        x += 32. + apart;
     }
     if shown.has(BuiltIn::SleepTimer) {
         let options = v.app.timer.unwrap_or_default();
@@ -807,70 +929,89 @@ fn extras(ui: &mut Ui, v: &mut View, area: Rect, fills: bool) {
         if button(ui, v, area, "sleep-timer", Icon::SleepTimer, &tip, enabled, options.active) {
             menu::toggle(ui.ctx, v, Kind::Sleep, area);
         }
-        x += 32.;
+        x += 32. + apart;
     }
-    x = built_in::player_buttons(ui, v, x, area.min.y, shown);
-    if let Some(item) = lyrics {
-        let uri = item.item.uri();
-        v.act(Action::Want(Query::Lyrics(uri.clone())));
-        let active = v.local.cinema.lyrics() || v.app.page().route == Route::Lyrics;
-        let enabled = active || v.app.store.lyrics_of(uri).ready().is_some_and(|a| !a.lines.is_empty());
+    x = built_in::player_buttons(ui, v, x, area.min.y, shown, apart);
+    if lyrics {
+        let active = lyrics_shown(v);
+        let enabled = active || has_lyrics(v);
         let tip = if enabled { "Lyrics" } else { "Looks like we don't have the lyrics for this song." };
         if button(ui, v, panel(x), "lyrics-button", Icon::Lyrics, t(tip), enabled, active) {
-            if v.app.page().route == Route::Lyrics {
-                v.act(if v.app.history.can_go(-1) { Action::Travel(-1) } else { Action::Go(Route::Home.into()) });
-            } else if active && !v.local.cinema.fullscreen() {
-                v.local.cinema.leave();
-            } else {
-                // Full screen stays as it is, only what it shows changes.
-                v.local.cinema.grow_from(panel(x));
-                v.local.cinema.open(!active, v.local.cinema.fullscreen());
-            }
+            toggle_lyrics(v, panel(x));
         }
-        x += 32.;
+        x += 32. + apart;
     }
-    let queue = panel(x);
-    panel_button(ui, v, queue, "control-button-queue", Icon::Queue, t("Queue"), RightPanel::Queue);
-    if p.allowed.queue {
-        queue_drop(ui, v, queue);
+    if view {
+        panel_button(ui, v, panel(x), VIEW, Icon::NowPlaying, t("Now playing view"), RightPanel::NowPlaying);
+        x += 32. + apart;
     }
-    x += 32.0;
-    let device = remote(v.app);
-    let icon = device.map_or(Icon::Devices, |d| crate::panel::device_icon(&d.kind));
-    panel_button(ui, v, panel(x), "connect-device-button", icon, t("Connect to a device"), RightPanel::Devices);
-    x += 32.0;
-    let slide = slider::volume(ui, v, rect(x, area.min.y, volume, 32.0));
-    x += volume + gap;
-    x += built_in::volume(ui, v, x, area.center().y, shown, &slide);
+    if queue {
+        let area = panel(x);
+        panel_button(ui, v, area, "control-button-queue", Icon::Queue, t("Queue"), RightPanel::Queue);
+        if p.allowed.queue {
+            queue_drop(ui, v, area);
+        }
+        x += 32. + apart;
+    }
+    if devices {
+        let device = remote(v.app);
+        let icon = device.map_or(Icon::Devices, |d| crate::panel::device_icon(&d.kind));
+        panel_button(ui, v, panel(x), "connect-device-button", icon, t("Connect to a device"), RightPanel::Devices);
+        x += 32. + apart;
+    }
+    if rail {
+        let slide = slider::volume(ui, v, rect(x, area.min.y, volume, 32.0));
+        x += volume + gap;
+        x += built_in::volume(ui, v, x, area.center().y, shown, &slide);
+    }
     if pip {
         let on = v.local.shell.window.miniplayer;
-        if button(
-            ui,
-            v,
-            at(x),
-            "pip-toggle-button",
-            Icon::MiniPlayer,
-            t(if on { "Close Miniplayer" } else { "Open Miniplayer" }),
-            true,
-            on,
-        ) {
+        let tip = t(if on { "Close Miniplayer" } else { "Open Miniplayer" });
+        if button(ui, v, at(x), "pip-toggle-button", Icon::MiniPlayer, tip, true, on) {
             v.window.push(WindowRequest::Miniplayer(!on));
         }
-        x += side;
+        x += side + apart;
     }
-    let full = v.local.cinema.fullscreen();
-    if button(
-        ui,
-        v,
-        at(x),
-        "fullscreen-mode-button",
-        if full { Icon::ExitFullScreen } else { Icon::FullScreen },
-        t(if full { "Exit full screen" } else { "Enter Full screen" }),
-        p.has_context(),
-        false,
-    ) {
-        v.local.cinema.grow_from(at(x));
-        v.local.cinema.toggle_fullscreen();
+    if full {
+        let on = v.local.cinema.fullscreen();
+        let icon = if on { Icon::ExitFullScreen } else { Icon::FullScreen };
+        let tip = t(if on { "Exit full screen" } else { "Enter Full screen" });
+        if button(ui, v, at(x), "fullscreen-mode-button", icon, tip, p.has_context(), false) {
+            v.local.cinema.grow_from(at(x));
+            v.local.cinema.toggle_fullscreen();
+        }
+    }
+}
+
+/// The button that opens the Now playing view where the closed panel leaves no strip.
+const VIEW: &str = "now-playing-view-button";
+
+pub(crate) fn view_button() -> Id {
+    Id::new(("region", Id::new("player").0)).with(VIEW)
+}
+
+/// Whether the playing song has lyrics that can be shown.
+pub(super) fn has_lyrics(v: &View) -> bool {
+    let song = v.app.player.playing.as_ref().filter(|playing| sung(playing));
+    let lyrics = song.and_then(|playing| v.app.store.lyrics_of(playing.item.uri()).ready());
+    lyrics.is_some_and(|all| !all.lines.is_empty())
+}
+
+pub(super) fn lyrics_shown(v: &View) -> bool {
+    v.local.cinema.lyrics() || v.app.page().route == Route::Lyrics
+}
+
+/// They grow out of `from`.
+pub(super) fn toggle_lyrics(v: &mut View, from: Rect) {
+    let active = lyrics_shown(v);
+    if v.app.page().route == Route::Lyrics {
+        v.act(if v.app.history.can_go(-1) { Action::Travel(-1) } else { Action::Go(Route::Home.into()) });
+    } else if active && !v.local.cinema.fullscreen() {
+        v.local.cinema.leave();
+    } else {
+        // Full screen stays as it is, only what it shows changes.
+        v.local.cinema.grow_from(from);
+        v.local.cinema.open(!active, v.local.cinema.fullscreen());
     }
 }
 

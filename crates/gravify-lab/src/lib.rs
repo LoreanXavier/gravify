@@ -387,6 +387,11 @@ impl Lab {
         &self.screen.ui.local.extensions.catalog
     }
 
+    /// As if this font file had been installed before the start.
+    pub fn install_font(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        self.host.ctx.text.add_installed_font(path)
+    }
+
     pub fn new(setup: &Setup) -> Result<Self, String> {
         Self::with_library(setup, fake::LIBRARY)
     }

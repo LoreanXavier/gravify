@@ -349,6 +349,16 @@ fn what_is_held_over_the_arrow_of_the_narrow_sidebar_leads_out_of_the_folder() {
 }
 
 #[test]
+fn what_is_held_over_a_row_of_the_narrow_sidebar_opens_the_sidebar() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    walk(&mut lab, &[click("Collapse Your Library"), Step::Wait(500)]);
+    let route = lab.app().page().clone();
+    walk(&mut lab, &[Step::Carry(name("library-item#4"), name("library-item#6")), Step::Wait(400)]);
+    assert_eq!(lab.app().panels.left_state(), LeftState::Default);
+    assert_eq!(lab.app().page(), &route, "there is time to find the row in the wide one");
+}
+
+#[test]
 fn escape_clears_the_search_and_then_gives_the_focus_to_its_button() {
     let mut lab = Lab::new(&Setup::default()).unwrap();
     let title = bounds(&lab, "Your Library")[0];

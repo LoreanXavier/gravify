@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	{0} nummers verwijderen uit je Gelikete 
 Quit gravify	gravify afsluiten
 Estimated key: {0}	Geschatte toonsoort: {0}
 An estimate, may be wrong	Een schatting, kan fout zijn
+Strip at the right edge	Strook aan de rechterrand
+It opens the Now playing view. Without it, the player bar has a button for that.	Opent de weergave ‘Speelt nu’. Zonder strook heeft de spelerbalk daar een knop voor.
+Buttons in the player bar	Knoppen in de spelerbalk
+A right click on the bar opens the same list.	Klik met rechts op de balk voor dezelfde lijst.
+Miniplayer	Minispeler
+Full screen	Volledig scherm
+Other font	Ander lettertype
+Find a font	Lettertype zoeken
+No installed font has this name.	Geen geïnstalleerd lettertype heet zo.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} is niet op deze pc geïnstalleerd. gravify gebruikt in plaats daarvan zijn eigen lettertype.
+{0} has no letters. gravify uses its own font instead.	{0} heeft geen letters. gravify gebruikt in plaats daarvan zijn eigen lettertype.

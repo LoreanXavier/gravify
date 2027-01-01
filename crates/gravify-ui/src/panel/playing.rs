@@ -290,7 +290,12 @@ fn header(ui: &mut Ui, v: &mut View, now: &Playing, s: &Song, shown: bool, canva
     v.mark(ui, "close-panel", hide.rect);
     if hide.clicked {
         v.act(Action::CloseRight);
-        ui.ctx.focus_with_keys(Id::new("NPV_PEEK_EXPAND_BUTTON"));
+        let strip = v.app.panels.strip();
+        ui.ctx.focus_with_keys(if strip {
+            Id::new("NPV_PEEK_EXPAND_BUTTON")
+        } else {
+            crate::shell::player::view_button()
+        });
     }
     let center = vec2(a.max.x - 48.0, y);
     let more = widgets::icon_button_in(ui, v, "more", center, Icon::More, 16.0, false, shown, t("More options"), ink);

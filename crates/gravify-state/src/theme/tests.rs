@@ -166,6 +166,17 @@ fn an_export_can_be_read_again_and_says_nothing_about_this_computer() {
 }
 
 #[test]
+fn an_installed_font_goes_along_by_its_name_only() {
+    let mut theme = built_in()[4].clone();
+    assert!(!theme.export().contains("font_family"), "as in every version before");
+    theme.style.font_family = "Nobody Has This Serif".into();
+    let back = import("serif.json", &theme.export()).unwrap().theme;
+    assert_eq!((back.style.font_family.as_str(), back.style.font), ("Nobody Has This Serif", theme.style.font));
+    theme.style.font_family = "x".repeat(5000);
+    assert_eq!(import("long.json", &theme.export()).unwrap().theme.style.font_family.len(), 64);
+}
+
+#[test]
 fn a_theme_of_somebody_else_names_no_picture() {
     let mut theme = built_in()[4].clone();
     (theme.style.backdrop, theme.style.picture) = (Backdrop::Picture, "\\\\server\\share\\x.png".into());

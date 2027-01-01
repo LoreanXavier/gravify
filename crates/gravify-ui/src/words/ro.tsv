@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Elimini {0} melodie din Melodii apreciat
 Quit gravify	Ieși din gravify
 Estimated key: {0}	Tonalitate estimată: {0}
 An estimate, may be wrong	Estimare, poate fi greșită
+Strip at the right edge	Banda de la marginea dreaptă
+It opens the Now playing view. Without it, the player bar has a button for that.	Deschide panoul Se redă acum. Fără ea, bara playerului are un buton pentru asta.
+Buttons in the player bar	Butoanele din bara playerului
+A right click on the bar opens the same list.	Un clic dreapta pe bară deschide aceeași listă.
+Miniplayer	Miniplayer
+Full screen	Ecran complet
+Other font	Alt font
+Find a font	Găsește un font
+No installed font has this name.	Niciun font instalat nu are acest nume.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} nu este instalat pe acest PC. gravify folosește propriul font.
+{0} has no letters. gravify uses its own font instead.	{0} nu are litere. gravify folosește propriul font.

@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	从已点赞的歌曲中移除 {0} 首�
 Quit gravify	退出 gravify
 Estimated key: {0}	估计调性：{0}
 An estimate, may be wrong	估计值，可能有误
+Strip at the right edge	右侧边缘的窄条
+It opens the Now playing view. Without it, the player bar has a button for that.	点击可打开“正在播放”视图。没有它时，播放栏会有相应的按钮。
+Buttons in the player bar	播放栏中的按钮
+A right click on the bar opens the same list.	右键点击播放栏也会打开这个列表。
+Miniplayer	迷你播放器
+Full screen	全屏
+Other font	其他字体
+Find a font	查找字体
+No installed font has this name.	没有安装这个名称的字体。
+{0} is not installed on this PC. gravify uses its own font instead.	这台电脑上没有安装 {0}。gravify 会改用自己的字体。
+{0} has no letters. gravify uses its own font instead.	{0} 中没有字母。gravify 会改用自己的字体。

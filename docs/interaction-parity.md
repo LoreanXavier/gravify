@@ -39,7 +39,7 @@ Three facts apply to many rows and are not repeated in each:
 | History, focus and scrolling | 6 | 3 | 1 | 0 | 0 |
 | Panel borders | 7 | 0 | 0 | 0 | 0 |
 | Library | 35 | 14 | 2 | 1 | 0 |
-| Player bar | 63 | 0 | 0 | 0 | 2 |
+| Player bar | 62 | 0 | 1 | 0 | 2 |
 | Now Playing View | 37 | 0 | 2 | 0 | 3 |
 | Queue and Recently played | 28 | 0 | 0 | 0 | 3 |
 | Devices | 13 | 0 | 0 | 0 | 0 |
@@ -64,7 +64,7 @@ Three facts apply to many rows and are not repeated in each:
 | Middle button scrolling | 6 | 0 | 0 | 0 | 2 |
 | Window, tray and taskbar | 10 | 1 | 1 | 0 | 1 |
 | Sign-in | 0 | 0 | 2 | 0 | 0 |
-| **All 629 rows** | 555 | 26 | 29 | 3 | 16 |
+| **All 629 rows** | 554 | 26 | 30 | 3 | 16 |
 
 ## Navigation bar
 
@@ -287,7 +287,7 @@ Three facts apply to many rows and are not repeated in each:
 | P61 Connect bar | playing on another device | click | `37089` | Opens or closes the device list with focus | Same | matches (walk: `the_connect_bar_moves_the_focus_to_the_devices`) |
 | P62 Connect bar | connecting | none | `37089` | Dark until connected, then green | Same | matches (walk: `p62_connecting_takes_precedence_over_the_previous_remote_and_then_turns_green`) |
 | P63 Transport, seek, volume | playing on another device | click, drag | `18163` | Routes remote transport, seek and volume through Connect/dealer; end-to-end remote playback requires a live second Connect device | Sent to that device | official side unconfirmed (O10) |
-| P64 Empty part of the bar | any | right click, double click | `37089` | No handler found | Nothing | matches (walk: `library_and_player_bar_controls_walk`) |
+| P64 Empty part of the bar | any | right click, double click | `37089` | No handler found | A right click offers the buttons of the bar to hide or show (ours, `now-playing-bar.md` 5.11). A double click does nothing | differs: by design, a user asked for it (walk: `library_and_player_bar_controls_walk`) |
 
 ## Now Playing View
 

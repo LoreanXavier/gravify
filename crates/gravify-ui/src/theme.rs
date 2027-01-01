@@ -2,6 +2,7 @@
 //! color or a font size by hand.
 
 mod apply;
+pub(crate) use apply::{font_found, Found};
 mod backdrop;
 mod circle;
 mod slot;

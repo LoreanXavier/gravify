@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Usunąć {0} utwór z polubionych utwor�
 Quit gravify	Zakończ gravify
 Estimated key: {0}	Szacowana tonacja: {0}
 An estimate, may be wrong	Szacunek, może być błędny
+Strip at the right edge	Pasek przy prawej krawędzi
+It opens the Now playing view. Without it, the player bar has a button for that.	Otwiera widok „Teraz odtwarzane”. Bez niego służy do tego przycisk na pasku odtwarzacza.
+Buttons in the player bar	Przyciski na pasku odtwarzacza
+A right click on the bar opens the same list.	Kliknięcie paska prawym przyciskiem otwiera tę samą listę.
+Miniplayer	Miniodtwarzacz
+Full screen	Pełny ekran
+Other font	Inna czcionka
+Find a font	Znajdź czcionkę
+No installed font has this name.	Żadna zainstalowana czcionka nie ma takiej nazwy.
+{0} is not installed on this PC. gravify uses its own font instead.	Czcionka {0} nie jest zainstalowana na tym komputerze. gravify używa zamiast niej własnej.
+{0} has no letters. gravify uses its own font instead.	Czcionka {0} nie ma liter. gravify używa zamiast niej własnej.

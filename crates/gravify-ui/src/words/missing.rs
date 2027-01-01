@@ -338,6 +338,17 @@ fn every_language_has_the_gaps_the_bold_parts_and_the_forms_of_the_english_texts
     assert_eq!(all.count(), files, "a file has a name that is not the code of a language");
 }
 
+/// They come from the state, where no text is marked as one.
+#[test]
+fn the_buttons_of_the_player_bar_have_a_name_in_every_language() {
+    for language in Language::ALL.iter().filter(|l| **l != Language::English) {
+        let own = table(*language).unwrap();
+        let missing: Vec<_> =
+            gravify_state::BarButton::ALL.iter().map(|b| b.name()).filter(|name| !own.contains_key(name)).collect();
+        assert!(missing.is_empty(), "{} has no {missing:?}", language.code());
+    }
+}
+
 /// The menu beside the clock of a Mac is not drawn by gravify, so no picture of the lab shows that a line is English.
 #[test]
 fn the_menu_of_a_mac_speaks_every_language() {

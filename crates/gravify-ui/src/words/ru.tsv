@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Убрать {0} трек из люби�
 Quit gravify	Завершить gravify
 Estimated key: {0}	Предполагаемая тональность: {0}
 An estimate, may be wrong	Оценка, возможна ошибка
+Strip at the right edge	Полоса у правого края
+It opens the Now playing view. Without it, the player bar has a button for that.	Открывает экран «Сейчас играет». Без неё для этого есть кнопка на панели плеера.
+Buttons in the player bar	Кнопки на панели плеера
+A right click on the bar opens the same list.	Тот же список открывается правым щелчком по панели.
+Miniplayer	Мини-плеер
+Full screen	Полный экран
+Other font	Другой шрифт
+Find a font	Найти шрифт
+No installed font has this name.	Нет установленного шрифта с таким названием.
+{0} is not installed on this PC. gravify uses its own font instead.	Шрифт {0} не установлен на этом компьютере. gravify использует свой.
+{0} has no letters. gravify uses its own font instead.	В шрифте {0} нет букв. gravify использует свой.

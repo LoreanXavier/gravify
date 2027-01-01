@@ -1,7 +1,7 @@
 //! The editor of an own theme. It has no picture of its own: the whole window shows every step at once.
 
-use super::{change, color, switch};
-use crate::theme::{from_hsv as whole, hsv as parts, Text, DARK, TEXT_NEGATIVE};
+use super::{change, color, fonts, switch};
+use crate::theme::{font_found, from_hsv as whole, hsv as parts, Found, Text, DARK, TEXT_NEGATIVE};
 use crate::widgets::{self, Fill, Size, Slider};
 use crate::words::{percent, put, t};
 use crate::View;
@@ -42,6 +42,8 @@ pub(crate) struct Local {
     /// them on the way.
     parts: [f32; 3],
     hex: String,
+    /// The list of installed fonts, while it is open.
+    fonts: Option<fonts::List>,
 }
 
 impl Role {
@@ -196,9 +198,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, left: f32, width: f32, draft: &The
     if let Some(new) = choices(ui, v, left, width, "Rows", Density::ALL, Density::label, style.density) {
         style.density = new;
     }
-    if let Some(new) = choices(ui, v, left, width, "Font", Font::ALL, Font::label, style.font) {
-        style.font = new;
-    }
+    font(ui, v, left, width, &mut style.font, &mut style.font_family, &mut state.fonts);
     if let Some(new) = choices(ui, v, left, width, "Play button", PlayShape::ALL, PlayShape::label, style.play_shape) {
         style.play_shape = new;
     }
@@ -293,6 +293,54 @@ fn number(
     changed
 }
 
+/// The fonts that gravify names, and behind them any other that is installed.
+fn font(
+    ui: &mut Ui,
+    v: &mut View,
+    left: f32,
+    width: f32,
+    font: &mut Font,
+    family: &mut String,
+    list: &mut Option<fonts::List>,
+) {
+    let on = family.is_empty().then_some(*font);
+    let (new, mut at, row) = chips(ui, v, left, width, "Font", Font::ALL, Font::label, on);
+    if let Some(new) = new {
+        (*font, *list) = (new, None);
+        family.clear();
+    }
+    let other = if family.is_empty() { t("Other font") } else { family.as_str() };
+    let most = (row.width() - 24.).clamp(1., 240.);
+    let mut label = other.to_owned();
+    while v.text(ui, &label, Text::Small).size.x > most && label.chars().count() > 2 {
+        label.truncate(label.trim_end_matches('…').char_indices().next_back().map_or(0, |(at, _)| at));
+        label.push('…');
+    }
+    let wide = v.text(ui, &label, Text::Small).size.x + 24.;
+    if at.x > row.min.x && at.x + wide > row.max.x {
+        at = vec2(row.min.x, at.y + 40.);
+        ui.space(40.);
+    }
+    let r = widgets::chip(ui, v, "theme-font-other", at, &label, !family.is_empty());
+    v.mark(ui, "theme-font-other", r.rect);
+    if r.clicked {
+        *list = if list.is_some() { None } else { Some(fonts::List::open(ui.ctx, family)) };
+    }
+    if let Some(new) = fonts::draw(ui, v, list, r.rect, family) {
+        *family = new;
+    }
+    let note = match font_found(ui.ctx, family) {
+        Found::Yes => return,
+        Found::Missing => "{0} is not installed on this PC. gravify uses its own font instead.",
+        Found::NoLetters => "{0} has no letters. gravify uses its own font instead.",
+    };
+    let note = v.wrapped(ui, &put(note, family), Text::Marginal, row.width(), 3);
+    let at = vec2(row.min.x, ui.next_pos().y);
+    ui.painter().text(at, &note, *TEXT_NEGATIVE);
+    v.mark(ui, "theme-font-note", Rect::from_min_size(at, note.size));
+    ui.space(note.size.y + 8.);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn choices<T: Copy + PartialEq + std::fmt::Debug>(
     ui: &mut Ui,
@@ -304,6 +352,21 @@ fn choices<T: Copy + PartialEq + std::fmt::Debug>(
     words: fn(T) -> &'static str,
     on: T,
 ) -> Option<T> {
+    chips(ui, v, left, width, name, all, words, Some(on)).0
+}
+
+/// Returns what was clicked, where another one would stand, and the room of the row.
+#[allow(clippy::too_many_arguments)]
+fn chips<T: Copy + PartialEq + std::fmt::Debug>(
+    ui: &mut Ui,
+    v: &mut View,
+    left: f32,
+    width: f32,
+    name: &'static str,
+    all: &[T],
+    words: fn(T) -> &'static str,
+    on: Option<T>,
+) -> (Option<T>, Vec2, Rect) {
     let row = label(ui, v, left, width, name);
     let mut at = vec2(row.min.x, row.min.y + 6.);
     let mut new = None;
@@ -314,14 +377,14 @@ fn choices<T: Copy + PartialEq + std::fmt::Debug>(
             ui.space(40.);
         }
         let mark = format!("theme-choice:{name}:{one:?}");
-        let r = widgets::chip(ui, v, &mark, at, t(words(one)), one == on);
+        let r = widgets::chip(ui, v, &mark, at, t(words(one)), Some(one) == on);
         v.mark(ui, mark, r.rect);
         at.x = r.rect.max.x + 8.;
-        if r.clicked && one != on {
+        if r.clicked && Some(one) != on {
             new = Some(one);
         }
     }
-    new
+    (new, at, row)
 }
 
 fn colors(ui: &mut Ui, v: &mut View, left: f32, width: f32, colors: &mut Colors, state: &mut Local) {

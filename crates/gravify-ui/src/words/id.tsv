@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Hapus {0} lagu dari Lagu yang Disukai?
 Quit gravify	Keluar dari gravify
 Estimated key: {0}	Perkiraan nada dasar: {0}
 An estimate, may be wrong	Perkiraan, bisa keliru
+Strip at the right edge	Garis di tepi kanan
+It opens the Now playing view. Without it, the player bar has a button for that.	Membuka tampilan sedang diputar. Tanpanya, bilah pemutar punya tombol untuk itu.
+Buttons in the player bar	Tombol di bilah pemutar
+A right click on the bar opens the same list.	Klik kanan pada bilah membuka daftar yang sama.
+Miniplayer	Pemutar Mini
+Full screen	Layar penuh
+Other font	Font lain
+Find a font	Cari font
+No installed font has this name.	Tidak ada font terpasang dengan nama ini.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} tidak terpasang di PC ini. gravify memakai fontnya sendiri.
+{0} has no letters. gravify uses its own font instead.	{0} tidak punya huruf. gravify memakai fontnya sendiri.

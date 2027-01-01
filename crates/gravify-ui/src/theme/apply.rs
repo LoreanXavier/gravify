@@ -114,7 +114,9 @@ impl Engine {
         }
         // The letters of a page in another ink take as long as a whole frame. So they are made as the circle comes to them.
         ctx.text.seen = self.circle.as_ref().filter(|_| !mini).map(|c| c.place(ctx));
-        font(ctx, if plain { Font::Spotify } else { theme.style.font });
+        let (named, family) =
+            if plain { (Font::Spotify, "") } else { (theme.style.font, theme.style.font_family.as_str()) };
+        font(ctx, named, family);
         if ctx.time < self.began + f64::from(THEME_MS) / 1000. && self.from != self.to {
             ctx.request_repaint();
         }
@@ -224,18 +226,51 @@ impl Look {
 #[derive(Clone)]
 struct Usual([String; 5], Option<rust_glass::text::GlyphCoverage>);
 
-fn font(ctx: &mut Context, font: Font) {
+/// Whether the family that a theme asks for can be used here.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Found {
+    #[default]
+    Yes,
+    Missing,
+    /// It is one of signs.
+    NoLetters,
+}
+
+/// The font that is on screen: what the theme asked for, and what became of it.
+#[derive(Clone, Default)]
+struct Asked(Font, String, Found);
+
+/// `Yes` for a family that was not asked for yet.
+pub(crate) fn font_found(ctx: &mut Context, family: &str) -> Found {
+    ctx.try_get::<Asked>(Id::new("theme font")).filter(|a| a.1 == family).map_or(Found::Yes, |a| a.2)
+}
+
+fn font(ctx: &mut Context, font: Font, family: &str) {
     let id = Id::new("theme font");
-    let before = ctx.try_get::<Font>(id).unwrap_or_default();
-    if before == font {
+    let before = ctx.try_get::<Asked>(id).unwrap_or_default();
+    if before.0 == font && before.1 == family {
         return;
     }
-    ctx.set(id, font);
+    let found = if family.is_empty() {
+        Found::Yes
+    } else if !ctx.text.has_family(family) {
+        Found::Missing
+    } else if !ctx.text.family_has(family, "AEIRST") || ctx.text.draws_signs(family) {
+        Found::NoLetters
+    } else {
+        Found::Yes
+    };
+    ctx.set(id, Asked(font, family.into(), found));
     let usual = ctx.try_get::<Usual>(id).unwrap_or_else(|| {
         let t = &ctx.text;
         Usual([&t.sans, &t.title, &t.sans_cyrillic, &t.title_cyrillic, &t.mono].map(|s| s.clone()), t.glyph_coverage)
     });
     ctx.set(id, usual.clone());
+    if !family.is_empty() && found == Found::Yes {
+        ctx.text.set_chosen_family(family, &usual.0[0], &usual.0[2]);
+        ctx.text.glyph_coverage = None;
+        return;
+    }
     let names: &[&str] = match font {
         Font::Spotify => &[],
         Font::System => &[

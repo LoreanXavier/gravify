@@ -1,6 +1,7 @@
 //! What the app knows and what may happen next. No I/O, no drawing, no clock: time is passed in.
 
 pub mod app;
+mod bar;
 pub mod builtin;
 mod by_ear;
 pub mod cache;
@@ -34,6 +35,7 @@ pub mod toasts;
 pub mod translation;
 
 pub use app::{Action, App, Change, Dialog, Effect, Event, Message};
+pub use bar::BarButton;
 pub use builtin::BuiltIn;
 pub use cache::{Failure, View};
 pub use history::History;

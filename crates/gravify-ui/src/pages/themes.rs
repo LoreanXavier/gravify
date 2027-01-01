@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 mod editor;
+mod fonts;
 mod thumbnail;
 
 /// A theme and one of its schemes.

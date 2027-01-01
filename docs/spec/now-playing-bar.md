@@ -258,6 +258,37 @@ a Jam is a panel of its own, 4 px below.
 
 While nothing plays, the closed panel on the right still has its ground, empty and without an arrow, so that there is no hole above the end of the bar. The page does not get
 wider instead, because it would jump when the last song is known a moment after the start. The official look leaves the place blank.
+Without the strip (5.11) there is no such ground, and the bar ends where the page ends.
+
+### 5.11 Buttons the user takes out (ours)
+
+Not in the official client. Every button of the bar can be hidden, in all its forms, except what a player needs: play and
+pause, and the line of the song. Like and dislike of an advertisement are not in the list and cannot be hidden.
+
+- **Where:** a right click on the bar beside or on its buttons, and "Buttons in the player bar" in the settings. Both open
+  the same list with a check mark for each that is shown. It stays open, so that several can be chosen. A click on a row
+  that is off brings the button back. The song at the left keeps the menu it had.
+- **What is in it:** only what the bar can have now. For music: shuffle, previous, next, repeat. For what is spoken: speed,
+  15 seconds back and forward, previous, next, sleep timer. Then the buttons of extensions that are on, Lyrics, Now playing
+  view (only without the strip), Queue, Connect to a device, Volume, Miniplayer and Full screen.
+- **Extensions:** hiding the button of a built-in extension leaves the extension on. Turning the extension on again shows
+  its button again. The number beside the volume goes with the volume. Add-ons of others bring their own buttons beside
+  the song; those go with the add-on.
+- **No gap:** the others move together, in the order they had. The play button stays in the middle. With the volume, the
+  slider takes the room. Without it, the right panel of 5.10 is as wide as its signs while nothing is open above it, and
+  the line of the song gets the rest; below an open panel the signs share the width of that. With nothing in it there is
+  no such panel.
+- **Another way:** View in the menu at the top left has Lyrics, Now playing view, Miniplayer and Full screen. Shuffle,
+  repeat, previous, next, 15 seconds back and forward, speed, volume, queue and devices have their shortcuts
+  (`keyboard-shortcuts.md`). The menu of the playing song has Key & tempo, the sleep timer and the way to the playing song;
+  for what is spoken the sleep timer is there only while its button is hidden. A right click on the line of the song has
+  the part to repeat and the marks.
+- **Saved** as `hidden_bar_buttons`, a list of names that never change. A name of a newer version is kept.
+
+**The button of the Now Playing view.** It stands between Lyrics and Queue while "Strip at the right edge" is off. It is
+pressed while the view is open, and off while nothing was played. Evidence: `dwp-now-playing-bar.js` of the official client
+has no such button; there a click on the cover opens and closes the view (reason `NPV_BUTTON_CLICK`), and the nearest thing
+is the cinema button of 5.9, which is off by default. Code: read. Running client: unconfirmed.
 
 ## 6. Reduced Motion and RTL
 

@@ -1855,4 +1855,16 @@ pub(super) const WORDS: &[(&str, &str)] = &[
     ("You won't see recommendations for this artist", "Bu sanatçı için öneri görmeyeceksin"),
     ("There was an issue saving your preferences", "Tercihlerin kaydedilirken bir sorun oluştu"),
     ("Explicit content can't be played on this Family account", "Bu Aile hesabında müstehcen içerik çalınamaz"),
+    // Player bar and fonts
+    ("Strip at the right edge", "Sağ kenardaki şerit"),
+    ("It opens the Now playing view. Without it, the player bar has a button for that.", "Şimdi çalıyor görünümünü açar. Şerit yokken oynatıcı çubuğunda bunun için bir düğme olur."),
+    ("Buttons in the player bar", "Oynatıcı çubuğundaki düğmeler"),
+    ("A right click on the bar opens the same list.", "Çubuğa sağ tıklayınca aynı liste açılır."),
+    ("Miniplayer", "Mini oynatıcı"),
+    ("Full screen", "Tam ekran"),
+    ("Other font", "Başka yazı tipi"),
+    ("Find a font", "Yazı tipi bul"),
+    ("No installed font has this name.", "Bu adda yüklü bir yazı tipi yok."),
+    ("{0} is not installed on this PC. gravify uses its own font instead.", "{0} bu bilgisayarda yüklü değil. gravify bunun yerine kendi yazı tipini kullanıyor."),
+    ("{0} has no letters. gravify uses its own font instead.", "{0} yazı tipinde harf yok. gravify bunun yerine kendi yazı tipini kullanıyor."),
 ];

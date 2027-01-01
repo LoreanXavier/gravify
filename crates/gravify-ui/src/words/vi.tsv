@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Xóa {0} bài hát khỏi Bài hát ưa 
 Quit gravify	Thoát gravify
 Estimated key: {0}	Tông ước tính: {0}
 An estimate, may be wrong	Ước tính, có thể sai
+Strip at the right edge	Dải ở cạnh phải
+It opens the Now playing view. Without it, the player bar has a button for that.	Dải này mở chế độ xem Đang phát. Khi không có dải, thanh phát có nút cho việc đó.
+Buttons in the player bar	Các nút trên thanh phát
+A right click on the bar opens the same list.	Nhấp chuột phải vào thanh phát để mở cùng danh sách này.
+Miniplayer	Trình phát thu nhỏ
+Full screen	Toàn màn hình
+Other font	Phông chữ khác
+Find a font	Tìm phông chữ
+No installed font has this name.	Không có phông chữ nào đã cài có tên này.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} chưa được cài trên PC này. gravify dùng phông chữ của mình thay thế.
+{0} has no letters. gravify uses its own font instead.	{0} không có chữ cái. gravify dùng phông chữ của mình thay thế.

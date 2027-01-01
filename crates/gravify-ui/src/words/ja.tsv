@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	お気に入りの曲から{0}曲を削�
 Quit gravify	gravifyを終了
 Estimated key: {0}	推定キー: {0}
 An estimate, may be wrong	推定のため、違う場合があります
+Strip at the right edge	右端の帯
+It opens the Now playing view. Without it, the player bar has a button for that.	再生中ビューを開きます。帯がないときは、プレイヤーバーにそのためのボタンが出ます。
+Buttons in the player bar	プレイヤーバーのボタン
+A right click on the bar opens the same list.	バーを右クリックしても同じリストが開きます。
+Miniplayer	ミニプレイヤー
+Full screen	全画面表示
+Other font	ほかのフォント
+Find a font	フォントを検索
+No installed font has this name.	この名前のフォントはインストールされていません。
+{0} is not installed on this PC. gravify uses its own font instead.	{0}はこのPCにインストールされていません。代わりにgravifyのフォントを使います。
+{0} has no letters. gravify uses its own font instead.	{0}には文字がありません。代わりにgravifyのフォントを使います。

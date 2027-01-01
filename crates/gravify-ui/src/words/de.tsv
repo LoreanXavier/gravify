@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	{0} Songs aus deinen Lieblingssongs entf
 Quit gravify	gravify beenden
 Estimated key: {0}	Geschätzte Tonart: {0}
 An estimate, may be wrong	Geschätzt, kann falsch sein
+Strip at the right edge	Streifen am rechten Rand
+It opens the Now playing view. Without it, the player bar has a button for that.	Er öffnet die Ansicht „Aktuelle Wiedergabe“. Ohne ihn hat die Playerleiste dafür einen Button.
+Buttons in the player bar	Buttons in der Playerleiste
+A right click on the bar opens the same list.	Ein Rechtsklick auf die Leiste öffnet dieselbe Liste.
+Miniplayer	Miniplayer
+Full screen	Vollbild
+Other font	Andere Schrift
+Find a font	Schrift suchen
+No installed font has this name.	Keine installierte Schrift heißt so.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} ist auf diesem PC nicht installiert. gravify nimmt stattdessen seine eigene Schrift.
+{0} has no letters. gravify uses its own font instead.	{0} hat keine Buchstaben. gravify nimmt stattdessen seine eigene Schrift.

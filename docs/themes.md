@@ -53,6 +53,7 @@ that, gravify moves the text color towards black or white until it does. The sam
 | `sidebar` | `panel`, `open` (on the window), `edge` (up to the edge of the window) |
 | `density` | `compact`, `normal`, `roomy`: the height of rows |
 | `font` | `spotify` (read from the installed official client, Figtree where it is not found), `system`, `mono`, `serif` |
+| `font_family` | The name of a font that is installed on the PC. It goes before `font`. Left out when there is none |
 | `backdrop` | `plain`, `gradient`, `cover` (of the playing song), `picture` (of the user), `playing` (light in the color of the playing cover) |
 | `gap`, `panel_radius`, `card_radius`, `control_radius`, `cover_radius` | Points |
 | `clear`, `blur`, `tint` | 0 to 1: how much of the backdrop is seen through panels, how blurred it is, how much of a cover's color a page takes |
@@ -119,6 +120,20 @@ means the look of the official client, so older files stay as they are:
 The theme "gravify" has all four. In the editor they are under "Shape", and the line under "Line and light". The button has the size
 and the click area of the circle and takes its color from `accent`. The signs take `accent` too, and the line takes
 `subdued`. None of them can move or hide a part of the window.
+
+### Installed fonts
+
+"Other font" in the editor lists every family that is installed, by its name. The list comes from what gravify knows about
+the fonts since its start. No file is opened for it, so the rows are written in the usual font. A font that was installed
+while gravify runs is in the list after a restart.
+
+- A theme carries the name only, never the file. Where the font is missing, `font` is used, the editor says so, and the
+  name stays in the theme.
+- Letters that the font lacks come from our own font, word by word, and after that from the system. A font without any
+  letters, such as one of signs, is not used for text. The editor says that too.
+- Rows and buttons keep their height. Each line takes the height of our own font, and the capitals of the chosen one stand
+  in the middle where ours do.
+- Of a family without a bold face, the nearest weight is used. Variable fonts and collections (`.ttc`) work.
 
 ## Trying one
 

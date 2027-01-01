@@ -622,9 +622,20 @@ struct FaceMetrics {
     ascent: f32,
     descent: f32,
     leading: f32,
+    capitals: f32,
+    /// How much lower the text stands in its line.
+    down: f32,
 }
 
 impl FaceMetrics {
+    /// Takes the line of `usual`, for which every row and button was made, with its own capitals in the middle where
+    /// those of `usual` are.
+    fn stand_as(&mut self, usual: Self) {
+        let known = self.capitals > 0. && usual.capitals > 0.;
+        self.down = if known { ((self.capitals - usual.capitals) * 0.5).clamp(-0.15, 0.15) } else { 0. };
+        (self.ascent, self.descent, self.leading) = (usual.ascent, usual.descent, usual.leading);
+    }
+
     fn line_box(self, px: f32, style: &TextStyle, scale: f32) -> (f32, f32) {
         // Blink rounds the two sides independently in device pixels. Odd
         // leading goes below the baseline. Explicit CSS heights stay fractional.
@@ -632,7 +643,7 @@ impl FaceMetrics {
         let descent = (self.descent * px).round();
         let natural = ascent + descent + (self.leading * px).round();
         let height = style.line_height.map_or(natural * style.leading, |h| h * scale).max(1.);
-        (height, ascent + ((height - ascent - descent) * 0.5).floor())
+        (height, ascent + ((height - ascent - descent) * 0.5).floor() + (self.down * px).round())
     }
 }
 
@@ -675,6 +686,9 @@ pub struct TextEngine {
     /// The interface font has every weight, as the system font of macOS does. Otherwise it is
     /// taken to have only a regular and a bold one.
     all_weights: bool,
+    /// The family that draws what the interface font lacks, when that is one the user has chosen. Lines stand as they
+    /// would with this one, whatever the other says about its height.
+    behind: String,
     /// Families for letters that the interface font lacks, by the weight asked for and that font.
     others: HashMap<(Letters, u16, String), Families>,
     // CSS face resolution and font metrics in em, independent of device scale.
@@ -765,6 +779,7 @@ impl TextEngine {
             title_cyrillic: String::new(),
             mono,
             all_weights: false,
+            behind: String::new(),
             others: HashMap::new(),
             primary: HashMap::new(),
             frame: 0,
@@ -826,6 +841,13 @@ impl TextEngine {
         Ok(())
     }
 
+    /// Registers a font file as if it had been installed on this computer before the program began.
+    pub fn add_installed_font(&mut self, path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
+        self.fonts.db_mut().load_font_file(path)?;
+        self.fonts_changed();
+        Ok(())
+    }
+
     fn fonts_changed(&mut self) {
         self.primary.clear();
         self.others.clear();
@@ -853,10 +875,55 @@ impl TextEngine {
         self.fonts.db().faces().any(|f| f.families.iter().any(|x| x.0 == name))
     }
 
+    /// The families that are installed on this computer, by their English names and in the order of the alphabet. Only
+    /// what was read about them at the start is looked at, not the files. Those the program brought itself are left out.
+    pub fn installed_families(&self) -> Vec<String> {
+        let installed = |f: &&fontdb::FaceInfo| !matches!(f.source, fontdb::Source::Binary(_));
+        let names = self.fonts.db().faces().filter(installed).filter_map(|f| f.families.first());
+        // Names with a point or an at sign in front are meant for the system only.
+        let mut names: Vec<String> =
+            names.map(|name| name.0.clone()).filter(|name| !name.starts_with(['.', '@'])).collect();
+        names.sort_by_cached_key(|name| name.to_lowercase());
+        names.dedup();
+        names
+    }
+
+    /// Whether the regular face of `family` can draw all of `letters`.
+    pub fn family_has(&mut self, family: &str, letters: &str) -> bool {
+        let Some(face) = self.primary_face(family, 400) else { return false };
+        let font = self.fonts.get_font(face.id, CtWeight(face.weight));
+        font.is_some_and(|font| letters.chars().all(|c| font.as_swash().charmap().map(c) != 0))
+    }
+
+    /// Whether `family` has signs where others have letters, as Wingdings has: it says so itself, or it has the map of
+    /// such a font, in which every letter is also at U+F000 and above.
+    pub fn draws_signs(&mut self, family: &str) -> bool {
+        use harfrust::{FontRef, Tag};
+        let Some(face) = self.primary_face(family, 400) else { return false };
+        let Some(font) = self.fonts.get_font(face.id, CtWeight(face.weight)) else { return false };
+        let map = font.as_swash().charmap();
+        let (letter, sign) = (map.map('A'), map.map(0xf041u32));
+        let index = self.fonts.db().face(face.id).map_or(0, |f| f.index);
+        let about = FontRef::from_index(font.data(), index).ok().and_then(|f| f.table_data(Tag::new(b"OS/2")));
+        // The first byte of PANOSE: 5 is a font of symbols.
+        about.is_some_and(|table| table.as_bytes().get(32) == Some(&5)) || letter != 0 && letter == sign
+    }
+
+    /// Switches the interface to a family that the user has chosen from those installed, which can be any. `behind` and
+    /// `behind_cyrillic` are the usual ones: they draw the words that it lacks letters of, and the lines keep their place.
+    pub fn set_chosen_family(&mut self, name: &str, behind: &str, behind_cyrillic: &str) {
+        let cyrillic = if self.family_has(name, "Жжўї") { "" } else { behind_cyrillic };
+        self.set_families(name, name, cyrillic, cyrillic);
+        self.behind = behind.into();
+        self.primary.clear();
+        self.others.clear();
+        self.layouts.clear();
+    }
+
     /// Switches the interface to one family for text and titles in every script. `all_weights`
     /// tells that it has more than a regular and a bold weight.
     pub fn set_family(&mut self, name: &str, all_weights: bool) {
-        if self.sans == name && self.title == name && self.all_weights == all_weights {
+        if self.sans == name && self.title == name && self.all_weights == all_weights && self.behind.is_empty() {
             return;
         }
         self.sans = name.into();
@@ -864,6 +931,7 @@ impl TextEngine {
         self.sans_cyrillic.clear();
         self.title_cyrillic.clear();
         self.all_weights = all_weights;
+        self.behind.clear();
         self.primary.clear();
         self.others.clear();
         self.layouts.clear();
@@ -872,7 +940,7 @@ impl TextEngine {
     /// Switches to a family with a separate one for titles, and others for Cyrillic.
     pub fn set_families(&mut self, sans: &str, title: &str, sans_cyrillic: &str, title_cyrillic: &str) {
         let same = self.sans == sans && self.title == title && self.sans_cyrillic == sans_cyrillic && self.title_cyrillic == title_cyrillic;
-        if same && !self.all_weights {
+        if same && !self.all_weights && self.behind.is_empty() {
             return;
         }
         self.sans = sans.into();
@@ -880,6 +948,7 @@ impl TextEngine {
         self.sans_cyrillic = sans_cyrillic.into();
         self.title_cyrillic = title_cyrillic.into();
         self.all_weights = false;
+        self.behind.clear();
         self.primary.clear();
         self.others.clear();
         self.layouts.clear();
@@ -978,7 +1047,9 @@ impl TextEngine {
         let key = (letters, weight, own.to_owned());
         let known = self.others.get(&key).cloned().unwrap_or_else(|| {
             let names = families(letters, self.fonts.locale());
+            let behind = Some(self.behind.as_str()).filter(|name| !name.is_empty());
             let all: Families = std::iter::once(own)
+                .chain(behind)
                 .chain(names)
                 .filter_map(|name| {
                     let of_family = |f: &&fontdb::FaceInfo| {
@@ -1043,7 +1114,22 @@ impl TextEngine {
             .map_or(static_weight, |v| requested.clamp(v.min_value() as u16, v.max_value() as u16));
         let m = face.metrics(&[]).scale(1.);
         let width_axis = face.variations().any(|v| v.tag() == u32::from_be_bytes(*b"wdth") && v.default_value() != 100.);
-        let metrics = FaceMetrics { id, width_axis, weight, ascent: m.ascent, descent: m.descent, leading: m.leading };
+        let mut metrics = FaceMetrics {
+            id,
+            width_axis,
+            weight,
+            ascent: m.ascent,
+            descent: m.descent,
+            leading: m.leading,
+            capitals: m.cap_height,
+            down: 0.,
+        };
+        if !self.behind.is_empty() && family == self.sans && family != self.behind {
+            let behind = self.behind.clone();
+            if let Some(usual) = self.primary_face(&behind, requested) {
+                metrics.stand_as(usual);
+            }
+        }
         self.primary.insert(key, metrics);
         Some(metrics)
     }
@@ -1135,10 +1221,13 @@ impl TextEngine {
         let cyrillic = cyrillic.to_string();
         let plain = st.mono || text.chars().all(|c| (c as u32) < 0x0370);
         // Only letters that no common font lacks are below this. A text gets here once, then its layout is kept.
-        let own = metrics.filter(|_| !st.mono && text.chars().any(|c| (c as u32) >= 0x0100));
+        // Except in a font that somebody has chosen: it may be one for signs, or for capitals only.
+        let chosen = !self.behind.is_empty() && !st.mono;
+        let common = |c: char| (c as u32) < 0x0100 && !(chosen && c.is_alphabetic());
+        let own = metrics.filter(|_| !st.mono && !text.chars().all(common));
         let own = own.and_then(|face| self.fonts.get_font(face.id, CtWeight(weight)));
         let missing = |c: char| {
-            (c as u32) >= 0x0100
+            !common(c)
                 && (c.script() == Script::Latin || ('\u{300}'..'\u{370}').contains(&c))
                 && own.as_ref().is_some_and(|f| f.as_swash().charmap().map(c) == 0)
         };
@@ -1492,6 +1581,86 @@ mod tests {
         text.begin_frame(1., 0.02);
         assert!(Rc::ptr_eq(&a, &text.layout("Shared", &style)));
         assert!(!text.atlas_reset);
+    }
+
+    /// The usual font is part of the program, and its titles stand for one that somebody has installed.
+    fn with_a_font_of_the_user() -> TextEngine {
+        let of = |name: &str| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts").join(name);
+        let mut text = TextEngine::new();
+        for name in ["figtree-text-regular.ttf", "figtree-text-bold.ttf"] {
+            text.add_font(std::fs::read(of(name)).unwrap());
+        }
+        text.add_installed_font(of("figtree-title-bold.ttf")).unwrap();
+        text.add_installed_font(of("figtree-title-extrabold.ttf")).unwrap();
+        text.set_families("Gravify Figtree", "Gravify Figtree", "", "");
+        text.begin_frame(1., 0.);
+        text
+    }
+
+    #[test]
+    fn only_installed_families_are_listed_and_each_of_them_once() {
+        let names = with_a_font_of_the_user().installed_families();
+        assert_eq!(names.iter().filter(|name| *name == "Gravify Figtree Title").count(), 1, "it has two files");
+        assert!(!names.iter().any(|name| name == "Gravify Figtree" || name.starts_with(['.', '@'])));
+        assert!(names.windows(2).all(|pair| pair[0].to_lowercase() <= pair[1].to_lowercase()));
+    }
+
+    #[test]
+    fn a_font_of_signs_is_known_by_what_it_says_about_itself() {
+        let mut text = with_a_font_of_the_user();
+        assert!(!text.draws_signs("Gravify Figtree Title") && !text.draws_signs("Nobody Has This"));
+        #[cfg(windows)]
+        for name in ["Wingdings", "Webdings", "Symbol"] {
+            assert!(text.draws_signs(name), "{name}");
+        }
+        #[cfg(windows)]
+        for name in ["Georgia", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol"] {
+            assert!(!text.draws_signs(name), "{name}");
+        }
+        // The same font, which now says that it has signs.
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/figtree-title-bold.ttf");
+        let mut bytes = std::fs::read(file).unwrap();
+        let entry = bytes.windows(4).position(|tag| tag == b"OS/2").unwrap();
+        let table = u32::from_be_bytes(bytes[entry + 8..entry + 12].try_into().unwrap()) as usize;
+        bytes[table + 32] = 5;
+        let own = text.fonts.db().faces().filter(|f| f.families[0].0 == "Gravify Figtree Title").map(|f| f.id);
+        own.collect::<Vec<_>>().into_iter().for_each(|id| text.fonts.db_mut().remove_face(id));
+        text.add_font(bytes);
+        assert!(text.draws_signs("Gravify Figtree Title"));
+    }
+
+    /// Whatever is installed where this runs. A font may say that it is twice as high, or have no letters at all.
+    #[cfg(all(windows, feature = "marks"))]
+    #[test]
+    fn every_installed_family_stands_on_the_lines_of_the_usual_one() {
+        let mut text = with_a_font_of_the_user();
+        let words = ["Midnight Şarkı", "Жизнь"];
+        let middle = |text: &mut TextEngine, layout: &TextLayout| {
+            let faces = text.faces(layout);
+            assert!(faces.iter().all(|face| !face.missing), "a letter is missing in {:?}", faces[0].family);
+            let (top, bottom) = faces.iter().find(|face| face.start == 0).unwrap().ink.unwrap();
+            (top + bottom) / 2.
+        };
+        let sizes = [11., 14., 16., 24., 48.];
+        let usual = sizes.map(|size| words.map(|word| text.layout(word, &TextStyle::new(size)).size.y));
+        let capital = { let layout = text.layout("H", &TextStyle::new(48.)); middle(&mut text, &layout) };
+        for name in text.installed_families() {
+            text.set_chosen_family(&name, "Gravify Figtree", "");
+            for (size, usual) in sizes.into_iter().zip(usual) {
+                for bold in [Weight::Regular, Weight::Bold] {
+                    let layouts = words.map(|word| text.layout(word, &TextStyle::new(size).weight(bold)));
+                    assert_eq!(layouts.each_ref().map(|l| l.size.y), usual, "{name} at {size}");
+                    layouts.iter().for_each(|layout| { middle(&mut text, layout); });
+                }
+            }
+            let layout = text.layout("H", &TextStyle::new(48.));
+            let off = middle(&mut text, &layout) - capital;
+            println!("{off:.1} {name}");
+            assert!(off.abs() < 8., "{name} stands {off} too low");
+        }
+        text.set_families("Gravify Figtree", "Gravify Figtree", "", "");
+        let layout = text.layout("H", &TextStyle::new(48.));
+        assert_eq!(middle(&mut text, &layout), capital, "back to the usual font");
     }
 
     #[test]

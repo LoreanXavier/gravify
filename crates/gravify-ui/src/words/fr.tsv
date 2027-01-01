@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Retirer {0} titres de vos Titres likés�
 Quit gravify	Quitter gravify
 Estimated key: {0}	Tonalité estimée : {0}
 An estimate, may be wrong	Estimation, peut être fausse
+Strip at the right edge	Bande au bord droit
+It opens the Now playing view. Without it, the player bar has a button for that.	Elle ouvre la vue En cours de lecture. Sans elle, la barre de lecture a un bouton pour cela.
+Buttons in the player bar	Boutons de la barre de lecture
+A right click on the bar opens the same list.	Un clic droit sur la barre ouvre la même liste.
+Miniplayer	Mini-lecteur
+Full screen	Plein écran
+Other font	Autre police
+Find a font	Trouver une police
+No installed font has this name.	Aucune police installée ne porte ce nom.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} n’est pas installée sur ce PC. gravify utilise sa propre police à la place.
+{0} has no letters. gravify uses its own font instead.	{0} n’a pas de lettres. gravify utilise sa propre police à la place.

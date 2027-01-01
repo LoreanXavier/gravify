@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Odebrat {0} skladbu z oblíbených sklad
 Quit gravify	Ukončit gravify
 Estimated key: {0}	Odhadovaná tónina: {0}
 An estimate, may be wrong	Odhad, nemusí být správný
+Strip at the right edge	Proužek na pravém okraji
+It opens the Now playing view. Without it, the player bar has a button for that.	Otevírá panel Právě hraje. Bez něj je na to tlačítko na liště přehrávače.
+Buttons in the player bar	Tlačítka na liště přehrávače
+A right click on the bar opens the same list.	Stejný seznam otevřeš kliknutím pravým tlačítkem na lištu.
+Miniplayer	Minipřehrávač
+Full screen	Celá obrazovka
+Other font	Jiné písmo
+Find a font	Najít písmo
+No installed font has this name.	Žádné nainstalované písmo se tak nejmenuje.
+{0} is not installed on this PC. gravify uses its own font instead.	Písmo {0} na tomhle počítači není nainstalované. gravify místo něj používá své vlastní.
+{0} has no letters. gravify uses its own font instead.	Písmo {0} nemá písmena. gravify místo něj používá své vlastní.

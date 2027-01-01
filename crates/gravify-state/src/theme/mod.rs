@@ -238,6 +238,9 @@ pub struct Style {
     pub sidebar: Sidebar,
     pub density: Density,
     pub font: Font,
+    /// A family that is installed on this computer, by its name. It goes before `font`, which is used where it is missing.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub font_family: String,
 
     // What gravify has of its own.
     pub play_shape: PlayShape,
@@ -284,6 +287,7 @@ impl Default for Style {
             sidebar: Sidebar::Panel,
             density: Density::Normal,
             font: Font::Spotify,
+            font_family: String::new(),
             play_shape: PlayShape::Circle,
             playing_sign: PlayingSign::Bars,
             open_mark: OpenMark::Ground,
@@ -355,6 +359,7 @@ impl Theme {
             (&mut self.credit, 200),
             (&mut self.source, 200),
             (&mut self.license, 60),
+            (&mut self.style.font_family, 64),
         ] {
             cut(text, most);
         }

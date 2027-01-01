@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Vil du fjerne {0} sange fra dine Likede 
 Quit gravify	Slut gravify
 Estimated key: {0}	Anslået toneart: {0}
 An estimate, may be wrong	Et skøn, kan være forkert
+Strip at the right edge	Stribe ved højre kant
+It opens the Now playing view. Without it, the player bar has a button for that.	Den åbner visningen ”Afspilles nu”. Uden den har afspillerlinjen en knap til det.
+Buttons in the player bar	Knapper i afspillerlinjen
+A right click on the bar opens the same list.	Højreklik på linjen for at åbne den samme liste.
+Miniplayer	Miniafspiller
+Full screen	Fuld skærm
+Other font	Anden skrifttype
+Find a font	Find en skrifttype
+No installed font has this name.	Ingen installeret skrifttype har det navn.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} er ikke installeret på denne pc. gravify bruger sin egen skrifttype i stedet.
+{0} has no letters. gravify uses its own font instead.	{0} har ingen bogstaver. gravify bruger sin egen skrifttype i stedet.

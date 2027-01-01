@@ -1808,3 +1808,14 @@ Remove {0} songs from your Liked Songs?	Vill du ta bort {0} låtar från dina Gi
 Quit gravify	Avsluta gravify
 Estimated key: {0}	Uppskattad tonart: {0}
 An estimate, may be wrong	En uppskattning, kan vara fel
+Strip at the right edge	Remsa vid högerkanten
+It opens the Now playing view. Without it, the player bar has a button for that.	Den öppnar vyn ”Spelas nu”. Utan den har spelarfältet en knapp för det.
+Buttons in the player bar	Knappar i spelarfältet
+A right click on the bar opens the same list.	Högerklicka på fältet för att öppna samma lista.
+Miniplayer	Minispelare
+Full screen	Helskärm
+Other font	Annat typsnitt
+Find a font	Hitta ett typsnitt
+No installed font has this name.	Inget installerat typsnitt heter så.
+{0} is not installed on this PC. gravify uses its own font instead.	{0} är inte installerat på den här datorn. gravify använder sitt eget typsnitt i stället.
+{0} has no letters. gravify uses its own font instead.	{0} har inga bokstäver. gravify använder sitt eget typsnitt i stället.
