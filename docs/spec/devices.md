@@ -297,6 +297,20 @@ messages of a Jam are described in [jam.md](./jam.md).
 - After a lost connection a paused player asks for the cluster first and claims nothing if somebody else plays. (ours)
 - Which side gets a command of the user is decided in `Link::command`: the other device if one is active, ours if not.
 - While another device plays, ours accepts only *transfer*, *play*, *resume* and the volume. (ours)
+- A *transfer* or *play* of the song that plays here already does not touch the sound: the queue, the options and the list
+  change, the song goes on. A guest of a Jam gets one for every change of the queue. (ours) The position moves only when
+  the place is more than 3 s away, since it is that of a third player a moment ago; while either side is paused, 250 ms. The end of a song that repeats is near its beginning.
+  (ours, `unconfirmed`: names of such limits are in the strings, no values) Another list is looked up while the song
+  plays on. If it does not come, the old one stays.
+- A *play* without `seek_to`, or with 0, starts the song over. With another place it is treated like a *transfer*. The
+  command `seek_to` always moves. (ours)
+- `update_context` names the list that plays and its songs, or only the list. It goes under the song that plays. Another
+  list than ours is refused, and so is every change while smart shuffle is on. A shuffled list keeps its order, new songs
+  come last. A song that is no longer in it is followed by the one that was behind it. (ours; names from strings and
+  librespot, never seen)
+- `set_queue` and `add_to_queue` never touch the song that plays. The next one is prepared again only when it is another
+  song, not when it has another id. (ours)
+- In a Jam a command of the user may go to the service instead, see [jam.md](./jam.md) §6.1.
 
 ### 9.5 Player state
 

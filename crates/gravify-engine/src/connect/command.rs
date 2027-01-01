@@ -33,6 +33,11 @@ pub enum Order {
     },
     /// All rows that are to follow, as far as they were known to the sender.
     Coming(Vec<Item>),
+    /// The list that plays has changed. Without songs it has to be looked up.
+    Renew {
+        context: Uri,
+        songs: Vec<Song>,
+    },
 }
 
 pub fn repeat(context: bool, track: bool) -> Repeat {
@@ -84,6 +89,10 @@ pub fn read(command: &Value, server_ms: u64) -> Option<Order> {
             }
         }
         "set_queue" => Some(Order::Coming(get("next_tracks").as_array()?.iter().filter_map(row).collect())),
+        "update_context" => {
+            let (context, songs) = list(get("context"));
+            context.map(|context| Order::Renew { context, songs })
+        }
         "play" => play(command).map(|h| Order::Take(Box::new(h))),
         "transfer" => {
             let state = BASE64.decode(get("data").as_str()?).ok()?;
@@ -125,8 +134,8 @@ fn row(v: &Value) -> Option<Item> {
     Some(Item { uri, queued_by, uid: field(v, "uid").as_str().unwrap_or("").into(), from })
 }
 
-fn play(command: &Value) -> Option<Handover> {
-    let (context, options) = (field(command, "context"), field(command, "options"));
+/// The address of a context and its songs, if they are all there.
+fn list(context: &Value) -> (Option<Uri>, Vec<Song>) {
     let pages = || field(context, "pages").as_array().into_iter().flatten();
     // A page with an address is only the beginning of a list that has to be looked up.
     let whole =
@@ -136,7 +145,12 @@ fn play(command: &Value) -> Option<Handover> {
         true => songs().map(|r| (r.uri, Some(r.uid).filter(|u| !u.is_empty()))).collect(),
         false => Vec::new(),
     };
-    let uri = field(context, "uri").as_str().and_then(Uri::from_api);
+    (field(context, "uri").as_str().and_then(Uri::from_api), songs)
+}
+
+fn play(command: &Value) -> Option<Handover> {
+    let options = field(command, "options");
+    let (uri, songs) = list(field(command, "context"));
     if songs.is_empty() && uri.is_none() {
         return None;
     }
@@ -147,12 +161,14 @@ fn play(command: &Value) -> Option<Handover> {
     let given = field(options, "player_options_override");
     let flag = |key: &str| field(given, key).as_bool();
     let (context_flag, track_flag) = (flag("repeating_context"), flag("repeating_track"));
+    let position_ms = number(field(options, "seek_to"));
     Some(Handover {
         context: uri,
         songs,
         start: said("track_uid").map(|u| StartAt::Uid(u.into())).or(item.clone().map(StartAt::Item)).or(index),
         item,
-        position_ms: number(field(options, "seek_to")),
+        position_ms,
+        anew: position_ms == 0,
         play: field(options, "initially_paused").as_bool() != Some(true),
         shuffle: flag("shuffling_context").map(|on| if on { Shuffle::On } else { Shuffle::Off }),
         repeat: (context_flag.is_some() || track_flag.is_some())
@@ -237,6 +253,7 @@ fn transfer(bytes: &[u8], options: &Value, server_ms: u64) -> Option<Handover> {
             queue.iter().filter(|f| f.number == 1).filter_map(|f| read(f.bytes)).map(|(uri, _)| uri).collect(),
         ),
         from_queue,
+        anew: false,
     })
 }
 
@@ -272,6 +289,12 @@ pub fn send(me: &str, to: &str, command: Value) -> Call {
     let path = format!("/connect-state/v1/player/command/from/{me}/to/{to}");
     let mut command = command;
     command["logging_params"] = json!({ "device_identifier": me });
+    Call { method: HttpMethod::Post, path, body: Some(json!({ "command": command })), connection: None }
+}
+
+/// Gives a command to the Jam, which passes it on to everybody in it. Source: `docs/spec/jam.md` section 6.
+pub fn send_to_jam(me: &str, session: &str, command: Value) -> Call {
+    let path = format!("/social-connect/v2/sessions/{session}/commands/from/{me}");
     Call { method: HttpMethod::Post, path, body: Some(json!({ "command": command })), connection: None }
 }
 

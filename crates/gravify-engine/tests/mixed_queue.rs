@@ -215,6 +215,18 @@ async fn a_queued_song_takes_the_place_of_the_transition() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_queued_song_that_is_taken_out_again_gives_the_transition_back() {
+    let s = Stage::new();
+    s.shows("one").await;
+    s.send(Command::AddToQueue([Uri::track("queued")].into()));
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    s.send(Command::ClearQueue);
+    near(s.shows("two").await, ENTER);
+    assert_eq!(s.songs(), ["one", "two"]);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_last_song_of_a_mix_ends_once() {
     let s = Stage::new();
     s.overlap().await;

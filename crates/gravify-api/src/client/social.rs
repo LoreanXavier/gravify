@@ -216,6 +216,7 @@ fn parse_session(v: &Value, preview: bool) -> Result<Arc<Session>, ApiError> {
             .or_else(|| v["host_active_device_id"].as_str())
             .unwrap_or_default()
             .into(),
+        redirect: v["redirect_commands"].as_bool().or_else(|| v["redirectCommands"].as_bool()),
     }))
 }
 

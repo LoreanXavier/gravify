@@ -367,7 +367,7 @@ fn place(ours: &Ours, now: u64) -> (u64, u64) {
     (position.min(end), now.max(ours.at_ms))
 }
 
-fn player_state(ours: &Ours, now: u64, clock: i64, session: &str, playback_id: &str) -> Value {
+pub(super) fn player_state(ours: &Ours, now: u64, clock: i64, session: &str, playback_id: &str) -> Value {
     let (r, q) = (&ours.report, &ours.queue);
     let (position_ms, at_ms) = place(ours, now);
     let context = r

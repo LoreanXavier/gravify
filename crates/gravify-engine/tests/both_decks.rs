@@ -724,6 +724,46 @@ async fn both_decks_crossfade_before_the_end_of_the_first_song() {
     }
 }
 
+/// The deck has the next song ready when somebody replaces it, or takes it out again. The one that is next by then
+/// follows as smoothly, and the song that plays is not touched.
+#[tokio::test(flavor = "multi_thread")]
+async fn both_decks_follow_with_the_song_that_is_next_by_then() {
+    let _q = QUALITY_LOCK.read().unwrap_or_else(|e| e.into_inner());
+    for (kind, crossfade_ms, removed) in
+        DeckKind::BOTH.into_iter().flat_map(|k| [(k, 0, false), (k, 0, true), (k, 3_000, false), (k, 3_000, true)])
+    {
+        let rig = Rig::new(kind);
+        let what = format!("{kind:?}, crossfade {crossfade_ms}, removed {removed}");
+        let [a, b, c] = ["then_a", "then_b", "then_c"].map(Uri::track);
+        for uri in [&a, &b, &c] {
+            rig.source.set_duration(uri.clone(), LENGTH_MS);
+            rig.service.put_ready(uri.as_str(), data("sweep.ogg"), 2);
+        }
+        let playback = Playback { crossfade_ms, gapless: true, ..Playback::default() };
+        rig.engine.options(Options { playback, ..Options::default() });
+        rig.play_items(&[a.clone(), b.clone()]);
+        rig.until(&what, |id, r| id == a.as_str() && r.is_playing && !r.is_buffering && r.duration_ms > 0);
+        // By now B is ready.
+        std::thread::sleep(Duration::from_millis(300));
+        rig.engine.command(Command::AddToQueue([c.clone()].into()));
+        std::thread::sleep(Duration::from_millis(300));
+        if removed {
+            rig.engine.command(Command::ClearQueue);
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        rig.engine.command(Command::SeekTo(LENGTH_MS - 4_000));
+        let at = rig.until(&what, |id, r| id == a.as_str() && r.position_ms >= LENGTH_MS - 4_200);
+        let began = Instant::now();
+        let next = rig.until(&what, |id, r| id != a.as_str() && r.is_playing && !r.is_buffering);
+        let took = began.elapsed().as_millis() as u64;
+        let id = next.playing.as_ref().unwrap().item.uri().clone();
+        assert_eq!(id, if removed { b } else { c }, "{what}");
+        let due = LENGTH_MS - u64::from(crossfade_ms) - at.position_ms;
+        assert!(next.position_ms < 1_000 && took < due + 900 && took + 900 > due, "{what}: {took} ms, not {due}");
+        assert_eq!(rig.failed.load(Ordering::SeqCst), 0, "{what}");
+    }
+}
+
 /// An Ogg file that still arrives does not tell how long it is, and the name of a clicked song comes later.
 #[tokio::test(flavor = "multi_thread")]
 async fn both_decks_jump_in_a_song_that_was_just_clicked_and_still_arrives() {

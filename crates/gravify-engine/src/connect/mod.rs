@@ -15,6 +15,7 @@ use cluster::{Cluster, Info, PlayerState, Remote};
 use command::Order;
 use dealer::{News, Rhythm};
 use gravify_api::HttpMethod;
+use gravify_model::jam::{Push, Session};
 use gravify_model::Uri;
 use gravify_state::{Command, Device, DeviceFeatures, DeviceRequest, Event};
 use message::{Message, Payload, Request};
@@ -29,6 +30,13 @@ const CONNECTING_MS: u64 = 15_000;
 const VOLUME_GAP_MS: u64 = 200;
 /// Several changes of the library that arrive together are told once.
 const CHANGES_MS: u64 = 400;
+
+/// A Jam that has taken a command passes it on to us within this time. Ours, `unconfirmed`.
+const ECHO_MS: u64 = 5_000;
+/// So many songs are added to the queue of a Jam one by one. More of them replace the queue.
+const ONE_BY_ONE: usize = 20;
+/// How long a Jam that has too much to do is left alone when it does not say so itself.
+const JAM_REST_MS: u64 = 5_000;
 
 /// Spotify can lose track of a device that plays. It is reminded, but not again and again.
 const REMIND_MS: u64 = 60_000;
@@ -56,6 +64,8 @@ pub enum Purpose {
     },
     Look,
     Command,
+    /// A command for the Jam.
+    Jam,
     Volume,
     Transfer,
     Logout,
@@ -70,6 +80,8 @@ pub enum Todo {
     Reply(String, bool),
     /// For our own player. With the key of the request that waits for an answer.
     Order(Option<String>, Order),
+    /// Our own player does what the user asked for after all.
+    Here(Command),
     /// Another device plays now, ours has to stop.
     Yield,
     /// [`Link::remote`] says something new.
@@ -116,8 +128,17 @@ pub struct Link {
     /// Sent as soon as Spotify knows what we play, because it hands that on.
     transfer: Option<Call>,
     /// Commands reach the other device in the order they were given, so one waits for the other.
-    commands: VecDeque<Call>,
+    commands: VecDeque<(Purpose, Call)>,
     commanding: bool,
+    jam: Option<Arc<Session>>,
+    /// What the commands for the Jam stand for, the one on its way first. Together with the id of that Jam.
+    asked: VecDeque<(Arc<str>, Command)>,
+    /// The Jam does not want to be asked before this.
+    jam_rests_until: u64,
+    /// The Jam was given a command, and should have passed it on to us by then.
+    echo_due: Option<u64>,
+    /// The Jam does not do what we ask as its host, so our player does it again and the others follow that.
+    unheard: bool,
     remind_after: u64,
     last_command: Option<(String, u64)>,
     connecting: Option<(Arc<str>, u64)>,
@@ -167,6 +188,11 @@ impl Link {
             transfer: None,
             commands: VecDeque::new(),
             commanding: false,
+            jam: None,
+            asked: VecDeque::new(),
+            jam_rests_until: 0,
+            echo_due: None,
+            unheard: false,
             remind_after: 0,
             last_command: None,
             connecting: None,
@@ -215,7 +241,7 @@ impl Link {
         let volume = self.volume.filter(|_| !self.volume_sending).map(|_| self.volume_due);
         let changes = (!self.changes.is_empty()).then_some(self.changes_due);
         let connecting = self.connecting.as_ref().map(|c| c.1);
-        [report, volume, changes, connecting].into_iter().flatten().min()
+        [report, volume, changes, connecting, self.echo_due].into_iter().flatten().min()
     }
 
     pub fn tick(&mut self, now: u64) -> Vec<Todo> {
@@ -241,6 +267,12 @@ impl Link {
         }
         if self.connecting.as_ref().is_some_and(|c| c.1 <= now) {
             self.connecting = None;
+        }
+        if self.echo_due.take_if(|due| *due <= now).is_some() {
+            gravify_log::note!("connect", "the Jam did not pass on what we sent");
+            self.not_heard();
+            // What was shown in advance has not happened.
+            out.extend([Todo::Remote, Todo::Tell(Event::Social(Push::Refresh))]);
         }
         self.tell_devices(&mut out);
         out
@@ -386,6 +418,8 @@ impl Link {
                 out.push(Todo::Tell(Event::Social(gravify_model::jam::Push::Connected(self.me.id.clone()))));
                 self.connection = Some(id);
                 self.reporting = false;
+                // What was lost may have been lost with the line.
+                self.unheard = false;
                 self.reason = Reason::NewConnection;
                 if self.role == Role::Us && !self.plays() {
                     // Somebody else may have started in the meantime.
@@ -412,12 +446,18 @@ impl Link {
     fn request(&mut self, r: Request, out: &mut Vec<Todo>, now: u64) {
         let order = match &r.payload {
             Some(Payload::Json(v)) if r.ident.ends_with("connect-state/v1/player/command") => {
+                self.echo_due = None;
                 let from = cluster::field(v, "sent_by_device_id").as_str().unwrap_or("").to_owned();
                 self.last_command = Some((from, cluster::number(cluster::field(v, "message_id"))));
                 // A transfer does not say that the song is still loading. Its position stands still until then.
                 let player = &self.cluster.player;
                 let clock = if player.buffering { player.timestamp_ms } else { self.server_ms(now) };
-                command::read(cluster::field(v, "command"), clock)
+                let asked = cluster::field(v, "command");
+                let order = command::read(asked, clock);
+                let name: String = cluster::field(asked, "endpoint").as_str().unwrap_or("nothing").into();
+                let known = if order.is_some() { "" } else { ", which is not understood" };
+                gravify_log::note!("connect", "the command {}{known}", crate::said::word(&name));
+                order
             }
             _ => None,
         };
@@ -431,13 +471,18 @@ impl Link {
     fn message(&mut self, m: Message, now: u64, out: &mut Vec<Todo>) {
         let topic = m.uri.strip_prefix("hm://").unwrap_or(&m.uri);
         if topic.starts_with("social-connect/") {
-            let event = match m.payload {
-                Some(Payload::Json(value)) => gravify_api::client::social::push(topic, &value, &self.me.id),
-                Some(Payload::Bytes(bytes)) => serde_json::from_slice(&bytes)
-                    .ok()
-                    .and_then(|value| gravify_api::client::social::push(topic, &value, &self.me.id)),
-                None => gravify_api::client::social::push(topic, &serde_json::Value::Null, &self.me.id),
+            let value = match m.payload {
+                Some(Payload::Json(value)) => Some(value),
+                Some(Payload::Bytes(bytes)) => serde_json::from_slice(&bytes).ok(),
+                None => Some(serde_json::Value::Null),
             };
+            let word = |v: &serde_json::Value| {
+                ["userMessage", "reason"].iter().find_map(|key| Some(cluster::field(v, key).as_str()?.to_owned()))
+            };
+            if let Some(word) = value.as_ref().and_then(word) {
+                gravify_log::note!("connect", "the Jam says {}", crate::said::word(&word));
+            }
+            let event = value.and_then(|value| gravify_api::client::social::push(topic, &value, &self.me.id));
             if let Some(event) = event {
                 out.push(Todo::Tell(Event::Social(event)));
             }
@@ -513,6 +558,11 @@ impl Link {
             (Purpose::Command, answer) => {
                 self.commanding = false;
                 out.extend(answer.is_err().then_some(Todo::Tell(Event::PlayerFailed)));
+                self.send_command(&mut out);
+            }
+            (Purpose::Jam, answer) => {
+                self.commanding = false;
+                self.jam_answered(answer, now, &mut out);
                 self.send_command(&mut out);
             }
             (Purpose::Transfer, Err(_)) => self.transfer_failed(&mut out),
@@ -609,9 +659,13 @@ impl Link {
 
     fn send_command(&mut self, out: &mut Vec<Todo>) {
         if !self.commanding {
-            if let Some(call) = self.commands.pop_front() {
+            if let Some((purpose, mut call)) = self.commands.pop_front() {
                 self.commanding = true;
-                out.push(Todo::Send(Purpose::Command, call));
+                if purpose == Purpose::Jam {
+                    // The line may be another one by now.
+                    call.connection = self.connection.clone();
+                }
+                out.push(Todo::Send(purpose, call));
             }
         }
     }
@@ -621,7 +675,7 @@ impl Link {
         if let Command::TransferTo { device, play } = &command {
             return self.transfer_to(device.clone(), *play, now);
         }
-        let Some(remote) = &self.remote else { return Side::Here(command) };
+        let Some(remote) = &self.remote else { return self.ask_jam(command, now) };
         if !remote.device.controllable {
             return Side::Nowhere;
         }
@@ -633,10 +687,163 @@ impl Link {
             return Side::There(self.tick(now));
         }
         let Some(words) = command::words(&command, remote) else { return Side::Nowhere };
-        self.commands.extend(words.into_iter().map(|w| command::send(&self.me.id, &remote.device.id, w)));
+        let calls = words.into_iter().map(|w| (Purpose::Command, command::send(&self.me.id, &remote.device.id, w)));
+        self.commands.extend(calls);
         let mut out = Vec::new();
         self.send_command(&mut out);
         Side::There(out)
+    }
+
+    /// The Jam we are in, whenever something is new about it.
+    pub fn jam(&mut self, jam: Option<Arc<Session>>) {
+        let jam = jam.filter(|j| j.active);
+        let about = |j: &Session| (j.id.clone(), j.host, j.remote, j.redirect, j.queue_only);
+        let (was, is) = (self.jam.as_deref().map(about), jam.as_deref().map(about));
+        if was.as_ref().map(|w| &w.0) != is.as_ref().map(|i| &i.0) {
+            self.drop_asked();
+            (self.echo_due, self.unheard, self.jam_rests_until) = (None, false, 0);
+        }
+        if let Some(j) = jam.as_deref().filter(|_| was != is) {
+            gravify_log::note!(
+                "connect",
+                "in a Jam as {}, {}, redirect {:?}: commands go to {}{}",
+                if j.host { "host" } else { "guest" },
+                if j.remote { "each at home" } else { "in one place" },
+                j.redirect,
+                if j.redirects() { "the Jam" } else { "our player" },
+                if j.queue_only { ", guests may only add songs" } else { "" }
+            );
+        } else if was.is_some() && is.is_none() {
+            gravify_log::note!("connect", "in no Jam any more");
+        }
+        self.jam = jam;
+    }
+
+    /// Our player would play. In a Jam the service decides that instead and tells everybody, us too, so that nobody
+    /// drifts away from the others. Everybody has a volume of their own.
+    fn ask_jam(&mut self, command: Command, now: u64) -> Side {
+        let own = matches!(command, Command::SetVolume(_) | Command::StartJam);
+        let Some(jam) = self.jam.clone().filter(|_| !own) else { return Side::Here(command) };
+        let adds = matches!(command, Command::AddToQueue(_) | Command::InsertIntoQueue { .. });
+        if jam.is_locked() && !adds {
+            gravify_log::note!("connect", "the host of the Jam does not allow that");
+            return Side::Nowhere;
+        }
+        if !jam.redirects() || self.unheard {
+            return Side::Here(command);
+        }
+        if self.connection.is_none() {
+            // Nothing comes back without the line. The others find the host where it is then, a guest would be lost,
+            // but everybody can make their own music stop.
+            let here = jam.host || matches!(command, Command::Pause | Command::Resume);
+            return if here { Side::Here(command) } else { Side::Nowhere };
+        }
+        if now < self.jam_rests_until {
+            return if jam.host { Side::Here(command) } else { Side::Nowhere };
+        }
+        // The queue we know may be older than that of the Jam, so it is only replaced when it has to be.
+        let commands: Vec<Command> = match command {
+            Command::AddToQueue(items) | Command::InsertIntoQueue { items, before: None }
+                if items.len() <= ONE_BY_ONE =>
+            {
+                items.iter().map(|uri| Command::AddToQueue([uri.clone()].into())).collect()
+            }
+            command => vec![command],
+        };
+        if commands.is_empty() {
+            return Side::There(Vec::new());
+        }
+        let us = self.us(now);
+        for command in commands {
+            // Each is one word: `us` takes several options at a time.
+            let Some(word) = command::words(&command, &us).and_then(|w| w.into_iter().next()) else {
+                return Side::Nowhere;
+            };
+            let what = cluster::field(&word, "endpoint").as_str().unwrap_or("");
+            gravify_log::note!("connect", "sent to the Jam: {}", crate::said::word(what));
+            self.commands.push_back((Purpose::Jam, command::send_to_jam(&self.me.id, &jam.id, word)));
+            self.asked.push_back((jam.id.clone(), command));
+        }
+        self.echo_due = Some(now + ECHO_MS);
+        let mut out = Vec::new();
+        self.send_command(&mut out);
+        Side::There(out)
+    }
+
+    /// Our own player the way others see it, for commands that name its rows.
+    fn us(&self, now: u64) -> Remote {
+        let ours = self.ours.clone().unwrap_or_default();
+        let state = publish::player_state(&ours, now, self.clock, &self.session, &self.playback_id);
+        Remote { device: Info { sets_options: true, ..self.me.clone() }, player: PlayerState::read(&state) }
+    }
+
+    fn jam_answered(&mut self, answer: Result<Vec<u8>, Refused>, now: u64, out: &mut Vec<Todo>) {
+        let Some((of, command)) = self.asked.pop_front() else { return };
+        if self.jam.as_ref().is_none_or(|j| j.id != of) {
+            return;
+        }
+        let body = |body: &[u8]| serde_json::from_slice::<serde_json::Value>(body).unwrap_or_default();
+        let lost = match answer.as_deref().map(body) {
+            Ok(said) => {
+                let status = cluster::field(&said, "status").as_str().unwrap_or("nothing");
+                gravify_log::note!("connect", "the Jam has it and says {}", crate::said::word(status));
+                status == "DEVICE_NOT_FOUND"
+            }
+            Err(why) => {
+                gravify_log::note!("connect", "the Jam did not take it, status {:?}", why.status);
+                let gone = matches!(why.status, Some(404 | 410));
+                if gone {
+                    out.push(Todo::Tell(Event::Social(Push::Refresh)));
+                }
+                if why.status == Some(429) {
+                    self.jam_rests_until = now + why.retry_after.map_or(JAM_REST_MS, |d| d.as_millis() as u64);
+                }
+                if !self.is_host() && (gone || why.wants_rest()) {
+                    // It would refuse the others as well.
+                    self.drop_asked();
+                }
+                // Without an answer, or when the service failed, it may have been passed on all the same.
+                if self.is_host() && why.status.is_none_or(|s| s >= 500) {
+                    self.echo_due = None;
+                    self.not_heard();
+                    return out.push(Todo::Tell(Event::PlayerFailed));
+                }
+                true
+            }
+        };
+        if !lost {
+            return;
+        }
+        self.echo_due = None;
+        // Another device of the host may play by now, and ours has to stay silent then.
+        if self.is_host() && self.remote.is_none() {
+            let rest = self.asked.drain(..).map(|(_, command)| command);
+            out.extend(std::iter::once(command).chain(rest).map(Todo::Here));
+            self.not_heard();
+        } else {
+            self.not_heard();
+            out.push(Todo::Tell(Event::PlayerFailed));
+        }
+    }
+
+    fn is_host(&self) -> bool {
+        self.jam.as_ref().is_some_and(|j| j.host)
+    }
+
+    /// Forgets what waits for its turn with the Jam. One that is on its way is still answered.
+    fn drop_asked(&mut self) {
+        let waiting = self.commands.iter().filter(|(purpose, _)| *purpose == Purpose::Jam).count();
+        self.asked.truncate(self.asked.len() - waiting.min(self.asked.len()));
+        self.commands.retain(|(purpose, _)| *purpose != Purpose::Jam);
+    }
+
+    /// The others follow the player of the host, so that one may go on by itself. A guest who did would be alone.
+    fn not_heard(&mut self) {
+        if self.is_host() {
+            gravify_log::note!("connect", "our player is asked itself from now on, as the host");
+            self.unheard = true;
+            self.drop_asked();
+        }
     }
 
     fn transfer_to(&mut self, device: Arc<str>, play: Option<bool>, now: u64) -> Side {
@@ -952,6 +1159,181 @@ mod tests {
         assert!(matches!(out[0], Todo::Tell(Event::PlayerFailed)));
         assert_eq!(body(&out)["command"]["endpoint"], "resume", "a failure does not hold up the rest");
         assert!(l.answered(Purpose::Command, Ok(Vec::new()), 2300).is_empty());
+    }
+
+    fn in_jam(host: bool, redirect: Option<bool>) -> Link {
+        let mut l = active();
+        let jam = Session { id: "room".into(), active: true, remote: true, host, redirect, ..Session::default() };
+        l.jam(Some(jam.into()));
+        l
+    }
+
+    #[test]
+    fn a_guest_asks_the_jam_and_not_our_player() {
+        let mut l = in_jam(false, None);
+        let rows = l.us(3000).player.next.len();
+        assert!(rows > 0);
+        let uid = l.ours.as_ref().unwrap().queue.upcoming[0].uid.clone();
+        let commands = [
+            (Command::Next, "skip_next"),
+            (Command::Pause, "pause"),
+            (Command::SeekTo(5), "seek_to"),
+            (Command::SetShuffle(Shuffle::On), "set_options"),
+            (Command::PlayQueued(uid.clone()), "skip_next"),
+            (Command::RemoveFromQueue([uid].into()), "set_queue"),
+            (Command::PlayContext { uri: Uri::album("a"), start: None, shuffle: None }, "play"),
+        ];
+        for (command, word) in commands {
+            let Side::There(out) = l.command(command, 3000) else { panic!("{word} is not for our player") };
+            let (purpose, call) = sent(&out)[0];
+            assert_eq!((purpose, call.method), (Purpose::Jam, HttpMethod::Post));
+            assert_eq!(call.path, "/social-connect/v2/sessions/room/commands/from/me");
+            assert_eq!(body(&out)["command"]["endpoint"], word);
+            l.answered(Purpose::Jam, Ok(b"{}".to_vec()), 3100);
+        }
+        // Several songs follow each other, and each is a command of its own.
+        let Side::There(out) = l.command(Command::AddToQueue([Uri::track("a"), Uri::track("b")].into()), 3200) else {
+            panic!()
+        };
+        assert_eq!(body(&out)["command"]["track"]["uri"], "spotify:track:a");
+        let out = l.answered(Purpose::Jam, Ok(Vec::new()), 3300);
+        assert_eq!(body(&out)["command"]["track"]["uri"], "spotify:track:b");
+        for own in [Command::SetVolume(0.5), Command::StartJam] {
+            assert!(matches!(l.command(own, 3400), Side::Here(_)));
+        }
+        l.jam(None);
+        assert!(matches!(l.command(Command::Next, 3500), Side::Here(_)));
+        assert!(matches!(in_jam(true, None).command(Command::Next, 3000), Side::Here(_)), "the others follow the host");
+    }
+
+    #[test]
+    fn a_jam_that_refuses_a_command_moves_nobody() {
+        for (answer, asks_again) in [
+            (Err(Refused { status: Some(404), ..Refused::default() }), true),
+            (Err(Refused { status: Some(403), ..Refused::default() }), false),
+            (Ok(br#"{"status":"DEVICE_NOT_FOUND"}"#.to_vec()), false),
+        ] {
+            for host in [false, true] {
+                let mut l = in_jam(host, Some(true));
+                assert!(matches!(l.command(Command::Next, 3000), Side::There(_)));
+                let out = l.answered(Purpose::Jam, answer.clone(), 3100);
+                assert_eq!(failures(&out), usize::from(!host), "our player does it for the host");
+                let refreshes = out.iter().any(|t| matches!(t, Todo::Tell(Event::Social(Push::Refresh))));
+                assert_eq!(refreshes, asks_again);
+                assert!(l.tick(20_000).iter().all(|t| !matches!(t, Todo::Remote)), "that is not waited for");
+                let here = matches!(l.command(Command::Next, 20_000), Side::Here(_));
+                assert_eq!(here, host, "only the host may go on alone");
+            }
+        }
+    }
+
+    fn refused(status: u16) -> Result<Vec<u8>, Refused> {
+        Err(Refused { status: Some(status), ..Refused::default() })
+    }
+
+    fn failures(todos: &[Todo]) -> usize {
+        todos.iter().filter(|t| matches!(t, Todo::Tell(Event::PlayerFailed))).count()
+    }
+
+    #[test]
+    fn a_jam_that_refuses_is_not_asked_for_the_rest() {
+        let three = || Command::AddToQueue([Uri::track("a"), Uri::track("b"), Uri::track("c")].into());
+        for status in [403, 404, 410, 429] {
+            let mut l = in_jam(false, Some(true));
+            assert!(matches!(l.command(three(), 3000), Side::There(_)));
+            let out = l.answered(Purpose::Jam, refused(status), 3100);
+            assert!(sent(&out).is_empty(), "{status}: {out:?}");
+            assert_eq!(failures(&out), 1);
+        }
+        let mut l = in_jam(false, Some(true));
+        l.command(three(), 3000);
+        let busy = Refused { status: Some(429), retry_after: Some(Duration::from_secs(20)), revoked: false };
+        l.answered(Purpose::Jam, Err(busy), 3100);
+        assert!(matches!(l.command(Command::Next, 13_000), Side::Nowhere), "it asked to be left alone");
+        assert!(matches!(l.command(Command::Next, 23_200), Side::There(out) if sent(&out).len() == 1));
+    }
+
+    #[test]
+    fn an_answer_from_a_jam_that_was_left_means_nothing() {
+        let mut l = in_jam(false, Some(true));
+        l.command(Command::Next, 3000);
+        l.jam(None);
+        let out = l.answered(Purpose::Jam, refused(404), 3100);
+        assert!(out.is_empty(), "{out:?}");
+        let mut l = in_jam(true, Some(true));
+        l.command(Command::Next, 3000);
+        let other =
+            Session { id: "other".into(), active: true, host: true, redirect: Some(true), ..Session::default() };
+        l.jam(Some(other.into()));
+        assert!(matches!(l.command(Command::Pause, 3050), Side::There(out) if out.is_empty()), "one at a time");
+        let out = l.answered(Purpose::Jam, refused(404), 3100);
+        assert_eq!((sent(&out).len(), failures(&out)), (1, 0), "{out:?}");
+        assert!(sent(&out)[0].1.path.contains("/other/"));
+    }
+
+    #[test]
+    fn without_the_line_a_guest_can_still_pause_and_the_host_goes_on_alone() {
+        let mut guest = in_jam(false, Some(true));
+        let mut host = in_jam(true, Some(true));
+        host.command(Command::Next, 2900);
+        host.answered(Purpose::Jam, Err(Refused::default()), 2950);
+        for l in [&mut guest, &mut host] {
+            l.news(News::Offline, 3000);
+        }
+        for command in [Command::Pause, Command::Resume] {
+            assert!(matches!(guest.command(command, 3100), Side::Here(_)));
+        }
+        assert!(matches!(guest.command(Command::Next, 3200), Side::Nowhere), "that would take us away from the others");
+        assert!(matches!(host.command(Command::Next, 3200), Side::Here(_)));
+        for l in [&mut guest, &mut host] {
+            l.news(News::Online("c2".into()), 4000);
+            let Side::There(out) = l.command(Command::Next, 4100) else { panic!("the line is back") };
+            assert_eq!(sent(&out)[0].1.connection.as_deref(), Some("c2"));
+        }
+    }
+
+    #[test]
+    fn what_the_jam_refuses_its_host_is_done_by_our_player() {
+        for answer in [refused(403), refused(404), refused(429), Ok(br#"{"status":"DEVICE_NOT_FOUND"}"#.to_vec())] {
+            let mut l = in_jam(true, Some(true));
+            l.command(Command::Next, 3000);
+            l.command(Command::SeekTo(5), 3010);
+            let out = l.answered(Purpose::Jam, answer, 3100);
+            let text = format!("{out:?}");
+            let places = ["Here(Next)", "Here(SeekTo(5))"].map(|what| text.find(what));
+            assert!(places[0].is_some() && places[0] < places[1], "the click is not lost: {text}");
+            assert_eq!((failures(&out), sent(&out).len()), (0, 0));
+        }
+        // Another device of the host has taken over in the meantime.
+        let mut l = in_jam(true, Some(true));
+        l.command(Command::Next, 3000);
+        push(&mut l, cluster("them", 1_003_000), 3050);
+        assert!(l.remote().is_some());
+        let out = l.answered(Purpose::Jam, refused(403), 3100);
+        assert!(failures(&out) == 1 && !format!("{out:?}").contains("Here("), "{out:?}");
+        // It may have arrived all the same, and twice would be one song too many.
+        for answer in [Err(Refused::default()), refused(500), refused(504)] {
+            let mut l = in_jam(true, Some(true));
+            l.command(Command::Next, 3000);
+            let out = l.answered(Purpose::Jam, answer, 3100);
+            assert!(failures(&out) == 1 && !format!("{out:?}").contains("Here("), "{out:?}");
+            assert!(matches!(l.command(Command::Next, 3200), Side::Here(_)));
+        }
+    }
+
+    /// The songs of an album or a playlist come this way once they are known.
+    #[test]
+    fn an_album_is_added_to_the_queue_of_a_jam_song_by_song() {
+        for queue_only in [false, true] {
+            let mut l = in_jam(false, Some(true));
+            let jam = Session { queue_only, ..(**l.jam.as_ref().unwrap()).clone() };
+            l.jam(Some(jam.into()));
+            let items = [Uri::track("a"), Uri::track("b")].into();
+            let Side::There(out) = l.command(Command::InsertIntoQueue { items, before: None }, 3000) else { panic!() };
+            assert_eq!(body(&out)["command"]["endpoint"], "add_to_queue");
+            let out = l.answered(Purpose::Jam, Ok(Vec::new()), 3100);
+            assert_eq!(body(&out)["command"]["track"]["uri"], "spotify:track:b");
+        }
     }
 
     #[test]

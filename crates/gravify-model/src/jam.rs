@@ -124,8 +124,19 @@ pub struct Session {
     pub paused: bool,
     pub jam_paused: bool,
     pub device: Text,
+    /// Whether commands for the player go to the Jam instead. `None` when the service did not say.
+    pub redirect: Option<bool>,
 }
 impl Session {
+    /// What a person here asks of the player is for the Jam, which tells everybody, this device too. Without a word of
+    /// the service that is so for a guest who listens at home.
+    pub fn redirects(&self) -> bool {
+        self.active && self.redirect.unwrap_or(self.remote && !self.host)
+    }
+    /// The host lets the others only add songs.
+    pub fn is_locked(&self) -> bool {
+        self.active && self.queue_only && !self.host
+    }
     pub fn owner(&self) -> Option<&Member> {
         self.members.iter().find(|m| m.id == self.owner)
     }

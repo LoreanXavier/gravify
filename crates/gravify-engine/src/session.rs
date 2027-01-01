@@ -110,6 +110,7 @@ impl From<Session> for Handover {
             repeat: Some(s.repeat),
             queued: Some(s.queued),
             from_queue: s.came_between.is_some(),
+            anew: false,
         }
     }
 }

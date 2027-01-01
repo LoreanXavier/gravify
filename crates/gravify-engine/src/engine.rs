@@ -51,6 +51,7 @@ enum Message {
     Device(DeviceRequest),
     Private(bool),
     Share(bool),
+    Jam(Option<Arc<gravify_model::jam::Session>>),
     /// The song that goes on was told of by the program before.
     ToldBefore(Uri),
     News(News),
@@ -205,6 +206,11 @@ impl Engine {
         let _ = self.tx.send(Message::Share(on));
     }
 
+    /// The Jam this device is in. Commands may have to go there.
+    pub fn jam(&self, session: Option<Arc<gravify_model::jam::Session>>) {
+        let _ = self.tx.send(Message::Jam(session));
+    }
+
     pub fn sleep_timer(&self, timer: SleepTimer) {
         self.send(Input::Sleep(timer));
     }
@@ -346,6 +352,11 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                 Ok(Message::Share(on)) => {
                     if let Some(plays) = &self.plays {
                         plays.sender.set_share(on);
+                    }
+                }
+                Ok(Message::Jam(session)) => {
+                    if let Some(line) = &mut self.line {
+                        line.link.jam(session);
                     }
                 }
                 Ok(Message::Look) => self.look(),
@@ -520,6 +531,7 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                         line.dealer.reply(&key, ok);
                     }
                 }
+                Todo::Here(command) => self.do_here(Input::Command(command)),
                 Todo::Yield => {
                     gravify_log::note!("connect", "another device plays now");
                     self.handle(Input::Command(Command::Pause));
@@ -542,7 +554,16 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
         // A finger on the volume of a phone sends many of these.
         if !matches!(order, Order::Command(Command::SetVolume(_))) {
             gravify_log::note!("connect", "another device asks: {}", crate::said::order(&order));
+            self.core.did();
+            let ok = self.carry(order);
+            let did = self.core.did().unwrap_or("is left alone");
+            gravify_log::note!("connect", "the sound {did}{}", if ok { "" } else { ", and it could not be done" });
+            return ok;
         }
+        self.carry(order)
+    }
+
+    fn carry(&mut self, order: Order) -> bool {
         match order {
             Order::Command(Command::Resume) => {
                 let ok = self.handle(Input::Command(Command::Resume));
@@ -558,6 +579,7 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
             Order::Take(handover) => self.handle(Input::Take(handover)),
             Order::AddAttributed(item) => self.handle(Input::AddAttributed(item)),
             Order::Coming(rows) => self.handle(Input::Coming(rows)),
+            Order::Renew { context, songs } => self.handle(Input::Renew { context, songs }),
             Order::Jump { uid, uri } => self.handle(Input::Jump { uid, uri }),
             options => {
                 let commands = command::set(&options, self.core.queue.repeat());

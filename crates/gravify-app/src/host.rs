@@ -75,6 +75,8 @@ pub struct Host {
     told_hidden: u64,
     /// Which state of `App::mix_changes` and of `App::next_mix_changes` the player knows.
     told_mix: (u64, u64),
+    /// The Jam the engine knows of.
+    told_jam: Option<Arc<gravify_model::jam::Session>>,
     reading_storage: bool,
     /// Where the id of this device is kept: with the settings, which outlive the cache. `None` keeps away from Connect.
     device: Option<PathBuf>,
@@ -170,6 +172,7 @@ impl Host {
             cached,
             told_hidden: 0,
             told_mix: (0, 0),
+            told_jam: None,
             reading_storage: false,
             device,
             settings,
@@ -398,6 +401,15 @@ impl Host {
         }
     }
 
+    /// In a Jam the engine sends what is asked of the player to everybody.
+    fn tell_jam(&mut self) {
+        let now = &self.ui.app.jam.session;
+        if let Some(engine) = self.engine.as_ref().filter(|_| self.told_jam != *now) {
+            engine.jam(now.clone());
+            self.told_jam = now.clone();
+        }
+    }
+
     fn carry_out(&mut self, effects: Vec<Effect>) {
         while let Some(request) = self.ui.app.device_controls.take_request() {
             if let Some(engine) = &self.engine {
@@ -406,6 +418,7 @@ impl Host {
         }
         self.tell_hidden();
         self.tell_mix();
+        self.tell_jam();
         for effect in effects {
             match effect {
                 Effect::Player(command) => match &self.engine {

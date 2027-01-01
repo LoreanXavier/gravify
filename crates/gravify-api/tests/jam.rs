@@ -116,3 +116,19 @@ fn dealer_requires_capabilities_but_allows_tombstones() {
         Some(Push::Restricted)
     );
 }
+
+#[test]
+fn the_session_says_who_carries_out_a_command() {
+    let asks = |redirect: Value, kind: &str, host: bool| {
+        let mut s = session();
+        (s["redirect_commands"], s["initialSessionType"], s["is_session_owner"]) = (redirect, kind.into(), host.into());
+        let push =
+            push("hm://social-connect/v2/session_update", &json!({ "session": s, "reason": "NEW_SESSION" }), "u");
+        let Some(Push::Session(s)) = push else { panic!("{push:?}") };
+        s.redirects()
+    };
+    assert!(asks(true.into(), "REMOTE", true) && asks(true.into(), "", false));
+    assert!(!asks(false.into(), "REMOTE", false));
+    assert!(asks(Value::Null, "REMOTE", false), "a guest at home who was not told");
+    assert!(!asks(Value::Null, "REMOTE", true) && !asks(Value::Null, "", false));
+}

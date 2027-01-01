@@ -35,6 +35,10 @@ const QUICK_SKIP: f64 = 0.6;
 const SKIPS_SETTLE: f64 = 0.3;
 /// A correction of the position smaller than this is not worth a report.
 const DRIFT_MS: f64 = 250.0;
+/// The song that plays goes on undisturbed when another device wants it at a place no further away than this. What it
+/// names is where a third player was a moment ago: that one started a little earlier or later than ours, and its word
+/// took time to get here.
+const NEAR_MS: u64 = 3000;
 /// A page that fails so often is left out.
 const PAGE_TRIES: u8 = 3;
 /// How many pages are searched for the song to start with.
@@ -67,6 +71,14 @@ fn put_first(mut more: Vec<Arc<str>>, pages: &mut Vec<Arc<str>>) {
     more.retain(|url| !pages.contains(url));
     more.append(pages);
     *pages = more;
+}
+
+fn place_of(at: &StartAt, songs: &[Song]) -> Option<usize> {
+    match at {
+        StartAt::Uid(uid) => songs.iter().position(|(_, u)| u.as_ref() == Some(uid)),
+        StartAt::Item(uri) => songs.iter().position(|(u, _)| u == uri),
+        StartAt::Index(i) => Some(*i).filter(|i| *i < songs.len()),
+    }
 }
 
 impl Songs {
@@ -104,6 +116,8 @@ pub struct Handover {
     pub queued: Option<Vec<Uri>>,
     /// `item` was queued. `start` is where the context was left for it.
     pub from_queue: bool,
+    /// The song starts from its beginning, also when it plays already.
+    pub anew: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -138,6 +152,11 @@ pub enum Input {
     Rest(Box<Handover>),
     /// All coming rows, as another device wants them.
     Coming(Vec<Item>),
+    /// The list that plays has changed. Its songs are looked up when they were not sent along.
+    Renew {
+        context: Uri,
+        songs: Vec<Song>,
+    },
     AddAttributed(Item),
     /// Skip to a coming row, or to the first one with this song.
     Jump {
@@ -270,6 +289,8 @@ struct Wanted {
     handover: Option<bool>,
     /// Set for what a device left behind: songs to fall back on.
     rest: Option<Vec<Song>>,
+    /// The song plays already and goes on. Only its list is looked up.
+    stays: bool,
     start_reason: &'static str,
 }
 
@@ -286,6 +307,7 @@ impl Wanted {
             play,
             handover: None,
             rest: None,
+            stays: false,
             found: None,
             pages_left: SEARCHED_PAGES,
             smart: false,
@@ -369,6 +391,8 @@ pub struct Core {
     /// `shown` stands there without a name.
     nameless: bool,
     reported: Option<(Report, f64)>,
+    /// What the last order did to the sound, for the log.
+    did: Option<&'static str>,
     reason_start: &'static str,
     reason_end: &'static str,
 }
@@ -422,9 +446,15 @@ impl Core {
             shown: None,
             nameless: false,
             reported: None,
+            did: None,
             reason_start: "appload",
             reason_end: "endplay",
         }
+    }
+
+    /// What was done to the sound since this was asked last. `None`: nothing.
+    pub fn did(&mut self) -> Option<&'static str> {
+        self.did.take()
     }
 
     /// The deck as it was looked at last.
@@ -468,6 +498,7 @@ impl Core {
             Input::Rest(h) => self.take_over(*h, true, deck, &mut out),
             Input::AddAttributed(item) => self.queue.add_attributed(item),
             Input::Coming(rows) => self.queue.set_coming(rows, ROWS),
+            Input::Renew { context, songs } => self.renew(context, songs, deck, &mut out),
             Input::Jump { uid, uri } => {
                 let known = self.queue.jump(&uid).is_some();
                 let same = || self.queue.find(uri.as_ref()?);
@@ -712,7 +743,7 @@ impl Core {
 
     fn command(&mut self, command: Command, deck: &mut dyn Deck, out: &mut Vec<Output>) {
         // A place in the song that was just asked for, and not in the one that still plays.
-        if let (Some(wish), Command::SeekTo(ms)) = (self.wanted.as_mut(), &command) {
+        if let (Some(wish), Command::SeekTo(ms)) = (self.wanted.as_mut().filter(|w| !w.stays), &command) {
             wish.at_ms = *ms;
             return;
         }
@@ -749,6 +780,7 @@ impl Core {
                 self.load(0, true, deck);
             }
             Command::Resume => {
+                self.did = Some("plays on");
                 if let Some(wish) = &mut self.wanted {
                     wish.play = true;
                 }
@@ -766,6 +798,7 @@ impl Core {
                 }
             }
             Command::Pause => {
+                self.did = Some("pauses");
                 self.waits_for_similar = false;
                 self.load_plays = false;
                 (self.rests_until, self.load_due) = (None, None);
@@ -805,7 +838,7 @@ impl Core {
             Command::PlayQueued(uid) => {
                 if self.queue.jump(&uid).is_some() {
                     // A context on its way would play over it.
-                    self.wanted = None;
+                    self.wanted.take_if(|w| !w.stays);
                     self.reason_end = "endplay";
                     self.reason_start = "clickrow";
                     self.load(0, true, deck);
@@ -818,6 +851,7 @@ impl Core {
     }
 
     fn seek(&mut self, ms: u64, deck: &mut dyn Deck) {
+        self.did = Some("jumps");
         if self.loaded_nothing {
             // The deck has no song to move in. It begins there when it gets one.
             self.load_at = ms;
@@ -852,7 +886,99 @@ impl Core {
         }
     }
 
+    /// The song that another device wants, if it is clear before its list is there.
+    fn aim<'a>(&'a self, h: &'a Handover) -> Option<&'a Uri> {
+        let row = |at: &StartAt| h.songs.get(place_of(at, &h.songs)?).map(|(uri, _)| uri);
+        let here = || {
+            let now = self.queue.current().filter(|_| h.context.as_ref() == self.queue.context())?;
+            (h.start == Some(StartAt::Uid(now.uid.clone()))).then_some(&now.uri)
+        };
+        h.item.as_ref().or_else(|| row(h.start.as_ref().unwrap_or(&StartAt::Index(0)))).or_else(here)
+    }
+
+    /// The deck has the song that another device wants, so nothing has to be loaded.
+    fn has(&self, h: &Handover, deck: &DeckState) -> bool {
+        let Some(now) = self.queue.current() else { return false };
+        let free = !self.hushed && !self.loaded_nothing && self.load_due.is_none();
+        // At the end of a song the deck is a moment ahead of the queue.
+        let there = self.loading || deck.uri.as_ref() == Some(&now.uri) && deck.starts == self.deck.starts;
+        let unasked = self.wanted.as_ref().is_none_or(|w| w.stays);
+        free && there && unasked && !h.anew && self.aim(h) == Some(&now.uri)
+    }
+
+    /// The list and the place in it are the same too, so nothing has to be looked up. Our own order of it stays.
+    fn is_at(&self, h: &Handover) -> bool {
+        let Some(now) = self.queue.current() else { return false };
+        let place = if h.from_queue { self.queue.place() } else { Some(now) };
+        let same_row = match (&h.start, place) {
+            (Some(StartAt::Item(uri)), Some(row)) => row.uri == *uri,
+            // The ids of some lists are made up by each player.
+            (Some(StartAt::Uid(uid)), Some(row)) => row.uid == *uid || !self.queue.lists(uid),
+            (Some(_), _) => false,
+            (None, _) => true,
+        };
+        let same_list = h.context.is_some() && h.context.as_ref() == self.queue.context() && h.songs.is_empty();
+        same_list && same_row && (now.from == From::Queue) == h.from_queue
+    }
+
+    /// Does to the song that plays what another device wants of it, and nothing if it is near enough.
+    fn keep(&mut self, h: &Handover, deck: &mut dyn Deck, out: &mut Vec<Output>) {
+        let state = deck.state();
+        let (plays, at) =
+            if self.loading { (self.load_plays, self.load_at) } else { (state.playing, state.position_ms) };
+        let near = if plays && h.play { NEAR_MS } else { DRIFT_MS as u64 };
+        // While it loads the deck may still tell about the song before.
+        let length = if self.loading { 0 } else { state.duration_ms };
+        // A place behind the end is that of a player that was gone long before.
+        let over = length > 0 && h.position_ms >= length;
+        let off = h.position_ms as i64 - at as i64;
+        // The end of a song that repeats is right before its beginning.
+        let repeats = h.repeat.unwrap_or(self.queue.repeat()) == Repeat::Track && length > 0 && !over;
+        let far = off.unsigned_abs();
+        let far = if repeats { far.min(length.abs_diff(far)) } else { far };
+        gravify_log::note!("queue", "that song plays here already, {off} ms away from the place");
+        if plays && !h.play {
+            self.command(Command::Pause, deck, out);
+        }
+        if far > near && !over {
+            self.seek(h.position_ms, deck);
+            self.load_at = h.position_ms;
+        }
+        if h.play && !plays {
+            self.command(Command::Resume, deck, out);
+        }
+    }
+
+    fn renew(&mut self, context: Uri, songs: Vec<Song>, deck: &mut dyn Deck, out: &mut Vec<Output>) {
+        // Suggestions between the songs belong to the list as it was.
+        let ours = self.queue.context() == Some(&context) && self.queue.shuffle() != Shuffle::Smart;
+        let now = self.queue.current().filter(|_| ours);
+        let Some(now) = now.cloned().filter(|_| self.wanted.as_ref().is_none_or(|w| w.stays)) else {
+            return out.push(Output::Failed);
+        };
+        let row = |i: &Item| if made_up(&i.uid) { StartAt::Item(i.uri.clone()) } else { StartAt::Uid(i.uid.clone()) };
+        let between = matches!(now.from, From::Queue | From::Autoplay);
+        let start = self.queue.place().map(row);
+        let wish = Wanted { handover: Some(between), stays: true, ..Wanted::new(context, start, Some(now.uri), true) };
+        if songs.is_empty() {
+            self.want(wish, deck, out);
+        } else {
+            self.wanted = None;
+            self.play(wish, Songs { songs, ..Songs::default() }, deck, out);
+        }
+    }
+
     fn take_over(&mut self, mut h: Handover, rests: bool, deck: &mut dyn Deck, out: &mut Vec<Output>) {
+        let stays = !rests && self.has(&h, &deck.state());
+        let done = stays && self.is_at(&h);
+        if stays {
+            self.keep(&h, deck, out);
+            h.item = self.queue.current().map(|i| i.uri.clone());
+            self.reason_start = "remote";
+            // Others call a smart shuffle a shuffle.
+            h.shuffle.take_if(|s| *s == Shuffle::On && self.queue.shuffle() == Shuffle::Smart);
+            out.push(Output::Taken);
+        }
         if let Some(shuffle) = h.shuffle {
             self.queue.set_shuffle(shuffle);
         }
@@ -860,8 +986,11 @@ impl Core {
             self.queue.set_repeat(repeat);
         }
         if let Some(queued) = h.queued {
-            self.queue.clear_queued();
-            self.queue.add(&queued);
+            self.queue.set_queued(&queued);
+        }
+        if done {
+            self.wanted = None;
+            return;
         }
         let rest = rests.then(|| if h.context.is_some() { std::mem::take(&mut h.songs) } else { Vec::new() });
         let alone = || h.item.iter().map(|uri| (uri.clone(), None)).collect();
@@ -876,6 +1005,7 @@ impl Core {
             play: h.play,
             handover: Some(h.from_queue),
             rest,
+            stays,
             found: None,
             pages_left: SEARCHED_PAGES,
             smart: false,
@@ -907,10 +1037,11 @@ impl Core {
             wish.shown = row.map(|item| item.uri.clone());
         }
         out.push(Output::Resolve { ticket: wish.ticket, uri: wish.uri.clone() });
-        if wish.play {
+        if wish.play && !wish.stays {
             // Nobody wants to hear the old song until the new one is found.
             if self.is_playing() || self.loading && self.load_plays {
                 self.hushed = true;
+                self.did = Some("falls silent until the list is there");
                 deck.pause();
             }
             // The song that rests or waits is not what is wanted any more.
@@ -933,12 +1064,15 @@ impl Core {
     }
 
     fn play(&mut self, mut wish: Wanted, mut found: Songs, deck: &mut dyn Deck, out: &mut Vec<Output>) {
-        let place = |at: &StartAt, songs: &[Song]| match at {
-            StartAt::Uid(uid) => songs.iter().position(|(_, u)| u.as_ref() == Some(uid)),
-            StartAt::Item(uri) => songs.iter().position(|(u, _)| u == uri),
-            StartAt::Index(i) => Some(*i).filter(|i| *i < songs.len()),
-        };
-        let mut start = wish.start.as_ref().and_then(|at| place(at, &found.songs));
+        if let Some(now) = self.queue.current().filter(|now| wish.stays && wish.item.as_ref() != Some(&now.uri)) {
+            // The song has ended while its list was looked up. A queued one leaves the place in the list as it was.
+            wish.item = Some(now.uri.clone());
+            wish.handover = Some(now.from == From::Queue);
+            if now.from != From::Queue {
+                wish.start = wish.item.clone().map(StartAt::Item);
+            }
+        }
+        let mut start = wish.start.as_ref().and_then(|at| place_of(at, &found.songs));
         // A song that is known by itself can start before its page is found.
         let searched = start.is_none() && matches!(wish.start, Some(StartAt::Uid(_) | StartAt::Index(_)));
         if (searched || found.songs.is_empty()) && wish.pages_left > 0 && !found.more.is_empty() {
@@ -956,14 +1090,24 @@ impl Core {
             // A row that has lost its id is still the same song.
             start = found.songs.iter().position(|(u, _)| u == uri);
             if start.is_none() {
-                // On a later page, or gone from the list by now. It plays first either way.
-                found.songs.insert(0, (uri.clone(), None));
-                start = Some(0);
+                // On a later page, or gone from the list by now. It plays first either way, or keeps its place.
+                let same_list = wish.stays && self.queue.context() == Some(&wish.uri);
+                let now = self.queue.current().filter(|now| same_list && now.uri == *uri);
+                let at = now.map_or(0, |_| self.queue.place_in(&found.songs));
+                found.songs.insert(at, (uri.clone(), now.map(|now| now.uid.clone())));
+                start = Some(at);
             }
         }
         if found.songs.is_empty() || (start.is_none() && matches!(wish.start, Some(StartAt::Uid(_)))) {
             // Another song than the chosen one would be a surprise.
             return self.play_rest(wish, deck, out);
+        }
+        if wish.stays {
+            let listed = self.queue.is_listed(&found.songs, start, found.more.is_empty());
+            let here = self.queue.context() == Some(&wish.uri) && listed;
+            if here && between.is_some() == !self.queue.on_context() {
+                return;
+            }
         }
         self.leave_context();
         self.unplayed = None;
@@ -971,7 +1115,15 @@ impl Core {
         self.context_mixed = found.mixed;
         self.transitions = found.transitions;
         self.pages = found.more;
-        self.queue.set_context(Some(wish.uri).filter(|u| *u != Uri::default()), found.songs, start);
+        let context = Some(wish.uri).filter(|u| *u != Uri::default());
+        if wish.stays {
+            // Where the song has another id in the new list, Spotify hears of a second play.
+            self.reason_end = "remote";
+            self.queue.change_context(context, found.songs, start, between.is_some());
+            self.watch_name();
+            return self.check_smart(false, out);
+        }
+        self.queue.set_context(context, found.songs, start);
         if let Some(uri) = between {
             self.queue.interject(uri.clone(), start.is_some());
         }
@@ -985,6 +1137,10 @@ impl Core {
 
     /// The context did not come. What a device left behind is still known by its songs.
     fn play_rest(&mut self, mut wish: Wanted, deck: &mut dyn Deck, out: &mut Vec<Output>) {
+        if wish.stays {
+            gravify_log::note!("queue", "the song goes on with the list it had");
+            return;
+        }
         let songs = wish.rest.as_mut().map(std::mem::take).unwrap_or_default();
         if songs.is_empty() {
             return self.not_loaded(&wish, deck, out);
@@ -1048,6 +1204,7 @@ impl Core {
         (self.rests_until, self.rested) = (None, false);
         (self.load_at, self.load_plays, self.loaded_nothing) = (0, true, true);
         self.load_due = Some(self.now + SKIPS_SETTLE);
+        self.did = Some("loads a song soon");
         self.loading = true;
         self.watch_name();
         deck.pause();
@@ -1091,6 +1248,7 @@ impl Core {
             (self.deck.ends, self.deck.failures) = (before.ends, before.failures);
             deck.set_context(self.queue.context());
             deck.load(item, self.names.get(&item.uri), at_ms, play);
+            self.did = Some("loads a song");
             self.loading = true;
             self.following = None;
         }
@@ -1263,10 +1421,11 @@ impl Core {
         // The deck stops in front of it and the queue goes past it.
         let coming = coming.filter(|item| !self.is_filtered(item));
         self.sync_transition(coming.as_ref(), deck);
-        if coming != self.following {
+        // The same song under another id is nothing new to the deck, which has it ready by now.
+        if coming.as_ref().map(|i| &i.uri) != self.following.as_ref().map(|i| &i.uri) {
             deck.follow(coming.as_ref().map(|i| (i, self.names.get(&i.uri))));
-            self.following = coming;
         }
+        self.following = coming;
         self.look_for_suggestions(out);
         self.look_for_similar(out);
         self.unclear_until.take_if(|at| *at <= self.now);
@@ -1526,6 +1685,8 @@ mod tests {
         next: Option<Uri>,
         transition: Option<TransitionRecipe>,
         log: Vec<String>,
+        pauses: u32,
+        follows: u32,
         settings: Option<Playback>,
         key_tempo: Option<(bool, gravify_model::key_tempo::KeyTempoStore)>,
     }
@@ -1545,12 +1706,14 @@ mod tests {
         }
         fn follow(&mut self, next: Option<(&Item, Option<&PlaylistItemContent>)>) {
             self.next = next.map(|(i, _)| i.uri.clone());
+            self.follows += 1;
         }
         fn play(&mut self) {
             self.state.playing = true;
         }
         fn pause(&mut self) {
             self.state.playing = false;
+            self.pauses += 1;
         }
         fn seek(&mut self, ms: u64) {
             self.log.push(format!("seek {ms}"));
@@ -2438,6 +2601,249 @@ mod tests {
         assert_eq!((b.now(), b.deck.log.last().unwrap().as_str()), ("s1".into(), "load s1 7000 true"));
         assert_eq!((b.deck.next.clone(), b.core.queue.queued().len()), (Some(Uri::track("x")), 1));
         assert_eq!(b.core.queue.repeat(), Repeat::Context);
+    }
+
+    /// The second of four songs is heard at seven seconds, and this is what the deck was told until then.
+    fn heard() -> (Bench, (u64, usize, u32)) {
+        let mut b = Bench::play(4, Some(StartAt::Index(1)));
+        b.deck.state.position_ms = 7_000;
+        let told = told(&b);
+        (b, told)
+    }
+
+    fn told(b: &Bench) -> (u64, usize, u32) {
+        (b.deck.state.starts, b.deck.log.len(), b.deck.pauses)
+    }
+
+    /// What a guest of a Jam gets when somebody changes the queue.
+    #[test]
+    fn a_handover_of_the_song_that_plays_changes_the_queue_and_not_the_sound() {
+        let (mut b, before) = heard();
+        for queued in [vec!["x"], vec!["y", "x"], vec!["x"], vec![]] {
+            let queued: Vec<Uri> = queued.into_iter().map(Uri::track).collect();
+            let h = Handover { position_ms: 7_900, queued: Some(queued.clone()), repeat: None, ..handover() };
+            let out = b.give(Input::Take(Box::new(h)));
+            assert!(out.contains(&Output::Taken) && !b.core.wants(), "{out:?}");
+            assert_eq!((b.now(), b.deck.state.playing, told(&b)), ("s1".into(), true, before));
+            let next = queued.first().cloned().unwrap_or(Uri::track("s2"));
+            assert_eq!((b.deck.next.clone(), b.core.queue.queued().len()), (Some(next), queued.len()));
+        }
+    }
+
+    #[test]
+    fn a_handover_of_the_song_that_plays_looks_its_other_list_up_without_silence() {
+        let (mut b, before) = heard();
+        let h = Handover { context: Some(Uri::playlist("other")), start: Some(StartAt::Uid("v".into())), ..handover() };
+        let out = b.give(Input::Take(Box::new(h)));
+        let Some(Output::Resolve { ticket, .. }) = out.iter().find(|o| matches!(o, Output::Resolve { .. })) else {
+            panic!("{out:?}")
+        };
+        assert_eq!((b.now(), b.deck.state.playing, told(&b)), ("s1".into(), true, before), "while it is looked up");
+        let rows = [("a", "t"), ("s1", "v"), ("b", "w")];
+        let songs = rows.map(|(id, uid)| (Uri::track(id), Some(uid.into()))).into();
+        b.give(Input::Context { ticket: *ticket, answer: Some(Songs { songs, ..Songs::default() }) });
+        assert_eq!((b.now(), b.deck.state.playing, told(&b)), ("s1".into(), true, before), "and afterwards");
+        assert_eq!(
+            (b.core.queue.context(), b.deck.next.clone()),
+            (Some(&Uri::playlist("other")), Some(Uri::track("x")))
+        );
+        assert_eq!(b.core.queue.later().map(|i| i.uri.id()).collect::<Vec<_>>(), ["b"]);
+        assert!(b.core.queue.history().is_empty(), "the song goes on and is not one that was left");
+    }
+
+    /// The ticket of the list that is looked up.
+    fn asked(out: &[Output]) -> u64 {
+        let ticket = |o: &Output| if let Output::Resolve { ticket, .. } = o { Some(*ticket) } else { None };
+        out.iter().find_map(ticket).unwrap_or_else(|| panic!("{out:?}"))
+    }
+
+    fn take(b: &mut Bench, h: Handover) -> Vec<Output> {
+        b.give(Input::Take(Box::new(Handover { queued: None, ..h })))
+    }
+
+    #[test]
+    fn a_handover_of_the_song_that_plays_moves_in_it_only_when_it_is_far_away() {
+        let (mut b, before) = heard();
+        for near in [4_100, 9_900] {
+            take(&mut b, Handover { position_ms: near, ..handover() });
+            assert_eq!(told(&b), before, "{near}");
+        }
+        take(&mut b, Handover { position_ms: 60_000, ..handover() });
+        assert_eq!((b.deck.state.starts, b.deck.log.last().unwrap().as_str()), (before.0, "seek 60000"));
+        assert_eq!(b.core.did(), Some("jumps"));
+        // Said without a handover, every jump counts.
+        b.command(Command::SeekTo(60_900));
+        assert_eq!(b.deck.log.last().unwrap(), "seek 60900");
+        assert_eq!((b.now(), b.deck.state.playing, b.deck.pauses), ("s1".into(), true, before.2));
+    }
+
+    #[test]
+    fn a_handover_of_the_song_that_plays_pauses_it_and_lets_it_go_on() {
+        let (mut b, before) = heard();
+        take(&mut b, Handover { play: false, ..handover() });
+        assert!(!b.deck.state.playing && b.core.did() == Some("pauses"));
+        take(&mut b, Handover { play: false, position_ms: 8_000, ..handover() });
+        assert_eq!(b.deck.state.position_ms, 8_000, "nobody hears a small jump while it is paused");
+        take(&mut b, Handover { position_ms: 8_000, ..handover() });
+        assert!(b.deck.state.playing && b.core.did() == Some("plays on"));
+        assert_eq!((b.now(), b.deck.state.starts), ("s1".into(), before.0));
+    }
+
+    #[test]
+    fn another_song_and_one_that_is_to_start_over_are_loaded() {
+        let (mut b, before) = heard();
+        let ticket = asked(&take(&mut b, Handover { anew: true, position_ms: 0, ..handover() }));
+        b.give(Input::Context { ticket, answer: Some(songs(0..4)) });
+        assert_eq!((b.now(), b.deck.state.starts, b.core.did()), ("s1".into(), before.0 + 1, Some("loads a song")));
+        let other = Handover { start: Some(StartAt::Uid("u2".into())), item: Some(Uri::track("s2")), ..handover() };
+        let ticket = asked(&take(&mut b, other));
+        assert!(!b.deck.state.playing, "the old song is not heard until the new one is there");
+        b.give(Input::Context { ticket, answer: Some(songs(0..4)) });
+        assert_eq!((b.now(), b.deck.state.starts, b.deck.state.position_ms), ("s2".into(), before.0 + 2, 7_000));
+    }
+
+    #[test]
+    fn a_song_that_ends_while_its_new_list_is_looked_up_goes_on_to_the_next_one() {
+        let (mut b, before) = heard();
+        let ticket = asked(&take(&mut b, Handover { context: Some(Uri::playlist("other")), ..handover() }));
+        b.end();
+        assert_eq!((b.now(), b.deck.state.starts), ("s2".into(), before.0 + 1));
+        b.give(Input::Context { ticket, answer: Some(songs(0..6)) });
+        assert_eq!((b.now(), b.deck.state.starts), ("s2".into(), before.0 + 1));
+        assert_eq!(b.core.queue.context(), Some(&Uri::playlist("other")));
+        assert_eq!(b.deck.next, Some(Uri::track("s3")));
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_looked_up_does_not_end_the_song_that_plays() {
+        let (mut b, before) = heard();
+        let ticket = asked(&take(&mut b, Handover { context: Some(Uri::playlist("other")), ..handover() }));
+        let out = b.give(Input::Context { ticket, answer: None });
+        assert!(!out.contains(&Output::Failed) && !b.core.wants(), "{out:?}");
+        assert_eq!((b.now(), b.deck.state.playing, told(&b)), ("s1".into(), true, before));
+        assert_eq!(b.deck.next, Some(Uri::track("s2")));
+    }
+
+    #[test]
+    fn a_list_that_has_changed_goes_under_the_song_that_plays() {
+        let (mut b, before) = heard();
+        let rows = |ids: &[(&str, &str)]| ids.iter().map(|(id, uid)| (Uri::track(id), Some((*uid).into()))).collect();
+        let sent = rows(&[("s1", "u1"), ("new", "n"), ("s3", "u3")]);
+        b.give(Input::Renew { context: Uri::playlist("p"), songs: sent });
+        assert_eq!((b.deck.next.clone(), told(&b)), (Some(Uri::track("new")), before));
+        // Without songs it is looked up, and the last one is gone.
+        let ticket = asked(&b.give(Input::Renew { context: Uri::playlist("p"), songs: Vec::new() }));
+        let songs = rows(&[("s1", "u1"), ("new", "n")]);
+        b.give(Input::Context { ticket, answer: Some(Songs { songs, ..Songs::default() }) });
+        assert_eq!(b.core.queue.later().map(|i| i.uri.id()).collect::<Vec<_>>(), ["new"]);
+        assert_eq!((b.now(), b.deck.state.playing, told(&b)), ("s1".into(), true, before));
+        let out = b.give(Input::Renew { context: Uri::playlist("other"), songs: Vec::new() });
+        assert!(out.contains(&Output::Failed), "that one does not play here: {out:?}");
+    }
+
+    #[test]
+    fn a_next_song_that_only_has_another_id_is_not_prepared_again() {
+        let (mut b, _) = heard();
+        let row = |id: &str, uid: &str, from| Item { queued_by: None, uri: Uri::track(id), uid: uid.into(), from };
+        let rows = |n: u32| vec![row("x", &format!("theirs-{n}"), From::Queue), row("s3", "u3", From::Context)];
+        b.give(Input::Coming(rows(0)));
+        let follows = b.deck.follows;
+        b.give(Input::Coming(rows(1)));
+        assert_eq!((b.deck.follows, b.deck.next.clone()), (follows, Some(Uri::track("x"))));
+        b.give(Input::Coming(rows(2).split_off(1)));
+        assert_eq!((b.deck.follows, b.deck.next.clone()), (follows + 1, Some(Uri::track("s3"))));
+    }
+
+    #[test]
+    fn a_handover_that_crosses_the_end_of_the_song_never_moves_the_next_one() {
+        let (mut b, _) = heard();
+        b.deck.end();
+        assert_eq!(b.deck.state.uri, Some(Uri::track("s2")), "the deck is further than the queue");
+        take(&mut b, Handover { position_ms: 190_000, ..handover() });
+        assert!(!b.deck.log.iter().any(|l| l.starts_with("seek")), "{:?}", b.deck.log);
+    }
+
+    #[test]
+    fn while_a_song_loads_the_length_of_the_one_before_says_nothing() {
+        let (mut b, _) = heard();
+        let items = [Uri::track("long")].into();
+        b.core.handle(Input::Command(Command::PlayItems { context: None, items, start: 0 }), &mut b.deck);
+        let h = Handover { context: None, start: None, item: Some(Uri::track("long")), ..handover() };
+        b.core.handle(Input::Take(Box::new(Handover { position_ms: 900_000, ..h })), &mut b.deck);
+        assert_eq!(b.deck.log.last().unwrap(), "seek 900000");
+    }
+
+    #[test]
+    fn a_song_that_repeats_is_near_its_end_when_it_has_just_begun() {
+        let (mut b, before) = heard();
+        b.command(Command::SetRepeat(Repeat::Track));
+        b.deck.state.position_ms = 500;
+        let h = || Handover { repeat: Some(Repeat::Track), ..handover() };
+        take(&mut b, Handover { position_ms: 199_000, ..h() });
+        assert_eq!(told(&b), before);
+        take(&mut b, Handover { position_ms: 100_000, ..h() });
+        assert_eq!(b.deck.log.last().unwrap(), "seek 100000");
+    }
+
+    /// Spotify is told why a song started, and a play that comes back from a phone starts anew for it.
+    #[test]
+    fn a_song_that_goes_on_here_started_because_of_the_other_device() {
+        let (mut b, _) = heard();
+        b.command(Command::Pause);
+        assert_eq!(b.core.play_reasons().0, "clickrow");
+        take(&mut b, Handover { position_ms: 30_000, ..handover() });
+        assert!(b.deck.state.playing);
+        assert_eq!(b.core.play_reasons().0, "remote");
+    }
+
+    #[test]
+    fn an_episode_and_a_file_of_this_pc_go_on_undisturbed_too() {
+        for uri in ["spotify:episode:e", "spotify:local:A:B:C:180"].map(|uri| Uri::from_api(uri).unwrap()) {
+            let mut b = Bench::new();
+            b.command(Command::PlayItems { context: None, items: [uri.clone()].into(), start: 0 });
+            b.deck.state.position_ms = 7_000;
+            let before = told(&b);
+            let h = || Handover { context: None, start: Some(StartAt::Item(uri.clone())), ..handover() };
+            take(&mut b, Handover { item: Some(uri.clone()), ..h() });
+            assert_eq!((told(&b), b.deck.state.playing), (before, true), "{uri:?}");
+        }
+    }
+
+    fn rows(of: impl IntoIterator<Item = usize>) -> Vec<Song> {
+        of.into_iter().map(|i| (Uri::track(&format!("s{i}")), Some(format!("u{i}").into()))).collect()
+    }
+
+    #[test]
+    fn a_song_that_was_taken_out_of_its_list_is_followed_by_the_one_behind_it() {
+        let mut b = Bench::play(6, Some(StartAt::Index(3)));
+        let before = told(&b);
+        b.give(Input::Renew { context: Uri::playlist("p"), songs: rows([0, 1, 4, 5]) });
+        assert_eq!((b.now(), told(&b)), ("s3".into(), before));
+        assert_eq!(b.core.queue.current().map(|i| &*i.uid), Some("u3"), "it is still the same play");
+        assert_eq!(b.deck.next, Some(Uri::track("s4")), "and not by the first one");
+    }
+
+    #[test]
+    fn a_shuffled_list_that_has_changed_keeps_its_order() {
+        let mut b = Bench::play(30, Some(StartAt::Index(3)));
+        b.command(Command::SetShuffle(Shuffle::On));
+        let coming = |b: &Bench| b.core.queue.later().map(|i| i.uri.id().to_owned()).collect::<Vec<_>>();
+        let was = coming(&b);
+        b.give(Input::Renew { context: Uri::playlist("p"), songs: rows(0..31) });
+        let is = coming(&b);
+        assert_eq!((is.len(), &is[..was.len()], is.last().unwrap().as_str()), (30, &was[..], "s30"));
+        assert_eq!(b.deck.next, Some(Uri::track(&was[0])));
+    }
+
+    #[test]
+    fn smart_shuffle_is_not_ended_by_a_list_that_has_changed() {
+        let mut b = Bench::play(9, None);
+        let ticket = b.core.smart.checking.unwrap();
+        b.give(Input::Eligibility { ticket, enabled: true });
+        b.command(Command::SetShuffle(Shuffle::Smart));
+        let out = b.give(Input::Renew { context: Uri::playlist("p"), songs: rows(0..8) });
+        assert_eq!(b.core.queue.shuffle(), Shuffle::Smart);
+        assert!(out.contains(&Output::Failed), "{out:?}");
     }
 
     #[test]
