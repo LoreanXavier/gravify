@@ -4,7 +4,7 @@ use super::{picture, play_button, Heights, Shape};
 use crate::menus::{drag, Subject};
 use crate::motion::{fade, Curve, CARD_MS};
 use crate::pages::show::long_date;
-use crate::theme::{radius, space, Text, ACCENT, DARK, ELEVATED, SHADOW, TINTED};
+use crate::theme::{radius, space, Text, ACCENT, DARK, ELEVATED, RAISED, SHADOW, TINTED};
 use crate::view::View;
 use crate::words::{count, event, event_range, minutes, published, put, t};
 use crate::Icon;
@@ -227,7 +227,7 @@ fn draw(ui: &mut Ui, v: &mut View, id: Id, area: Rect, item: &EntityCard) {
     let round = if item.event.is_some() { *radius::PANEL } else { *radius::CARD };
     let lit = crate::hover::fade(ui.ctx, id, active);
     if lit > 0. {
-        ui.painter().fill(area, Corner::Circular(round), ELEVATED.base.fade(lit));
+        ui.painter().fill(area, Corner::Circular(round), RAISED.base.fade(lit));
     }
     if ui.enabled && ui.ctx.shows_focus(id) {
         v.mark(ui, "card-focus", area);
@@ -242,7 +242,7 @@ fn draw(ui: &mut Ui, v: &mut View, id: Id, area: Rect, item: &EntityCard) {
     // The picture of an event is that of an artist.
     let kind = if item.event.is_some() { UriKind::Artist } else { item.kind };
     if matches!(item.event.as_deref(), Some(EventCard::Venue { .. })) && item.images.is_empty() {
-        ui.painter().fill(pressed, round, ELEVATED.base);
+        ui.painter().fill(pressed, round, RAISED.base);
         ui.painter().icon(cover.center(), 48., Icon::Venue, DARK.text);
     } else {
         picture::card_cover(ui, v, pressed, &item.images, item.color, picture::Blank::of(&item.uri, kind), shape);

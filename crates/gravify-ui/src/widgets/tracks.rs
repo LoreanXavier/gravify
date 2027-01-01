@@ -8,7 +8,7 @@ use crate::icons::Icon;
 use crate::menus::Subject;
 use crate::pages::music::WaitingMenu;
 use crate::selection::{Caps, Mods, RowMenu, Selection};
-use crate::theme::{radius, space, Text, DARK, ELEVATED, GREEN, OVER_MEDIA};
+use crate::theme::{radius, space, Text, DARK, ELEVATED, GREEN, OVER_MEDIA, RAISED};
 use crate::view::View;
 use crate::words::{clock, t, thousands};
 use gravify_model::{
@@ -804,7 +804,7 @@ fn placeholder(ui: &mut Ui, row: Rect, columns: &[(Column, f32, f32)]) {
     for (column, x, width) in columns {
         if matches!(column, Column::Title | Column::Album) {
             let bar = rect(*x, row.center().y - 6.0, width * 0.5, 12.0);
-            ui.painter().fill(bar, Corner::Circular(*radius::TINY), DARK.highlight);
+            ui.painter().fill(bar, Corner::Circular(*radius::TINY), RAISED.base);
         }
     }
 }

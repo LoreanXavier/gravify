@@ -6,7 +6,7 @@ use crate::Icon;
 use crate::{
     menus::Subject,
     motion::shell::SEARCH,
-    theme::{radius, Text, DARK, ELEVATED, TINTED},
+    theme::{radius, Text, DARK, ELEVATED, RAISED, TINTED},
     widgets::{self, Shape},
     words::{put, t},
     View,
@@ -210,7 +210,7 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, x: f32, width: f32, compact: bool)
     v.mark(ui, "search-icon", lens);
     v.tip(ui, &r, t("Search"));
     if collapsed {
-        ui.painter().fill(lens, Corner::Circular(24.), if over { ELEVATED.highlight } else { ELEVATED.base });
+        ui.painter().fill(lens, Corner::Circular(24.), if over { RAISED.highlight } else { RAISED.base });
         ui.painter().icon(lens.center(), 24., Icon::Search, if over { DARK.text } else { DARK.subdued });
         s.focus = r.clicked;
         v.local.shell.search = s;

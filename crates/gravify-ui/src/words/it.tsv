@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Impossibile duplicare questo Mix. Riprova.
 # Jam
 Start a Jam	Avvia una Jam
+Starting a Jam needs Premium. With a link you can join one.	Per avviare un Jam serve Premium. Con un link puoi unirti a uno.
+A Jam is not available for this account.	Jam non è disponibile per questo account.
+This is not the link of a Jam.	Questo non è il link di un Jam.
+Paste the link you were sent.	Incolla il link che hai ricevuto.
+Join a Jam	Unisciti a un Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Sul telefono il link apre Spotify. In gravify i tuoi amici lo incollano in questo pannello.
+Link	Link
 Guest	Ospite
 Host	Host
 Join	Partecipa
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Scegli questa opzione se partecipi a distanza
 Choose if you're joining in person	Scegli questa opzione se partecipi di persona
 Auto-invite people nearby to a Jam	Invita automaticamente a una Jam le persone vicine
 Let others change what's playing	Consenti agli altri di cambiare cosa è in riproduzione
-Let others change the volume	Consenti agli altri di cambiare il volume
 You can start a Jam anytime by using the right-click menu.	Puoi avviare una Jam in qualsiasi momento dal menu del clic destro.
 Only the host can do this. You can right click on a track to add it to the queue.	Può farlo solo l’host. Fai clic destro su un brano per aggiungerlo alla coda.
 You’ve left the Jam.	Hai lasciato la Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Ora tutti possono 
 Only you can control what's playing now. Guests can still add to the Queue.	Ora solo tu puoi controllare la riproduzione. Gli ospiti possono ancora aggiungere brani alla coda.
 You can now control what's playing and add to the Queue.	Ora puoi controllare la riproduzione e aggiungere brani alla coda.
 Only the host can control what's playing now. You can still add to the Queue.	Ora solo l’host può controllare la riproduzione. Puoi ancora aggiungere brani alla coda.
-Everyone on this speaker can now change its volume.	Ora tutti quelli che usano questo altoparlante possono cambiarne il volume.
-Only you can change the speaker volume for this session.	Solo tu puoi cambiare il volume dell’altoparlante per questa sessione.
-Only the host can change the speaker volume.	Solo l’host può cambiare il volume dell’altoparlante.
 # Questions and forms
 Delete from Your Library?	Eliminare da La tua libreria?
 This will delete {0} from Your Library.	{0} verrà eliminato da La tua libreria.

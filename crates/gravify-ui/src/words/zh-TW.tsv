@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	無法複製這份混音。請再試一次。
 # Jam
 Start a Jam	發起 Jam
+Starting a Jam needs Premium. With a link you can join one.	發起 Jam 需要 Premium。有連結就可以加入。
+A Jam is not available for this account.	此帳號無法使用 Jam。
+This is not the link of a Jam.	這不是 Jam 的連結。
+Paste the link you were sent.	貼上你收到的連結。
+Join a Jam	加入 Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	在手機上，連結會開啟 Spotify。在 gravify 中，朋友把它貼到這個面板。
+Link	連結
 Guest	訪客
 Host	發起人
 Join	加入
@@ -652,7 +659,6 @@ Choose if you're joining remotely	如果你要遠端加入，請選這個
 Choose if you're joining in person	如果你在現場加入，請選這個
 Auto-invite people nearby to a Jam	自動邀請附近的人加入 Jam
 Let others change what's playing	允許其他人變更播放內容
-Let others change the volume	允許其他人調整音量
 You can start a Jam anytime by using the right-click menu.	你隨時都能從右鍵選單發起 Jam。
 Only the host can do this. You can right click on a track to add it to the queue.	只有發起人可以這麼做。你可以在曲目上按右鍵，將它新增至待播清單。
 You’ve left the Jam.	你已離開 Jam。
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	現在所有人都
 Only you can control what's playing now. Guests can still add to the Queue.	現在只有你能控制播放內容。訪客仍可新增至待播清單。
 You can now control what's playing and add to the Queue.	你現在可以控制播放內容，並新增至待播清單。
 Only the host can control what's playing now. You can still add to the Queue.	現在只有發起人能控制播放內容。你仍可新增至待播清單。
-Everyone on this speaker can now change its volume.	現在使用這部喇叭的所有人都能調整音量。
-Only you can change the speaker volume for this session.	這次收聽期間，只有你能調整喇叭音量。
-Only the host can change the speaker volume.	只有發起人能調整喇叭音量。
 # Questions and forms
 Delete from Your Library?	要從你的音樂庫中刪除嗎？
 This will delete {0} from Your Library.	這會將「{0}」從你的音樂庫中刪除。

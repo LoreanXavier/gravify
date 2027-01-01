@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mix ini tidak bisa diduplikat. Coba lagi.
 # Jam
 Start a Jam	Mulai Jam
+Starting a Jam needs Premium. With a link you can join one.	Untuk memulai Jam kamu perlu Premium. Dengan tautan kamu bisa bergabung.
+A Jam is not available for this account.	Jam tidak tersedia untuk akun ini.
+This is not the link of a Jam.	Ini bukan tautan Jam.
+Paste the link you were sent.	Tempel tautan yang dikirim kepadamu.
+Join a Jam	Gabung ke Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Di ponsel, tautan membuka Spotify. Di gravify, temanmu menempelkannya di panel ini.
+Link	Tautan
 Guest	Tamu
 Host	Host
 Join	Gabung
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Pilih ini kalau kamu bergabung dari jauh
 Choose if you're joining in person	Pilih ini kalau kamu bergabung di tempat
 Auto-invite people nearby to a Jam	Undang otomatis orang di sekitar ke Jam
 Let others change what's playing	Izinkan orang lain mengubah yang diputar
-Let others change the volume	Izinkan orang lain mengubah volume
 You can start a Jam anytime by using the right-click menu.	Kamu bisa memulai Jam kapan saja lewat menu klik kanan.
 Only the host can do this. You can right click on a track to add it to the queue.	Hanya host yang bisa melakukan ini. Kamu bisa mengeklik kanan trek untuk menambahkannya ke antrean.
 You’ve left the Jam.	Kamu sudah keluar dari Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Sekarang semua ora
 Only you can control what's playing now. Guests can still add to the Queue.	Sekarang hanya kamu yang bisa mengontrol yang diputar. Tamu tetap bisa menambahkan ke Antrean.
 You can now control what's playing and add to the Queue.	Sekarang kamu bisa mengontrol yang diputar dan menambahkan ke Antrean.
 Only the host can control what's playing now. You can still add to the Queue.	Sekarang hanya host yang bisa mengontrol yang diputar. Kamu tetap bisa menambahkan ke Antrean.
-Everyone on this speaker can now change its volume.	Sekarang semua orang di speaker ini bisa mengubah volumenya.
-Only you can change the speaker volume for this session.	Hanya kamu yang bisa mengubah volume speaker untuk sesi ini.
-Only the host can change the speaker volume.	Hanya host yang bisa mengubah volume speaker.
 # Questions and forms
 Delete from Your Library?	Hapus dari Koleksi Kamu?
 This will delete {0} from Your Library.	{0} akan dihapus dari Koleksi Kamu.

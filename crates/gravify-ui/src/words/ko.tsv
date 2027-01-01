@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	이 믹스를 복제하지 못했어요. 다시 시도해 주세요.
 # Jam
 Start a Jam	Jam 시작
+Starting a Jam needs Premium. With a link you can join one.	Jam을 시작하려면 Premium이 필요합니다. 링크가 있으면 참여할 수 있습니다.
+A Jam is not available for this account.	이 계정에서는 Jam을 사용할 수 없습니다.
+This is not the link of a Jam.	Jam 링크가 아닙니다.
+Paste the link you were sent.	받은 링크를 붙여넣으세요.
+Join a Jam	Jam 참여하기
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	휴대폰에서는 링크가 Spotify를 엽니다. gravify에서는 친구가 이 패널에 붙여넣으면 됩니다.
+Link	링크
 Guest	게스트
 Host	호스트
 Join	참여
@@ -652,7 +659,6 @@ Choose if you're joining remotely	멀리서 참여한다면 선택하세요
 Choose if you're joining in person	같은 곳에서 참여한다면 선택하세요
 Auto-invite people nearby to a Jam	근처 사람을 Jam에 자동으로 초대
 Let others change what's playing	다른 사람이 재생 중인 곡을 바꿀 수 있도록 허용
-Let others change the volume	다른 사람이 볼륨을 바꿀 수 있도록 허용
 You can start a Jam anytime by using the right-click menu.	마우스 오른쪽 버튼 메뉴에서 언제든지 Jam을 시작할 수 있어요.
 Only the host can do this. You can right click on a track to add it to the queue.	호스트만 할 수 있어요. 트랙을 마우스 오른쪽 버튼으로 클릭하면 대기열에 추가할 수 있어요.
 You’ve left the Jam.	Jam에서 나왔어요.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	이제 모두가 �
 Only you can control what's playing now. Guests can still add to the Queue.	이제 회원님만 재생을 조작할 수 있어요. 게스트는 계속 대기열에 추가할 수 있어요.
 You can now control what's playing and add to the Queue.	이제 재생을 조작하고 대기열에 추가할 수 있어요.
 Only the host can control what's playing now. You can still add to the Queue.	이제 호스트만 재생을 조작할 수 있어요. 대기열에는 계속 추가할 수 있어요.
-Everyone on this speaker can now change its volume.	이제 이 스피커를 쓰는 모두가 볼륨을 바꿀 수 있어요.
-Only you can change the speaker volume for this session.	이 세션에서는 회원님만 스피커 볼륨을 바꿀 수 있어요.
-Only the host can change the speaker volume.	호스트만 스피커 볼륨을 바꿀 수 있어요.
 # Questions and forms
 Delete from Your Library?	내 라이브러리에서 삭제할까요?
 This will delete {0} from Your Library.	내 라이브러리에서 {0} 항목이 삭제돼요.

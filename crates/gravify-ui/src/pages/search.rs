@@ -396,7 +396,7 @@ fn result(ui: &mut Ui, v: &mut View, i: usize, card: &EntityCard, films: bool) {
     let boxed = rect(row.min.x + pad, center - side / 2., boxed, side);
     let art = if film { boxed } else { Rect::from_center_size(boxed.center(), Vec2::splat(side)) };
     if art.width() < boxed.width() && !card.round {
-        let ground = card.color.map_or(crate::theme::ELEVATED.base, |c| widgets::solid(c).alpha(0.3));
+        let ground = card.color.map_or(crate::theme::RAISED.base, |c| widgets::solid(c).alpha(0.3));
         ui.painter().fill(boxed, *radius::BASE, ground);
     }
     let shape = if card.round { Shape::Round } else { Shape::Square(*radius::BASE) };

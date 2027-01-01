@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Acest Mix nu a putut fi duplicat. Încearcă din nou.
 # Jam
 Start a Jam	Pornește un Jam
+Starting a Jam needs Premium. With a link you can join one.	Ai nevoie de Premium ca să pornești un Jam. Cu un link te poți alătura unuia.
+A Jam is not available for this account.	Jam nu este disponibil pentru acest cont.
+This is not the link of a Jam.	Acesta nu este linkul unui Jam.
+Paste the link you were sent.	Lipește linkul primit.
+Join a Jam	Alătură-te unui Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Pe telefon, linkul deschide Spotify. În gravify, prietenii tăi îl lipesc în acest panou.
+Link	Link
 Guest	Invitat
 Host	Gazdă
 Join	Intră
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Alege această opțiune dacă participi de la 
 Choose if you're joining in person	Alege această opțiune dacă participi în persoană
 Auto-invite people nearby to a Jam	Invită automat într-un Jam persoanele din apropiere
 Let others change what's playing	Lasă-i pe alții să schimbe ce se redă
-Let others change the volume	Lasă-i pe alții să schimbe volumul
 You can start a Jam anytime by using the right-click menu.	Poți porni oricând un Jam din meniul de clic dreapta.
 Only the host can do this. You can right click on a track to add it to the queue.	Doar gazda poate face asta. Dă clic dreapta pe o melodie ca să o adaugi în coadă.
 You’ve left the Jam.	Ai ieșit din Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Acum toată lumea 
 Only you can control what's playing now. Guests can still add to the Queue.	Acum doar tu poți controla ce se redă. Invitații pot adăuga în continuare în coadă.
 You can now control what's playing and add to the Queue.	Acum poți controla ce se redă și poți adăuga în coadă.
 Only the host can control what's playing now. You can still add to the Queue.	Acum doar gazda poate controla ce se redă. Poți adăuga în continuare în coadă.
-Everyone on this speaker can now change its volume.	Acum toți cei de pe această boxă îi pot schimba volumul.
-Only you can change the speaker volume for this session.	Doar tu poți schimba volumul boxei în această sesiune.
-Only the host can change the speaker volume.	Doar gazda poate schimba volumul boxei.
 # Questions and forms
 Delete from Your Library?	Ștergi din Biblioteca ta?
 This will delete {0} from Your Library.	{0} va fi șters din Biblioteca ta.

@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Impossible de dupliquer ce Mix. Veuillez réessayer.
 # Jam
 Start a Jam	Lancer un Jam
+Starting a Jam needs Premium. With a link you can join one.	Il faut Premium pour lancer un Jam. Avec un lien, tu peux en rejoindre un.
+A Jam is not available for this account.	Jam n'est pas disponible pour ce compte.
+This is not the link of a Jam.	Ce n'est pas le lien d'un Jam.
+Paste the link you were sent.	Colle le lien que tu as reçu.
+Join a Jam	Rejoindre un Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Sur un téléphone, le lien ouvre Spotify. Dans gravify, tes amis le collent dans ce panneau.
+Link	Lien
 Guest	Invité
 Host	Hôte
 Join	Rejoindre
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Choisissez cette option si vous participez à 
 Choose if you're joining in person	Choisissez cette option si vous êtes sur place
 Auto-invite people nearby to a Jam	Inviter automatiquement les personnes à proximité à un Jam
 Let others change what's playing	Laisser les autres changer la lecture
-Let others change the volume	Laisser les autres changer le volume
 You can start a Jam anytime by using the right-click menu.	Vous pouvez lancer un Jam à tout moment depuis le menu du clic droit.
 Only the host can do this. You can right click on a track to add it to the queue.	Seul l’hôte peut faire ça. Faites un clic droit sur un titre pour l’ajouter à la file d’attente.
 You’ve left the Jam.	Vous avez quitté le Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Tout le monde peut
 Only you can control what's playing now. Guests can still add to the Queue.	Vous êtes maintenant la seule personne à contrôler la lecture. Les invités peuvent toujours ajouter des titres à la file d’attente.
 You can now control what's playing and add to the Queue.	Vous pouvez maintenant contrôler la lecture et ajouter des titres à la file d’attente.
 Only the host can control what's playing now. You can still add to the Queue.	Seul l’hôte peut maintenant contrôler la lecture. Vous pouvez toujours ajouter des titres à la file d’attente.
-Everyone on this speaker can now change its volume.	Tous les utilisateurs de cette enceinte peuvent maintenant changer son volume.
-Only you can change the speaker volume for this session.	Vous êtes la seule personne à pouvoir changer le volume de l’enceinte pour cette session.
-Only the host can change the speaker volume.	Seul l’hôte peut changer le volume de l’enceinte.
 # Questions and forms
 Delete from Your Library?	Supprimer de votre bibliothèque ?
 This will delete {0} from Your Library.	{0} sera supprimé de votre bibliothèque.

@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Не вдалося створити копію міксу. Спробуйте ще раз.
 # Jam
 Start a Jam	Почати Jam
+Starting a Jam needs Premium. With a link you can join one.	Щоб почати Jam, потрібна підписка Premium. За посиланням можна приєднатися.
+A Jam is not available for this account.	Jam недоступний для цього облікового запису.
+This is not the link of a Jam.	Це не посилання на Jam.
+Paste the link you were sent.	Вставте отримане посилання.
+Join a Jam	Приєднатися до Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	На телефоні посилання відкриває Spotify. У gravify друзі вставляють його в цю панель.
+Link	Посилання
 Guest	Гість
 Host	Організатор
 Join	Приєднатися
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Якщо ви приєднуєтеся від�
 Choose if you're joining in person	Якщо ви поруч
 Auto-invite people nearby to a Jam	Автоматично запрошувати до Jam тих, хто поруч
 Let others change what's playing	Дозволити іншим змінювати музику
-Let others change the volume	Дозволити іншим змінювати гучність
 You can start a Jam anytime by using the right-click menu.	Почати Jam можна будь-коли з контекстного меню.
 Only the host can do this. You can right click on a track to add it to the queue.	Це може лише організатор. Щоб додати пісню до черги, натисніть на неї правою кнопкою миші.
 You’ve left the Jam.	Ви вийшли з Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Тепер усі 
 Only you can control what's playing now. Guests can still add to the Queue.	Тепер музикою керуєте лише ви. Гості й далі можуть додавати пісні до черги.
 You can now control what's playing and add to the Queue.	Тепер ви можете керувати музикою та додавати пісні до черги.
 Only the host can control what's playing now. You can still add to the Queue.	Тепер музикою керує лише організатор. Ви й далі можете додавати пісні до черги.
-Everyone on this speaker can now change its volume.	Тепер усі, хто слухає цю колонку, можуть змінювати її гучність.
-Only you can change the speaker volume for this session.	У цьому сеансі гучність колонки можете змінювати лише ви.
-Only the host can change the speaker volume.	Змінювати гучність колонки може лише організатор.
 # Questions and forms
 Delete from Your Library?	Видалити з медіатеки?
 This will delete {0} from Your Library.	«{0}» буде видалено з вашої медіатеки.

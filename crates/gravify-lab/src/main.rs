@@ -92,6 +92,7 @@ fn run() -> Result<(), String> {
             "--right" => {
                 setup.right = Some(match value()?.as_str() {
                     "queue" => RightPanel::Queue,
+                    "jam" => RightPanel::Jam,
                     "playing" => RightPanel::NowPlaying,
                     "friends" => RightPanel::FriendActivity,
                     "devices" => RightPanel::Devices,

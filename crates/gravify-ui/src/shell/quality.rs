@@ -1,6 +1,6 @@
 //! Quality belongs to the device sidebar. Limits are supplied by playback, never inferred from the subscription.
 use crate::{
-    theme::{radius, Text, DARK, ELEVATED, GREEN},
+    theme::{radius, Text, DARK, GREEN, RAISED},
     widgets::{self, Fill, Size},
     words::t,
     Icon, View,
@@ -22,7 +22,7 @@ pub(crate) fn draw(ui: &mut Ui, v: &mut View) {
         ui.spacing = 0.;
         let card = ui.allocate(vec2(ui.available_width(), 72.)).shrink2(vec2(8., 0.));
         let link = super::hit(ui, v, "quality-current-device", card, true, t("Connect to a device"));
-        ui.painter().fill(card, *radius::PANEL, if link.hovered { ELEVATED.highlight } else { ELEVATED.base });
+        ui.painter().fill(card, *radius::PANEL, if link.hovered { RAISED.highlight } else { RAISED.base });
         let icon = match device.map(|d| d.kind.as_ref()) {
             Some("SPEAKER") => Icon::Speaker,
             Some("SMARTPHONE") => Icon::Phone,

@@ -654,6 +654,13 @@ pub(super) const WORDS: &[(&str, &str)] = &[
 
     // Jam
     ("Start a Jam", "Jam başlat"),
+    ("Starting a Jam needs Premium. With a link you can join one.", "Jam başlatmak için Premium gerekir. Bağlantıyla bir Jam'e katılabilirsin."),
+    ("A Jam is not available for this account.", "Bu hesapta Jam kullanılamıyor."),
+    ("This is not the link of a Jam.", "Bu bir Jam bağlantısı değil."),
+    ("Paste the link you were sent.", "Sana gönderilen bağlantıyı yapıştır."),
+    ("Join a Jam", "Jam'e katıl"),
+    ("On a phone the link opens Spotify. In gravify, your friends paste it in this panel.", "Telefonda bağlantı Spotify'ı açar. gravify'da arkadaşların onu bu panele yapıştırır."),
+    ("Link", "Bağlantı"),
     ("Guest", "Misafir"),
     ("Host", "Kurucu"),
     ("Join", "Katıl"),
@@ -690,7 +697,6 @@ pub(super) const WORDS: &[(&str, &str)] = &[
     ("Choose if you're joining in person", "Aynı yerdeyseniz bunu seç"),
     ("Auto-invite people nearby to a Jam", "Yakındaki kişileri Jam'e kendiliğinden davet et"),
     ("Let others change what's playing", "Başkaları çalanı değiştirebilsin"),
-    ("Let others change the volume", "Başkaları ses seviyesini değiştirebilsin"),
     ("You can start a Jam anytime by using the right-click menu.", "Sağ tık menüsünden istediğin zaman Jam başlatabilirsin."),
     ("Only the host can do this. You can right click on a track to add it to the queue.", "Bunu yalnızca kurucu yapabilir. Bir parçaya sağ tıklayıp sıraya ekleyebilirsin."),
     ("You’ve left the Jam.", "Jam'den ayrıldın."),
@@ -706,9 +712,6 @@ pub(super) const WORDS: &[(&str, &str)] = &[
     ("Only you can control what's playing now. Guests can still add to the Queue.", "Artık çalanı yalnızca sen yönetebilirsin. Misafirler sıraya eklemeye devam edebilir."),
     ("You can now control what's playing and add to the Queue.", "Artık çalanı yönetebilir ve sıraya ekleyebilirsin."),
     ("Only the host can control what's playing now. You can still add to the Queue.", "Artık çalanı yalnızca kurucu yönetebilir. Sıraya eklemeye devam edebilirsin."),
-    ("Everyone on this speaker can now change its volume.", "Artık bu hoparlördeki herkes ses seviyesini değiştirebilir."),
-    ("Only you can change the speaker volume for this session.", "Bu oturumda hoparlörün sesini yalnızca sen değiştirebilirsin."),
-    ("Only the host can change the speaker volume.", "Hoparlörün sesini yalnızca kurucu değiştirebilir."),
 
     // Questions and forms
     ("Delete from Your Library?", "Kitaplığından silinsin mi?"),

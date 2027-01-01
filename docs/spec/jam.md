@@ -257,6 +257,24 @@ Evidence: modules `18163`, `66713`, `57094`, `70867`.
 
 ---
 
+## Where gravify differs
+
+The official client has the Jam in the queue: faces, "Invite", a card with the code, the switches and the way out above
+the songs. People lost it there, and the card took half of the queue. In gravify a Jam has a right panel of its own.
+
+- The queue keeps one line: faces, whose Jam it is, how many take part. It opens the panel.
+- The top bar has a button for the panel. During a Jam it is green with the number of people. The theme Original has it
+  only during a Jam.
+- All of the strip below the player opens the panel, and "Jam" in the Create menu does so while a Jam goes on.
+- Without a Jam the panel starts one or takes a link. A pasted link is looked up at once, a typed one after Enter or
+  "Join". The question before joining is the same as for a link in the search.
+- Starting and joining open the panel. Messages about people who joined lead to it ("Manage").
+- There is no switch "Let others change the volume". Everybody in a Jam listens at their own volume, and a guest can always
+  change theirs.
+- It is not written to the settings as the open panel: after a start the Jam may be over.
+
+---
+
 ## 7. Open / Unconfirmed Points
 
 - Exact native Connect behavior when a guest sends play/pause/seek/volume while `queueOnlyMode: true` or `participantVolumeControl: "DISABLED"` (how native C++ translates restrictions to `playerApi` state and `SESSION_MESSAGE`).

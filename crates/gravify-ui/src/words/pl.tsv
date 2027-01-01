@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Nie udało się skopiować tego miksu. Spróbuj ponownie.
 # Jam
 Start a Jam	Rozpocznij Jam
+Starting a Jam needs Premium. With a link you can join one.	Aby rozpocząć Jam, potrzebujesz Premium. Z linkiem możesz do niego dołączyć.
+A Jam is not available for this account.	Jam nie jest dostępny dla tego konta.
+This is not the link of a Jam.	To nie jest link do Jamu.
+Paste the link you were sent.	Wklej otrzymany link.
+Join a Jam	Dołącz do Jamu
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Na telefonie link otwiera Spotify. W gravify znajomi wklejają go w tym panelu.
+Link	Link
 Guest	Gość
 Host	Gospodarz
 Join	Dołącz
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Wybierz, jeśli dołączasz zdalnie
 Choose if you're joining in person	Wybierz, jeśli jesteś na miejscu
 Auto-invite people nearby to a Jam	Automatycznie zapraszaj do Jamu osoby w pobliżu
 Let others change what's playing	Pozwól innym zmieniać muzykę
-Let others change the volume	Pozwól innym zmieniać głośność
 You can start a Jam anytime by using the right-click menu.	Jam możesz rozpocząć w każdej chwili z menu pod prawym przyciskiem myszy.
 Only the host can do this. You can right click on a track to add it to the queue.	To może zrobić tylko gospodarz. Możesz kliknąć utwór prawym przyciskiem myszy i dodać go do kolejki.
 You’ve left the Jam.	Nie jesteś już w Jamie.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Teraz wszyscy mog�
 Only you can control what's playing now. Guests can still add to the Queue.	Teraz tylko Ty sterujesz muzyką. Goście nadal mogą dodawać utwory do kolejki.
 You can now control what's playing and add to the Queue.	Możesz teraz sterować muzyką i dodawać utwory do kolejki.
 Only the host can control what's playing now. You can still add to the Queue.	Teraz tylko gospodarz steruje muzyką. Nadal możesz dodawać utwory do kolejki.
-Everyone on this speaker can now change its volume.	Teraz wszyscy przy tym głośniku mogą zmieniać jego głośność.
-Only you can change the speaker volume for this session.	W tej sesji tylko Ty możesz zmieniać głośność głośnika.
-Only the host can change the speaker volume.	Tylko gospodarz może zmieniać głośność głośnika.
 # Questions and forms
 Delete from Your Library?	Usunąć z biblioteki?
 This will delete {0} from Your Library.	Usuniemy „{0}” z Twojej biblioteki.

@@ -2,7 +2,7 @@
 use super::{music, people_header};
 use crate::{
     menus::{drag, Subject},
-    theme::{radius, Text, DARK, NOTICE, OVER_MEDIA, TINTED},
+    theme::{radius, Text, DARK, NOTICE, OVER_MEDIA, RAISED, TINTED},
     widgets::{self, Shape, TopBar},
     words::{t, told},
     Icon, View,
@@ -364,7 +364,7 @@ fn release(ui: &mut Ui, v: &mut View, item: &Release, area: Rect, lines: &Rows) 
     let body = Rect { min: area.min + vec2(0., 2.), max: area.max };
     let over = ui.pointer_in(area) || ui.ctx.shows_focus(id);
     if over {
-        ui.painter().fill(body, *radius::CARD, DARK.highlight);
+        ui.painter().fill(body, *radius::CARD, RAISED.base);
     }
     // It also stays around the row under the pointer.
     widgets::row_line(ui, area);

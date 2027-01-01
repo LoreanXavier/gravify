@@ -121,7 +121,6 @@ pub struct Session {
     pub members: Arc<[Member]>,
     pub capabilities: Capabilities,
     pub queue_only: bool,
-    pub volume: Option<bool>,
     pub paused: bool,
     pub jam_paused: bool,
     pub device: Text,
@@ -170,7 +169,6 @@ pub enum Request {
     Leave(Text),
     Remove { session: Text, member: Option<Text> },
     QueueOnly(bool),
-    Volume(bool),
     Broadcast { device: Text, on: bool },
 }
 #[derive(Clone, Debug, PartialEq, Eq)]

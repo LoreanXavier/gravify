@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Не удалось создать копию микса. Попробуйте ещё раз.
 # Jam
 Start a Jam	Начать Jam
+Starting a Jam needs Premium. With a link you can join one.	Чтобы начать Jam, нужна подписка Premium. По ссылке можно присоединиться.
+A Jam is not available for this account.	Jam недоступен для этого аккаунта.
+This is not the link of a Jam.	Это не ссылка на Jam.
+Paste the link you were sent.	Вставьте полученную ссылку.
+Join a Jam	Присоединиться к Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	На телефоне ссылка открывает Spotify. В gravify друзья вставляют её в эту панель.
+Link	Ссылка
 Guest	Гость
 Host	Организатор
 Join	Присоединиться
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Если вы подключаетесь уд�
 Choose if you're joining in person	Если вы находитесь рядом
 Auto-invite people nearby to a Jam	Автоматически приглашать в Jam тех, кто рядом
 Let others change what's playing	Разрешить другим менять музыку
-Let others change the volume	Разрешить другим менять громкость
 You can start a Jam anytime by using the right-click menu.	Начать Jam можно в любой момент из контекстного меню.
 Only the host can do this. You can right click on a track to add it to the queue.	Это может только организатор. Чтобы добавить трек в очередь, нажмите на него правой кнопкой мыши.
 You’ve left the Jam.	Вы вышли из Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Теперь вс�
 Only you can control what's playing now. Guests can still add to the Queue.	Теперь музыкой управляете только вы. Гости по-прежнему могут добавлять треки в очередь.
 You can now control what's playing and add to the Queue.	Теперь вы можете управлять музыкой и добавлять треки в очередь.
 Only the host can control what's playing now. You can still add to the Queue.	Теперь музыкой управляет только организатор. Вы по-прежнему можете добавлять треки в очередь.
-Everyone on this speaker can now change its volume.	Теперь все, кто слушает эту колонку, могут менять её громкость.
-Only you can change the speaker volume for this session.	В этом сеансе громкость колонки можете менять только вы.
-Only the host can change the speaker volume.	Менять громкость колонки может только организатор.
 # Questions and forms
 Delete from Your Library?	Удалить из медиатеки?
 This will delete {0} from Your Library.	Мы удалим «{0}» из вашей медиатеки.

@@ -421,7 +421,7 @@ fn panel_button(
     }
 }
 
-fn dot(ui: &mut Ui, area: Rect) {
+pub(crate) fn dot(ui: &mut Ui, area: Rect) {
     ui.painter().fill(
         rect(area.center().x - 2.0, area.max.y - 4.0, 4.0, 4.0),
         Corner::Circular(2.0),

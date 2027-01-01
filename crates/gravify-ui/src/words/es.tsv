@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	No se pudo duplicar este Mix. Inténtalo de nuevo.
 # Jam
 Start a Jam	Iniciar una Jam
+Starting a Jam needs Premium. With a link you can join one.	Para iniciar un Jam necesitas Premium. Con un enlace puedes unirte a uno.
+A Jam is not available for this account.	Jam no está disponible para esta cuenta.
+This is not the link of a Jam.	Este no es el enlace de un Jam.
+Paste the link you were sent.	Pega el enlace que te han enviado.
+Join a Jam	Unirse a un Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	En un teléfono, el enlace abre Spotify. En gravify, tus amigos lo pegan en este panel.
+Link	Enlace
 Guest	Invitado
 Host	Anfitrión
 Join	Unirse
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Elige esta opción si te unes a distancia
 Choose if you're joining in person	Elige esta opción si te unes en persona
 Auto-invite people nearby to a Jam	Invitar automáticamente a una Jam a personas cercanas
 Let others change what's playing	Permitir que otros cambien lo que suena
-Let others change the volume	Permitir que otros cambien el volumen
 You can start a Jam anytime by using the right-click menu.	Puedes iniciar una Jam cuando quieras desde el menú del clic derecho.
 Only the host can do this. You can right click on a track to add it to the queue.	Solo puede hacerlo el anfitrión. Haz clic derecho en una canción para añadirla a la cola.
 You’ve left the Jam.	Has salido de la Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Ahora todos pueden
 Only you can control what's playing now. Guests can still add to the Queue.	Ahora solo tú puedes controlar lo que suena. Los invitados aún pueden añadir a la cola.
 You can now control what's playing and add to the Queue.	Ahora puedes controlar lo que suena y añadir a la cola.
 Only the host can control what's playing now. You can still add to the Queue.	Ahora solo el anfitrión puede controlar lo que suena. Aún puedes añadir a la cola.
-Everyone on this speaker can now change its volume.	Ahora todos los que usan este altavoz pueden cambiar su volumen.
-Only you can change the speaker volume for this session.	Solo tú puedes cambiar el volumen del altavoz en esta sesión.
-Only the host can change the speaker volume.	Solo el anfitrión puede cambiar el volumen del altavoz.
 # Questions and forms
 Delete from Your Library?	¿Eliminar de Tu biblioteca?
 This will delete {0} from Your Library.	Se eliminará {0} de Tu biblioteca.

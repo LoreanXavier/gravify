@@ -130,7 +130,10 @@ impl Engine {
         ctx.theme.dark = now[0].shape.dark;
         if theme.style.backdrop == Kind::Playing && !self.backdrop.is_on() {
             // Without a song everything is drawn as on solid panels, to the last pixel.
-            now.iter_mut().for_each(|look| look.shape.clear = 0.);
+            now.iter_mut().for_each(|look| {
+                look.shape.clear = 0.;
+                *look = look.settled();
+            });
         }
         put(&now);
     }
@@ -187,7 +190,7 @@ impl Made {
                 look.shape.clear = *clear;
             }
         }
-        [page, side, of(&all.window), player, media, measured]
+        [page.settled(), side.settled(), of(&all.window), player.settled(), media.settled(), measured]
     }
 }
 

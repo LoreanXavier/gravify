@@ -150,6 +150,7 @@ fn content(ui: &mut Ui, v: &mut View, panel: RightPanel) {
         }
         RightPanel::FriendActivity => friends::draw(ui, v),
         RightPanel::Queue => queue::draw(ui, v),
+        RightPanel::Jam => crate::jam::panel(ui, v),
         RightPanel::EditTransition => edit_transition::draw(ui, v),
         _ => {}
     }
@@ -162,6 +163,9 @@ pub(crate) fn finish(v: &mut View) {
     if v.app.panels.right_panel.open() != Some(RightPanel::Queue) {
         v.local.queue = Default::default();
     }
+    if v.app.panels.right_panel.open() != Some(RightPanel::Jam) {
+        v.local.jam = Default::default();
+    }
     // After an advertisement the editor is back, with what was not saved yet.
     if !v.app.panels.right_panel.keeps(RightPanel::EditTransition) {
         v.local.edit_transition = Default::default();
@@ -169,7 +173,7 @@ pub(crate) fn finish(v: &mut View) {
     }
 }
 
-fn header(ui: &mut Ui, v: &mut View, title: &'static str) -> Rect {
+pub(crate) fn header(ui: &mut Ui, v: &mut View, title: &'static str) -> Rect {
     let area = ui.allocate(vec2(ui.available_width(), 64.0));
     if !title.is_empty() {
         v.write(ui, area.min + vec2(16.0, 21.0), t(title), Text::BodyBold, DARK.text);

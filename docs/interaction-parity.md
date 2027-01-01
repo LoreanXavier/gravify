@@ -44,7 +44,7 @@ Three facts apply to many rows and are not repeated in each:
 | Queue and Recently played | 28 | 0 | 0 | 0 | 3 |
 | Devices | 13 | 0 | 0 | 0 | 0 |
 | Listening activity | 10 | 0 | 0 | 0 | 1 |
-| Jam | 6 | 0 | 0 | 0 | 0 |
+| Jam | 2 | 0 | 4 | 0 | 0 |
 | Track rows | 36 | 7 | 2 | 0 | 2 |
 | Playlist and Liked Songs | 37 | 1 | 2 | 1 | 0 |
 | Album | 16 | 0 | 1 | 1 | 0 |
@@ -64,7 +64,7 @@ Three facts apply to many rows and are not repeated in each:
 | Middle button scrolling | 6 | 0 | 0 | 0 | 2 |
 | Window, tray and taskbar | 10 | 1 | 1 | 0 | 1 |
 | Sign-in | 0 | 0 | 2 | 0 | 0 |
-| **All 629 rows** | 559 | 26 | 25 | 3 | 16 |
+| **All 629 rows** | 555 | 26 | 29 | 3 | 16 |
 
 ## Navigation bar
 
@@ -410,12 +410,12 @@ Three facts apply to many rows and are not repeated in each:
 
 | Control | Context | Input | Code | Official result | gravify result | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| J1 Any entry point | allowed | click | `18163` | Starts, copies the link, message, opens the queue | Same | matches (walk: `j1_start_from_playlist_menu`) |
+| J1 Any entry point | allowed | click | `18163` | Starts, copies the link, message, opens the queue | The same, but opens the panel of the Jam (`jam.md`, "Where gravify differs") | differs: by design (walk: `j1_start_from_playlist_menu`) |
 | J2 Invitation link | any | open | `58870` | Goes to `/` and opens the join window | Same | matches (walk: `j2_open_link_then_explicitly_join_or_cancel`) |
-| J3 Queue header: avatars, Invite, End, Leave, `×` | in a Jam | click | `66713` | Members, invitation card, asks before ending | Same | matches (walk: `j3_invite_card_copy_end_and_leave`) |
-| J4 Host switches | host | click | `66713` | Change who may control, message | Same | matches (walk: `j4_host_permissions_and_guest_queue_only`) |
+| J3 Queue header: avatars, Invite, End, Leave, `×` | in a Jam | click | `66713` | Members, invitation card, asks before ending | One line in the queue that opens the panel of the Jam. Members, card and the way out are there | differs: by design (walk: `j3_invite_card_copy_end_and_leave`) |
+| J4 Host switches | host | click | `66713` | Change who may control, message | The same without the switch for the volume: everybody listens at their own | differs: by design (walk: `j4_host_permissions_and_guest_queue_only`) |
 | J5 Member | in a Jam | click, right click, Remove | `33069` | Profile, user menu, asks | Same | matches (walk: `j5_guest_profile_menu_and_removal`) |
-| J6 Connect bar: Jam part | in a Jam | click | `37089` | Opens the queue | Same | matches (walk: `j6_connect_bar_reopens_shared_queue`) |
+| J6 Connect bar: Jam part | in a Jam | click | `37089` | Opens the queue | Opens the panel of the Jam | differs: by design (walk: `j6_every_way_leads_back_to_the_jam`) |
 
 ## Track rows
 

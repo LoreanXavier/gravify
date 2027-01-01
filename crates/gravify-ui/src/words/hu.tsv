@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	A mixet nem sikerült lemásolni. Próbáld újra.
 # Jam
 Start a Jam	Jam indítása
+Starting a Jam needs Premium. With a link you can join one.	Jam indításához Premium kell. Egy linkkel csatlakozhatsz egyhez.
+A Jam is not available for this account.	A Jam nem érhető el ehhez a fiókhoz.
+This is not the link of a Jam.	Ez nem egy Jam linkje.
+Paste the link you were sent.	Illeszd be a linket, amit kaptál.
+Join a Jam	Csatlakozás egy Jamhez
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Telefonon a link a Spotifyt nyitja meg. A gravifyban a barátaid ezen a panelen illesztik be.
+Link	Link
 Guest	Vendég
 Host	Házigazda
 Join	Csatlakozás
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Válaszd ezt, ha távolról csatlakozol
 Choose if you're joining in person	Válaszd ezt, ha ott vagy a helyszínen
 Auto-invite people nearby to a Jam	A közelben lévők automatikus meghívása a Jambe
 Let others change what's playing	Mások is választhatnak zenét
-Let others change the volume	Mások is módosíthatják a hangerőt
 You can start a Jam anytime by using the right-click menu.	Jamet bármikor indíthatsz a jobb gombos menüből.
 Only the host can do this. You can right click on a track to add it to the queue.	Ezt csak a házigazda teheti meg. Kattints jobb gombbal egy dalra, és add hozzá a várólistához.
 You’ve left the Jam.	Kiléptél a Jamből.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Mostantól mindenk
 Only you can control what's playing now. Guests can still add to the Queue.	Mostantól csak te irányíthatod a lejátszást. A vendégek továbbra is bővíthetik a várólistát.
 You can now control what's playing and add to the Queue.	Mostantól te is irányíthatod a lejátszást, és bővítheted a várólistát.
 Only the host can control what's playing now. You can still add to the Queue.	Mostantól csak a házigazda irányíthatja a lejátszást. A várólistát továbbra is bővítheted.
-Everyone on this speaker can now change its volume.	Mostantól a hangszóró minden használója módosíthatja a hangerőt.
-Only you can change the speaker volume for this session.	Ebben a munkamenetben csak te módosíthatod a hangszóró hangerejét.
-Only the host can change the speaker volume.	Csak a házigazda módosíthatja a hangszóró hangerejét.
 # Questions and forms
 Delete from Your Library?	Törlöd a könyvtárból?
 This will delete {0} from Your Library.	Ezzel törlődik a könyvtáradból: {0}.

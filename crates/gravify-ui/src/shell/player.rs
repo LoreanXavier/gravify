@@ -924,7 +924,9 @@ pub(super) fn connect(ctx: &mut Context, v: &mut View, order: Order, bar: Rect) 
                 - remote.map_or(inset, |d| {
                     v.text(ui, &d.name, Text::SmallBold).size.x.min(area.width() * 0.5) + 48. + inset
                 });
-            crate::jam::inline(ui, v, rect(right - 180., area.min.y, 180., area.height()), true);
+            // All of the strip leads to the Jam. With another device it ends where the name of that begins.
+            let start = if crate::theme::is_original() { right - 180. } else { area.min.x + inset };
+            crate::jam::inline(ui, v, Rect { min: vec2(start, area.min.y), max: vec2(right, area.max.y) }, true);
             device.min.x = right + 8.;
             if remote.is_some() {
                 ui.painter().fill(rect(right, area.min.y + 4., 1., 16.), 0., colors.text);

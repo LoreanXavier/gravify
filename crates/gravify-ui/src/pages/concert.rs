@@ -2,7 +2,7 @@
 use super::music;
 use crate::menus::Subject;
 use crate::theme::{
-    radius, Text, ACCENT, DARK, ELEVATED, EVENT_TILE, GREEN, LEAD_SHADE, OUTLINE, TICKET_LOGO, TICKET_ROW,
+    radius, Text, ACCENT, DARK, EVENT_TILE, GREEN, LEAD_SHADE, OUTLINE, RAISED, TICKET_LOGO, TICKET_ROW,
 };
 use crate::view::View;
 use crate::widgets::{self, Shelf, TopBar};
@@ -546,7 +546,7 @@ fn small_print(ui: &mut Ui, v: &mut View) {
 
 /// A picture with a name on it. The picture is `images`, darker towards the name.
 fn named_picture(ui: &mut Ui, v: &mut View, area: Rect, images: &ImageSet) {
-    ui.painter().fill(area, *radius::PANEL, ELEVATED.base);
+    ui.painter().fill(area, *radius::PANEL, RAISED.base);
     widgets::picture_plain(ui, v, area, images, *radius::PANEL);
     let [top, middle, bottom] = LEAD_SHADE;
     let clip = ui.clip;

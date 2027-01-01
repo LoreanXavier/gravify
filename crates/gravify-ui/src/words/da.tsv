@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mikset kunne ikke duplikeres. Prøv igen.
 # Jam
 Start a Jam	Start en Jam
+Starting a Jam needs Premium. With a link you can join one.	Du skal have Premium for at starte et Jam. Med et link kan du deltage i et.
+A Jam is not available for this account.	Jam er ikke tilgængeligt for denne konto.
+This is not the link of a Jam.	Det er ikke et link til et Jam.
+Paste the link you were sent.	Indsæt det link, du har fået.
+Join a Jam	Deltag i et Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	På en telefon åbner linket Spotify. I gravify indsætter dine venner det i dette panel.
+Link	Link
 Guest	Gæst
 Host	Vært
 Join	Deltag
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Vælg dette, hvis du er med på afstand
 Choose if you're joining in person	Vælg dette, hvis du er til stede
 Auto-invite people nearby to a Jam	Inviter automatisk folk i nærheden til en Jam
 Let others change what's playing	Lad andre ændre, hvad der afspilles
-Let others change the volume	Lad andre ændre lydstyrken
 You can start a Jam anytime by using the right-click menu.	Du kan altid starte en Jam fra højreklikmenuen.
 Only the host can do this. You can right click on a track to add it to the queue.	Det kan kun værten gøre. Du kan højreklikke på en sang for at føje den til køen.
 You’ve left the Jam.	Du har forladt denne Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Alle kan nu styre,
 Only you can control what's playing now. Guests can still add to the Queue.	Kun du kan nu styre, hvad der afspilles. Gæster kan stadig føje til køen.
 You can now control what's playing and add to the Queue.	Du kan nu styre, hvad der afspilles, og føje til køen.
 Only the host can control what's playing now. You can still add to the Queue.	Kun værten kan nu styre, hvad der afspilles. Du kan stadig føje til køen.
-Everyone on this speaker can now change its volume.	Alle på denne højttaler kan nu ændre lydstyrken.
-Only you can change the speaker volume for this session.	Kun du kan ændre højttalerens lydstyrke i denne Jam.
-Only the host can change the speaker volume.	Kun værten kan ændre højttalerens lydstyrke.
 # Questions and forms
 Delete from Your Library?	Vil du slette fra Dit bibliotek?
 This will delete {0} from Your Library.	Det sletter {0} fra Dit bibliotek.

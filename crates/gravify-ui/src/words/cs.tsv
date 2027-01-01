@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mix se nepodařilo zkopírovat. Zkus to znovu.
 # Jam
 Start a Jam	Spustit Jam
+Starting a Jam needs Premium. With a link you can join one.	K zahájení Jamu potřebuješ Premium. S odkazem se můžeš k některému připojit.
+A Jam is not available for this account.	Jam není pro tento účet dostupný.
+This is not the link of a Jam.	Tohle není odkaz na Jam.
+Paste the link you were sent.	Vlož odkaz, který ti někdo poslal.
+Join a Jam	Připojit se k Jamu
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	V telefonu odkaz otevře Spotify. V gravify ho přátelé vloží do tohoto panelu.
+Link	Odkaz
 Guest	Host
 Host	Hostitel
 Join	Připojit se
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Zvol, pokud se připojuješ na dálku
 Choose if you're joining in person	Zvol, pokud jsi na místě
 Auto-invite people nearby to a Jam	Automaticky zvát do Jamu lidi v okolí
 Let others change what's playing	Povolit ostatním měnit hudbu
-Let others change the volume	Povolit ostatním měnit hlasitost
 You can start a Jam anytime by using the right-click menu.	Jam můžeš spustit kdykoli z nabídky pod pravým tlačítkem myši.
 Only the host can do this. You can right click on a track to add it to the queue.	Tohle může jen hostitel. Skladbu můžeš přidat do fronty kliknutím pravým tlačítkem.
 You’ve left the Jam.	Už nejsi v Jamu.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Teď můžou všic
 Only you can control what's playing now. Guests can still add to the Queue.	Hudbu teď ovládáš jen ty. Hosté můžou dál přidávat skladby do fronty.
 You can now control what's playing and add to the Queue.	Teď můžeš ovládat hudbu a přidávat skladby do fronty.
 Only the host can control what's playing now. You can still add to the Queue.	Hudbu teď ovládá jen hostitel. Skladby můžeš do fronty přidávat dál.
-Everyone on this speaker can now change its volume.	Hlasitost tohoto reproduktoru teď můžou měnit všichni, kdo ho používají.
-Only you can change the speaker volume for this session.	V této relaci můžeš hlasitost reproduktoru měnit jen ty.
-Only the host can change the speaker volume.	Hlasitost reproduktoru může měnit jen hostitel.
 # Questions and forms
 Delete from Your Library?	Smazat z knihovny?
 This will delete {0} from Your Library.	Smažeme „{0}“ z tvé knihovny.

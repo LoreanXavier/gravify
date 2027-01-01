@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Mixen kunde inte dupliceras. Försök igen.
 # Jam
 Start a Jam	Starta ett Jam
+Starting a Jam needs Premium. With a link you can join one.	Du behöver Premium för att starta ett Jam. Med en länk kan du gå med i ett.
+A Jam is not available for this account.	Jam är inte tillgängligt för det här kontot.
+This is not the link of a Jam.	Det här är inte länken till ett Jam.
+Paste the link you were sent.	Klistra in länken du har fått.
+Join a Jam	Gå med i ett Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	På en telefon öppnar länken Spotify. I gravify klistrar dina vänner in den i den här panelen.
+Link	Länk
 Guest	Gäst
 Host	Värd
 Join	Gå med
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Välj det här om du är med på distans
 Choose if you're joining in person	Välj det här om du är på plats
 Auto-invite people nearby to a Jam	Bjud automatiskt in personer i närheten till ett Jam
 Let others change what's playing	Låt andra ändra vad som spelas
-Let others change the volume	Låt andra ändra volymen
 You can start a Jam anytime by using the right-click menu.	Du kan starta ett Jam när som helst från högerklicksmenyn.
 Only the host can do this. You can right click on a track to add it to the queue.	Bara värden kan göra detta. Du kan högerklicka på en låt för att lägga till den i kön.
 You’ve left the Jam.	Du har lämnat Jammet.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Alla kan nu styra 
 Only you can control what's playing now. Guests can still add to the Queue.	Nu är det bara du som kan styra vad som spelas. Gäster kan fortfarande lägga till i kön.
 You can now control what's playing and add to the Queue.	Du kan nu styra vad som spelas och lägga till i kön.
 Only the host can control what's playing now. You can still add to the Queue.	Nu är det bara värden som kan styra vad som spelas. Du kan fortfarande lägga till i kön.
-Everyone on this speaker can now change its volume.	Alla på den här högtalaren kan nu ändra volymen.
-Only you can change the speaker volume for this session.	I det här Jammet är det bara du som kan ändra högtalarens volym.
-Only the host can change the speaker volume.	Bara värden kan ändra högtalarens volym.
 # Questions and forms
 Delete from Your Library?	Vill du radera från Ditt bibliotek?
 This will delete {0} from Your Library.	{0} raderas från Ditt bibliotek.

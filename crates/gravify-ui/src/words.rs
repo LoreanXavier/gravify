@@ -629,14 +629,6 @@ pub fn message(m: &Message) -> Cow<'static, str> {
                     (false, true) => "Only the host can control what's playing now. You can still add to the Queue.",
                 })
                 .into(),
-                Volume { host, on } => t(if *on {
-                    "Everyone on this speaker can now change its volume."
-                } else if *host {
-                    "Only you can change the speaker volume for this session."
-                } else {
-                    "Only the host can change the speaker volume."
-                })
-                .into(),
             };
         }
         Message::PlaylistUnfinished(name) => {

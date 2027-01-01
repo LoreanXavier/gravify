@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Không thể nhân bản Mix này. Vui lòng thử lại.
 # Jam
 Start a Jam	Bắt đầu Jam
+Starting a Jam needs Premium. With a link you can join one.	Bạn cần Premium để bắt đầu Jam. Có liên kết thì bạn có thể tham gia.
+A Jam is not available for this account.	Tài khoản này không dùng được Jam.
+This is not the link of a Jam.	Đây không phải là liên kết của một Jam.
+Paste the link you were sent.	Dán liên kết bạn nhận được.
+Join a Jam	Tham gia một Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Trên điện thoại, liên kết sẽ mở Spotify. Trong gravify, bạn bè dán liên kết vào bảng này.
+Link	Liên kết
 Guest	Khách
 Host	Chủ phiên
 Join	Tham gia
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Chọn nếu bạn tham gia từ xa
 Choose if you're joining in person	Chọn nếu bạn tham gia trực tiếp
 Auto-invite people nearby to a Jam	Tự động mời người ở gần vào Jam
 Let others change what's playing	Cho phép người khác thay đổi nội dung đang phát
-Let others change the volume	Cho phép người khác thay đổi âm lượng
 You can start a Jam anytime by using the right-click menu.	Bạn có thể bắt đầu Jam bất cứ lúc nào từ menu chuột phải.
 Only the host can do this. You can right click on a track to add it to the queue.	Chỉ chủ phiên mới làm được việc này. Bạn có thể nhấp chuột phải vào bản nhạc để thêm vào danh sách chờ.
 You’ve left the Jam.	Bạn đã rời Jam.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Giờ mọi ngư�
 Only you can control what's playing now. Guests can still add to the Queue.	Giờ chỉ bạn mới điều khiển được nội dung phát. Khách vẫn có thể thêm vào danh sách chờ.
 You can now control what's playing and add to the Queue.	Giờ bạn có thể điều khiển nội dung phát và thêm vào danh sách chờ.
 Only the host can control what's playing now. You can still add to the Queue.	Giờ chỉ chủ phiên mới điều khiển được nội dung phát. Bạn vẫn có thể thêm vào danh sách chờ.
-Everyone on this speaker can now change its volume.	Giờ mọi người dùng loa này đều có thể thay đổi âm lượng của loa.
-Only you can change the speaker volume for this session.	Chỉ bạn mới thay đổi được âm lượng loa trong phiên này.
-Only the host can change the speaker volume.	Chỉ chủ phiên mới thay đổi được âm lượng loa.
 # Questions and forms
 Delete from Your Library?	Xóa khỏi Thư viện?
 This will delete {0} from Your Library.	{0} sẽ bị xóa khỏi Thư viện.

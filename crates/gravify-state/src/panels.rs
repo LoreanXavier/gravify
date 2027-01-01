@@ -42,6 +42,7 @@ pub enum RightPanel {
     NowPlaying,
     FriendActivity,
     Queue,
+    Jam,
     Devices,
     Puffin,
     EditTransition,
@@ -148,7 +149,7 @@ impl RightPanelState {
             PlayingKind::Ad => {
                 let before = self.open;
                 self.go(Some(NowPlaying));
-                if matches!(before, None | Some(FriendActivity | Devices | EditTransition)) {
+                if matches!(before, None | Some(FriendActivity | Devices | EditTransition | Jam)) {
                     self.before_ad = Some(before);
                 }
             }
@@ -304,7 +305,8 @@ impl Panels {
             left: self.left,
             left_default: Some(chosen.left_default),
             left_expanded: Some(chosen.left_expanded),
-            right: self.right_panel.open(),
+            // An older version would not know this one, and after a start the Jam may be over.
+            right: self.right_panel.open().filter(|p| *p != RightPanel::Jam),
             right_width: Some(chosen.right_width),
         }
     }

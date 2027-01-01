@@ -100,6 +100,9 @@ With `"backdrop": "picture"` gravify measures the darkest and the lightest place
 that can still be seen is spread over the rest of the slider. So a light picture is seen in full behind light panels, and
 about a third of it behind dark ones.
 
+On panels that let a background through, cards, fields and lit rows are as clear as the panel: they are as much lighter
+or darker than it as `raised` and `hover` are on a solid one. Menus and windows stay solid.
+
 Values out of range are brought into it. The path of an own picture never gets into an exported file.
 
 "Accent from the playing cover" is a setting and works with every theme.

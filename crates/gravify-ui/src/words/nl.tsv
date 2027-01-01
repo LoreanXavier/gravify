@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Deze mix kon niet worden gedupliceerd. Probeer het nog eens.
 # Jam
 Start a Jam	Jam starten
+Starting a Jam needs Premium. With a link you can join one.	Je hebt Premium nodig om een Jam te starten. Met een link kun je meedoen.
+A Jam is not available for this account.	Jam is niet beschikbaar voor dit account.
+This is not the link of a Jam.	Dit is geen link van een Jam.
+Paste the link you were sent.	Plak de link die je hebt gekregen.
+Join a Jam	Meedoen aan een Jam
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Op een telefoon opent de link Spotify. In gravify plakken je vrienden hem in dit paneel.
+Link	Link
 Guest	Gast
 Host	Host
 Join	Meedoen
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Kies dit als je op afstand meedoet
 Choose if you're joining in person	Kies dit als je er zelf bij bent
 Auto-invite people nearby to a Jam	Mensen in de buurt automatisch uitnodigen voor een Jam
 Let others change what's playing	Anderen mogen wijzigen wat er speelt
-Let others change the volume	Anderen mogen het volume wijzigen
 You can start a Jam anytime by using the right-click menu.	Met een rechtermuisklik kun je altijd een Jam starten.
 Only the host can do this. You can right click on a track to add it to the queue.	Dat kan alleen de host. Klik met rechts op een nummer om het aan de wachtrij toe te voegen.
 You’ve left the Jam.	Je hebt de Jam verlaten.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Iedereen kan nu be
 Only you can control what's playing now. Guests can still add to the Queue.	Alleen jij kunt nu bepalen wat er speelt. Gasten kunnen nog wel dingen aan de wachtrij toevoegen.
 You can now control what's playing and add to the Queue.	Je kunt nu bepalen wat er speelt en dingen aan de wachtrij toevoegen.
 Only the host can control what's playing now. You can still add to the Queue.	Alleen de host kan nu bepalen wat er speelt. Je kunt nog wel dingen aan de wachtrij toevoegen.
-Everyone on this speaker can now change its volume.	Iedereen op deze speaker kan nu het volume wijzigen.
-Only you can change the speaker volume for this session.	In deze Jam kun alleen jij het volume van de speaker wijzigen.
-Only the host can change the speaker volume.	Alleen de host kan het volume van de speaker wijzigen.
 # Questions and forms
 Delete from Your Library?	Verwijderen uit je bibliotheek?
 This will delete {0} from Your Library.	Hiermee verwijder je {0} uit je bibliotheek.

@@ -237,7 +237,7 @@ fn footer(ui: &mut Ui, v: &mut View, a: &AlbumPage, dedicated: bool) {
         ui.painter().fill(
             area,
             *crate::theme::radius::BASE,
-            if r.hovered { crate::theme::TINTED.base } else { crate::theme::ELEVATED.highlight },
+            if r.hovered { crate::theme::TINTED.base } else { crate::theme::RAISED.highlight },
         );
         v.write(ui, area.min + vec2(16., 10.), &label, Text::SmallBold, DARK.text);
         ui.painter().icon(

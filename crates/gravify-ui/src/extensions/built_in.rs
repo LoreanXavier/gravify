@@ -5,7 +5,7 @@ use super::manage::line;
 use crate::job::{Job, Progress};
 use crate::menus::Subject;
 use crate::singing::score::is_pause;
-use crate::theme::{radius, Text, ACCENT, DARK, ELEVATED, GREEN, TINTED};
+use crate::theme::{radius, Text, ACCENT, DARK, GREEN, RAISED, TINTED};
 use crate::widgets::{self, Entry, Fill, Size};
 use crate::words::{clock, count, percent, put, t};
 use crate::{Icon, View};
@@ -155,7 +155,7 @@ fn card(ui: &mut Ui, v: &mut View, area: Rect, one: BuiltIn, words: &Words) {
     if r.hovered {
         ui.ctx.cursor = rust_glass::context::Cursor::Pointer;
     }
-    ui.painter().fill(area, *radius::CARD, if r.hovered { ELEVATED.highlight } else { ELEVATED.base });
+    ui.painter().fill(area, *radius::CARD, if r.hovered { RAISED.highlight } else { RAISED.base });
     let lit = crate::motion::fade(ui.ctx, id, on, crate::motion::CONTROL_MS, crate::motion::Curve::PRODUCTIVE);
     let tile = rect(area.min.x + 12., area.min.y + 12., 40., 40.);
     ui.painter().fill(tile, *radius::BASE, TINTED.base.lerp(*GREEN, lit));

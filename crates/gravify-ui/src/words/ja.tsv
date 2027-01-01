@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	このミックスを複製できませんでした。もう一度お試しください。
 # Jam
 Start a Jam	Jamを開始
+Starting a Jam needs Premium. With a link you can join one.	Jamを始めるにはPremiumが必要です。リンクがあれば参加できます。
+A Jam is not available for this account.	このアカウントではJamを利用できません。
+This is not the link of a Jam.	これはJamのリンクではありません。
+Paste the link you were sent.	受け取ったリンクを貼り付けてください。
+Join a Jam	Jamに参加
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	スマホではリンクからSpotifyが開きます。gravifyでは、友だちがこのパネルに貼り付けます。
+Link	リンク
 Guest	ゲスト
 Host	ホスト
 Join	参加
@@ -652,7 +659,6 @@ Choose if you're joining remotely	離れた場所から参加する場合はこ�
 Choose if you're joining in person	同じ場所で参加する場合はこちら
 Auto-invite people nearby to a Jam	近くの人をJamに自動で招待
 Let others change what's playing	ほかの人が再生中の曲を変更できるようにする
-Let others change the volume	ほかの人が音量を変更できるようにする
 You can start a Jam anytime by using the right-click menu.	右クリックメニューから、いつでもJamを始められます。
 Only the host can do this. You can right click on a track to add it to the queue.	この操作はホストだけができます。トラックを右クリックすると、キューに追加できます。
 You’ve left the Jam.	Jamから退出しました。
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	全員が再生を
 Only you can control what's playing now. Guests can still add to the Queue.	再生を操作できるのはあなただけになりました。ゲストは引き続きキューに追加できます。
 You can now control what's playing and add to the Queue.	再生を操作したり、キューに追加したりできるようになりました。
 Only the host can control what's playing now. You can still add to the Queue.	再生を操作できるのはホストだけになりました。引き続きキューに追加できます。
-Everyone on this speaker can now change its volume.	このスピーカーを使っている全員が音量を変更できるようになりました。
-Only you can change the speaker volume for this session.	このセッションでスピーカーの音量を変更できるのは、あなただけです。
-Only the host can change the speaker volume.	スピーカーの音量を変更できるのはホストだけです。
 # Questions and forms
 Delete from Your Library?	マイライブラリから削除しますか？
 This will delete {0} from Your Library.	{0}をマイライブラリから削除します。

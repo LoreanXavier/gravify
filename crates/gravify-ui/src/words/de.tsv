@@ -616,6 +616,13 @@ We're having trouble saving this transition. Please check your connection and tr
 Couldn't duplicate this mix. Please try again.	Dieser Mix konnte nicht dupliziert werden. Bitte versuche es noch mal.
 # Jam
 Start a Jam	Jam starten
+Starting a Jam needs Premium. With a link you can join one.	Zum Starten eines Jams brauchst du Premium. Mit einem Link kannst du bei einem mitmachen.
+A Jam is not available for this account.	Ein Jam ist für dieses Konto nicht verfügbar.
+This is not the link of a Jam.	Das ist kein Link zu einem Jam.
+Paste the link you were sent.	Füge den Link ein, den du bekommen hast.
+Join a Jam	Bei einem Jam mitmachen
+On a phone the link opens Spotify. In gravify, your friends paste it in this panel.	Auf dem Handy öffnet der Link Spotify. In gravify fügen ihn deine Freunde in diesem Bereich ein.
+Link	Link
 Guest	Gast
 Host	Host
 Join	Beitreten
@@ -652,7 +659,6 @@ Choose if you're joining remotely	Wähle das, wenn du von woanders mithörst
 Choose if you're joining in person	Wähle das, wenn du vor Ort mithörst
 Auto-invite people nearby to a Jam	Leute in der Nähe automatisch zum Jam einladen
 Let others change what's playing	Andere dürfen ändern, was läuft
-Let others change the volume	Andere dürfen die Lautstärke ändern
 You can start a Jam anytime by using the right-click menu.	Über das Rechtsklick-Menü kannst du jederzeit einen Jam starten.
 Only the host can do this. You can right click on a track to add it to the queue.	Das kann nur der Host. Mit einem Rechtsklick auf einen Titel kannst du ihn zur Warteschlange hinzufügen.
 You’ve left the Jam.	Du hast den Jam verlassen.
@@ -668,9 +674,6 @@ Everyone can now control what's playing and add to the Queue.	Alle können jetzt
 Only you can control what's playing now. Guests can still add to the Queue.	Nur du kannst jetzt steuern, was läuft. Gäste können weiter zur Warteschlange hinzufügen.
 You can now control what's playing and add to the Queue.	Du kannst jetzt steuern, was läuft, und zur Warteschlange hinzufügen.
 Only the host can control what's playing now. You can still add to the Queue.	Nur der Host kann jetzt steuern, was läuft. Du kannst weiter zur Warteschlange hinzufügen.
-Everyone on this speaker can now change its volume.	Alle an diesem Lautsprecher können jetzt die Lautstärke ändern.
-Only you can change the speaker volume for this session.	In diesem Jam kannst nur du die Lautstärke des Lautsprechers ändern.
-Only the host can change the speaker volume.	Nur der Host kann die Lautstärke des Lautsprechers ändern.
 # Questions and forms
 Delete from Your Library?	Aus Bibliothek löschen?
 This will delete {0} from Your Library.	{0} wird damit aus deiner Bibliothek gelöscht.

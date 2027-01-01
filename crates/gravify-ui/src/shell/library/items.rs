@@ -287,7 +287,7 @@ impl Sidebar {
         let ground = match (r.held, selected) {
             (true, _) => DARK.press,
             (_, true) => Color::TRANSPARENT,
-            _ => DARK.highlight,
+            _ => RAISED.base,
         };
         let lit = if m.layout.grid() || m.rail {
             let lit = hover::fade(ui.ctx, id, hovered);

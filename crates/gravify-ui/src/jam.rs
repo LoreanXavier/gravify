@@ -1,20 +1,25 @@
-//! The active Jam shares the queue, including its scroll position and focus scope.
+//! A Jam has a panel of its own. The queue, the strip below the player and the top bar lead to it.
 use crate::{
-    theme::{self, Text, DARK, ELEVATED, FRAME, GREEN},
+    theme::{self, Text, DARK, ELEVATED, FRAME, GREEN, RAISED, TEXT_NEGATIVE},
     widgets::{self, Fill, Shape, Size},
     words::{put, t},
     Icon, View,
 };
 use gravify_model::{
-    jam::{Member, Session, Tier, Token},
+    jam::{Invite, Member, Session, Tier, Token},
     Image, ImageSet, Uri, UriKind,
 };
 use gravify_state::{
     jam::{Intent, Prompt},
-    Action, Command,
+    Action, Command, RightPanel,
 };
 use qrcodegen::{QrCode, QrCodeEcc};
-use rust_glass::prelude::*;
+use rust_glass::{prelude::*, text::TextAlign};
+
+/// The room beside everything in the panel, and inside of its cards.
+const SIDE: f32 = 16.;
+/// The white square with the code.
+const CODE: f32 = 124.;
 
 fn button(ui: &mut Ui, v: &mut View, at: Vec2, label: &'static str, mark: &'static str, fill: Fill) -> bool {
     let r = widgets::button(ui, v, mark, at, t(label), fill, Size::Small);
@@ -30,7 +35,8 @@ fn name(m: &Member) -> &str {
 }
 fn face(ui: &mut Ui, v: &mut View, m: &Member, center: Vec2, d: f32) {
     let a = Rect::from_center_size(center, Vec2::splat(d));
-    ui.painter().fill(a.expand(1.0), d, DARK.base);
+    // The ring keeps those who overlap apart.
+    ui.painter().fill(a.expand(1.5), d, DARK.base);
     let images = m
         .image
         .as_ref()
@@ -38,6 +44,9 @@ fn face(ui: &mut Ui, v: &mut View, m: &Member, center: Vec2, d: f32) {
         .map(|url| ImageSet::from_vec(vec![Image::new(url.clone(), None, None)]))
         .unwrap_or_default();
     widgets::picture(ui, v, a, &images, UriKind::User, Shape::Round);
+}
+fn width_of_faces(s: &Session, d: f32) -> f32 {
+    d * (1. + 0.74 * (s.members.len().clamp(1, 4) - 1) as f32)
 }
 fn faces(ui: &mut Ui, v: &mut View, s: &Session, a: Rect, d: f32) {
     let mut x = a.min.x + d / 2.;
@@ -69,22 +78,59 @@ fn hit(ui: &mut Ui, v: &mut View, a: Rect, mark: &'static str, label: &str) -> b
 
 pub(crate) fn inline(ui: &mut Ui, v: &mut View, a: Rect, bar: bool) {
     let Some(s) = &v.app.jam.session else { return };
-    let title = put("{0}’s Jam", s.owner().map_or(t("Guest"), name));
+    let title = title(s);
     let d = if bar { 18. } else { 24. };
-    let w = d * (1.0 + 0.74 * (s.members.len().min(4).saturating_sub(1) as f32)) + 8.;
+    let w = width_of_faces(s, d) + 8.;
     let label = v.fit(ui, &title, Text::SmallBold, a.width() - w);
-    let mut a = a;
+    let mut place = a;
     if bar {
-        a.min.x = (a.max.x - w - label.size.x).max(a.min.x);
+        // In the middle of its strip, in the original at the end of it.
+        let wide = w + label.size.x;
+        place.min.x = if theme::is_original() { a.max.x - wide } else { a.center().x - wide / 2. }.max(a.min.x);
     }
-    faces(ui, v, s, a, d);
+    faces(ui, v, s, place, d);
     ui.painter().text(
-        vec2(a.min.x + w, a.center().y - label.size.y / 2.),
+        vec2(place.min.x + w, a.center().y - label.size.y / 2.),
         &label,
         if bar { theme::ACCENT.text } else { DARK.text },
     );
     if hit(ui, v, a, if bar { "connect-bar-jam" } else { "device-picker-jam" }, &title) {
-        v.act(Action::Jam(Intent::Members(false)));
+        v.act(Action::Jam(Intent::Show));
+    }
+}
+
+/// The button of the Jam in the top bar. While one goes on it says so and how many take part.
+pub(crate) fn top_width(ui: &mut Ui, v: &View) -> f32 {
+    match &v.app.jam.session {
+        Some(s) => 46. + v.text(ui, &s.members.len().to_string(), Text::SmallBold).size.x,
+        // The original has none, it shows one only while there is something to come back to.
+        None if theme::is_original() || v.app.jam.tier == Tier::None => 0.,
+        None => 32.,
+    }
+}
+pub(crate) fn top(ui: &mut Ui, v: &mut View, a: Rect) {
+    let session = v.app.jam.session.clone();
+    let open = v.app.panels.right_panel.open() == Some(RightPanel::Jam);
+    let enabled = !v.app.panels.right_panel.is_locked();
+    let tip = session.as_deref().map_or(t("Jam").to_owned(), title);
+    let r = crate::shell::hit(ui, v, "jam-button", a, enabled, &tip);
+    let at = vec2(a.min.x + 16., a.center().y);
+    if let Some(s) = session {
+        let colors = *theme::ACCENT;
+        let lit = crate::hover::fade(ui.ctx, r.id, r.hovered);
+        ui.painter().fill(a, 16., colors.base.lerp(colors.highlight, lit));
+        ui.painter().icon(at + vec2(2., 0.), 16., Icon::Jam, colors.text);
+        let many = v.text(ui, &s.members.len().to_string(), Text::SmallBold);
+        ui.painter().text(vec2(a.min.x + 32., a.center().y - many.size.y / 2.), &many, colors.text);
+    } else {
+        ui.painter().icon(at, 16., Icon::Jam, crate::shell::ink(&r, open, enabled));
+    }
+    if open {
+        crate::shell::dot(ui, a);
+    }
+    if r.clicked {
+        v.act(Action::RightButton { panel: RightPanel::Jam, same_subject: true });
+        ui.ctx.set_focus(Some(if open { r.id } else { Id::new("right") }));
     }
 }
 
@@ -116,7 +162,7 @@ fn qr(ui: &mut Ui, v: &mut View, token: &Token, center: Vec2) {
     };
     // Cameras expect dark on light.
     let _plain = theme::enter(theme::Region::Original);
-    let frame = Rect::from_center_size(center, Vec2::splat(124.));
+    let frame = Rect::from_center_size(center, Vec2::splat(CODE));
     ui.painter().fill(frame, *theme::radius::PANEL, DARK.text);
     let origin = frame.min + Vec2::splat(12.);
     let ppp = ui.ctx.pixels_per_point;
@@ -141,11 +187,15 @@ fn switch(ui: &mut Ui, v: &mut View, id: &'static str, label: &'static str, on: 
     ui.ctx.access_label(ui.make_id(id), label);
     v.mark(ui, id, rect(right.x - 28., right.y - 8., 28., 16.));
 }
+/// Devices in the room, in the list of devices.
 pub(crate) fn devices(ui: &mut Ui, v: &mut View) {
     if v.app.jam.session.is_some() {
-        let a = ui.allocate(vec2(ui.available_width(), 44.)).shrink2(vec2(16., 0.));
+        let a = ui.allocate(vec2(ui.available_width(), 44.)).shrink2(vec2(SIDE, 0.));
         inline(ui, v, a, false);
     }
+    nearby(ui, v);
+}
+fn nearby(ui: &mut Ui, v: &mut View) {
     if let Some(on) = v.app.jam.broadcast.enabled {
         switch(ui, v, "jam.broadcasting", "Auto-invite people nearby to a Jam", on, Intent::Broadcast(!on));
     }
@@ -153,7 +203,7 @@ pub(crate) fn devices(ui: &mut Ui, v: &mut View) {
         if !v.app.online || v.app.jam.session.as_ref().is_some_and(|s| s.device == n.device) {
             continue;
         }
-        let a = ui.allocate(vec2(ui.available_width(), 56.)).shrink2(vec2(16., 0.));
+        let a = ui.allocate(vec2(ui.available_width(), 56.)).shrink2(vec2(SIDE, 0.));
         ui.painter().icon(vec2(a.min.x + 12., a.center().y), 20., Icon::Jam, *GREEN);
         let text = v.fit(ui, &n.name, Text::SmallBold, a.width() - 38.);
         ui.painter().text(a.min + vec2(34., 8.), &text, DARK.text);
@@ -164,153 +214,253 @@ pub(crate) fn devices(ui: &mut Ui, v: &mut View) {
         }
     }
 }
+fn title(s: &Session) -> String {
+    put("{0}’s Jam", s.owner().map_or(t("Guest"), name))
+}
+fn people(s: &Session) -> String {
+    crate::words::count("{0} person", "{0} people", s.members.len() as u64)
+}
+/// Above the queue: whose Jam it is, and the way to everything else of it.
 pub(crate) fn header(ui: &mut Ui, v: &mut View) {
     let Some(s) = &v.app.jam.session else { return };
-    let width = ui.available_width();
-    let a = ui.allocate(vec2(width, 56.)).shrink2(vec2(16., 0.));
-    let has_link = s.capabilities.invite && s.token.is_some();
-    faces(ui, v, s, a, 32.);
-    if hit(
-        ui,
-        v,
-        rect(a.min.x, a.min.y, a.width() - if has_link { 90. } else { 0. }, a.height()),
-        "jam-avatars",
-        t("In this Jam"),
-    ) {
-        v.act(Action::Jam(Intent::Members(true)));
-    }
-    if has_link && button(ui, v, vec2(a.max.x - 74., a.min.y + 12.), "Invite", "jam-invite", Fill::Outline) {
-        v.act(Action::Jam(Intent::Invite));
-    }
-    if let Some(token) = s.token.as_ref().filter(|_| has_link && v.app.jam.invite) {
-        let card = ui.allocate(vec2(width, 192.)).shrink2(vec2(16., 0.));
-        ui.painter().fill(card, *theme::radius::PANEL, ELEVATED.base);
-        if card.intersects(&ui.clip) {
-            qr(ui, v, token, vec2(card.center().x, card.min.y + 74.));
-            if button(ui, v, vec2(card.center().x - 46., card.max.y - 44.), "Copy link", "jam-copy", Fill::White) {
-                v.act(Action::Jam(Intent::Copy));
-            }
-        }
-    }
-    if s.capabilities.manage {
-        switch(
-            ui,
-            v,
-            "queueOnlyMode",
-            "Let others change what's playing",
-            !s.queue_only,
-            Intent::QueueOnly(!s.queue_only),
-        );
-        if let Some(on) = s.volume {
-            switch(ui, v, "participantVolumeControl", "Let others change the volume", on, Intent::Volume(!on));
-        }
-    }
-    let foot = ui.allocate(vec2(width, 48.));
-    let (label, prompt) = if s.host { ("End", Prompt::End) } else { ("Leave Jam", Prompt::Leave) };
-    if button(ui, v, foot.min + vec2(16., 8.), label, "jam-end", Fill::Outline) {
-        v.act(Action::Jam(Intent::Ask(prompt)));
+    let card = ui.allocate(vec2(ui.available_width(), 56.)).shrink2(vec2(SIDE, 0.));
+    let over = ui.pointer_in(card);
+    ui.painter().fill(card, *theme::radius::PANEL, if over { RAISED.highlight } else { RAISED.base });
+    let d = 32.;
+    let x = card.min.x + 12.;
+    faces(ui, v, s, rect(x, card.min.y, card.width(), card.height()), d);
+    let x = x + width_of_faces(s, d) + 12.;
+    let end = card.max.x - 36.;
+    let who = v.fit(ui, &title(s), Text::SmallBold, end - x);
+    ui.painter().text(vec2(x, card.min.y + 9.), &who, DARK.text);
+    let many = v.fit(ui, &people(s), Text::Small, end - x);
+    ui.painter().text(vec2(x, card.min.y + 28.), &many, DARK.subdued);
+    let sign = if over { DARK.text } else { DARK.subdued };
+    ui.painter().icon(vec2(card.max.x - 20., card.center().y), 16., Icon::ChevronRight, sign);
+    if hit(ui, v, card, "jam-avatars", &title(s)) {
+        v.act(Action::Jam(Intent::Show));
     }
 }
-pub(crate) fn participants(ui: &mut Ui, v: &mut View) {
-    let Some(s) = &v.app.jam.session else { return };
-    let width = ui.available_width();
-    let top = ui.allocate(vec2(width, 60.));
-    let back = widgets::icon_button(
-        ui,
-        v,
-        "queue-back",
-        top.min + vec2(28., 30.),
-        Icon::ChevronLeft,
-        16.,
-        false,
-        true,
-        t("Back"),
-    );
-    v.mark(ui, "jam-back", back.rect);
-    if back.clicked {
-        v.act(Action::Jam(Intent::Members(false)));
+
+/// What the panel keeps while it is open.
+#[derive(Default)]
+pub(crate) struct Local {
+    link: String,
+    /// The text in the field was not the link of a Jam.
+    wrong: bool,
+}
+
+/// The place of everything about a Jam: to start one, to join with a link, and the one that goes on.
+pub(crate) fn panel(ui: &mut Ui, v: &mut View) {
+    let head = crate::panel::header(ui, v, "");
+    let session = v.app.jam.session.clone();
+    let name = session.as_deref().map_or(t("Jam").to_owned(), title);
+    let name = v.fit(ui, &name, Text::BodyBold, head.width() - SIDE - 56.);
+    ui.painter().text(head.min + vec2(SIDE, 21.), &name, DARK.text);
+    let area = ui.available();
+    let Some(s) = session else {
+        return ScrollArea::new().id("jam").show(ui, |ui| {
+            ui.spacing = 0.;
+            alone(ui, v);
+        });
+    };
+    // The way out stays in its place however many take part.
+    let foot = rect(area.min.x, area.max.y - 64., area.width(), 64.);
+    let rest = Rect { min: area.min, max: vec2(area.max.x, foot.min.y) };
+    ui.in_rect("jam-body", rest, |ui| {
+        ScrollArea::new().id("jam").show(ui, |ui| {
+            ui.spacing = 0.;
+            together(ui, v, &s);
+        });
+    });
+    let (label, ask) = if s.host { ("End Jam", Prompt::End) } else { ("Leave Jam", Prompt::Leave) };
+    let place = rect(foot.min.x + SIDE, foot.min.y + 16., foot.width() - 2. * SIDE, 32.);
+    if wide(ui, v, place, label, "jam-end", Fill::Outline) {
+        v.act(Action::Jam(Intent::Ask(ask)));
     }
-    v.write(ui, top.min + vec2(52., 20.), t("In this Jam"), Text::BodyBold, DARK.text);
-    ScrollArea::new().id("jam-participants").show(ui, |ui| {
-        ui.spacing = 0.;
-        let description =
-            v.wrapped(ui, t("Listen and add songs together in real time, from anywhere."), Text::Small, width - 32., 3);
-        let a = ui.allocate(vec2(width, description.size.y + 16.));
-        ui.painter().text(a.min + vec2(16., 0.), &description, DARK.subdued);
-        if s.capabilities.invite && s.token.is_some() {
-            let a = ui.allocate(vec2(width, 48.));
-            if button(ui, v, a.min + vec2(16., 0.), "Invite", "jam-copy", Fill::White) {
+}
+fn wide(ui: &mut Ui, v: &mut View, place: Rect, label: &'static str, mark: &'static str, fill: Fill) -> bool {
+    let r = widgets::button_in(ui, v, mark, place, t(label), fill, Size::Small);
+    v.mark(ui, mark, r.rect);
+    r.clicked
+}
+fn middle(ui: &mut Ui, v: &View, text: &str, style: Text, width: f32) -> std::rc::Rc<rust_glass::text::TextLayout> {
+    ui.layout_text(text, &style.style(v.narrow).wrap(width).align(TextAlign::Center))
+}
+fn card(ui: &mut Ui, height: f32) -> Rect {
+    let card = ui.allocate(vec2(ui.available_width(), height)).shrink2(vec2(SIDE, 0.));
+    ui.painter().fill(card, *theme::radius::PANEL, RAISED.base);
+    card
+}
+
+fn alone(ui: &mut Ui, v: &mut View) {
+    let jam = &v.app.jam;
+    let inner = ui.available_width() - 4. * SIDE;
+    let can = jam.tier == Tier::Premium;
+    let words = if !v.app.online {
+        t("Not available while you're offline.")
+    } else {
+        match jam.tier {
+            Tier::Premium => t("Invite others to your Jam, and listen together from anywhere."),
+            Tier::Free => t("Starting a Jam needs Premium. With a link you can join one."),
+            Tier::None => t("A Jam is not available for this account."),
+        }
+    };
+    let text = middle(ui, v, words, Text::Small, inner);
+    let high = 16. + 64. + 12. + text.size.y + if can { 16. + 32. } else { 0. } + 16.;
+    let a = card(ui, high);
+    pair(ui, vec2(a.center().x, a.min.y + 16. + 32.));
+    let y = a.min.y + 92.;
+    ui.painter().text_centered(rect(a.min.x, y, a.width(), text.size.y), &text, DARK.subdued, 1.);
+    if can {
+        let place = rect(a.min.x + SIDE, a.max.y - 48., a.width() - 2. * SIDE, 32.);
+        let free = jam.can_start(v.app.online);
+        if ui.add_enabled(free, |ui| wide(ui, v, place, "Start a Jam", "Start a Jam", Fill::Green)) {
+            v.act(Action::Jam(Intent::Start(None)));
+        }
+    }
+    ui.space(16.);
+    if jam.tier != Tier::None {
+        join(ui, v);
+        ui.space(8.);
+    }
+    nearby(ui, v);
+}
+/// Two of them, who listen together.
+fn pair(ui: &mut Ui, center: Vec2) {
+    if !theme::grave().nods {
+        return ui.painter().icon(center, 48., Icon::Jam, *GREEN);
+    }
+    for (side, lean) in [(-1., 2.), (1., -12.)] {
+        let pose = widgets::Pose { lean, look: -1.5 * side, ..Default::default() };
+        widgets::whole_grave(&mut ui.painter(), center + vec2(30. * side, 0.), 64., &pose, 0., *GREEN, *FRAME);
+    }
+}
+/// A link that was pasted is used at once. One that is typed waits for the button or Enter.
+fn join(ui: &mut Ui, v: &mut View) {
+    let mut local = std::mem::take(&mut v.local.jam);
+    let words = if local.wrong { t("This is not the link of a Jam.") } else { t("Paste the link you were sent.") };
+    let text = v.wrapped(ui, words, Text::Small, ui.available_width() - 4. * SIDE, 3);
+    let a = card(ui, 16. + 22. + 4. + text.size.y + 12. + 40. + 16.);
+    let at = a.min + Vec2::splat(SIDE);
+    v.write(ui, at, t("Join a Jam"), Text::BodyBold, DARK.text);
+    ui.painter().text(at + vec2(0., 26.), &text, if local.wrong { *TEXT_NEGATIVE } else { DARK.subdued });
+    let button = widgets::button_size(ui, v, t("Join"), Fill::White, Size::Small).x;
+    let field = rect(at.x, a.max.y - 56., a.max.x - SIDE - button - 8. - at.x, 40.);
+    let before = local.link.len();
+    let r = widgets::field(ui, v, "jam-link", field, &mut local.link, t("Link"), widgets::Field::Text);
+    v.mark(ui, "jam-link", field);
+    let more = local.link.len().saturating_sub(before);
+    if local.link.len() != before {
+        local.wrong = false;
+    }
+    let link = local.link.trim();
+    let invite = Invite::parse(link);
+    let enter = r.focused && ui.ctx.input.key(rust_glass::input::Key::Enter);
+    let place = rect(field.max.x + 8., field.center().y - 16., button, 32.);
+    let ready = !link.is_empty() && v.app.online && !v.app.jam.busy();
+    let pressed = ui.add_enabled(ready, |ui| wide(ui, v, place, "Join", "jam-join", Fill::White));
+    if ready && (pressed || enter || more > 8) {
+        match invite {
+            Some(invite) => {
+                local.link.clear();
+                v.act(Action::Jam(Intent::Open(invite)));
+            }
+            None => local.wrong = true,
+        }
+    }
+    v.local.jam = local;
+}
+
+fn together(ui: &mut Ui, v: &mut View, s: &Session) {
+    let width = ui.available_width();
+    if let Some(token) = s.token.as_ref().filter(|_| s.capabilities.invite) {
+        let words = t("On a phone the link opens Spotify. In gravify, your friends paste it in this panel.");
+        let text = middle(ui, v, words, Text::Small, width - 4. * SIDE);
+        let a = card(ui, 16. + CODE + 12. + text.size.y + 16. + 32. + 16.);
+        if a.intersects(&ui.clip) {
+            qr(ui, v, token, vec2(a.center().x, a.min.y + 16. + CODE / 2.));
+            let y = a.min.y + 28. + CODE;
+            ui.painter().text_centered(rect(a.min.x, y, a.width(), text.size.y), &text, DARK.subdued, 1.);
+            let place = rect(a.min.x + SIDE, a.max.y - 48., a.width() - 2. * SIDE, 32.);
+            if wide(ui, v, place, "Copy link", "jam-copy", Fill::White) {
                 v.act(Action::Jam(Intent::Copy));
             }
         }
-        let area = ui.allocate(vec2(width, 56. * s.members.len() as f32));
-        let first = ((ui.clip.min.y - area.min.y) / 56.) as usize;
-        let end = (((ui.clip.max.y - area.min.y) / 56.).ceil() as usize).min(s.members.len());
-        for i in first..end {
-            let m = &s.members[i];
-            let a = rect(area.min.x + 12., area.min.y + i as f32 * 56., width - 24., 56.);
-            let id = ui.make_id(("member", &m.id));
-            let clickable = !m.anonymous && !m.username.is_empty();
-            if clickable {
-                ui.focusable(id);
+        ui.space(8.);
+    }
+    if s.capabilities.manage {
+        let only = Intent::QueueOnly(!s.queue_only);
+        switch(ui, v, "queueOnlyMode", "Let others change what's playing", !s.queue_only, only);
+    }
+    members(ui, v, s);
+}
+fn members(ui: &mut Ui, v: &mut View, s: &Session) {
+    let width = ui.available_width();
+    let top = ui.allocate(vec2(width, 48.)).shrink2(vec2(SIDE, 0.));
+    let many = people(s);
+    let end = top.max.x - v.text(ui, &many, Text::Small).size.x;
+    let label = v.fit(ui, t("In this Jam"), Text::BodyBold, end - 12. - top.min.x);
+    ui.painter().text(top.min + vec2(0., 17.), &label, DARK.text);
+    v.write(ui, vec2(end, top.min.y + 19.), &many, Text::Small, DARK.subdued);
+    let area = ui.allocate(vec2(width, 56. * s.members.len() as f32));
+    let first = ((ui.clip.min.y - area.min.y).max(0.) / 56.) as usize;
+    let end = (((ui.clip.max.y - area.min.y).max(0.) / 56.).ceil() as usize).min(s.members.len());
+    for (i, m) in s.members.iter().enumerate().take(end).skip(first) {
+        let a = rect(area.min.x + 8., area.min.y + i as f32 * 56., width - 16., 56.);
+        let id = ui.make_id(("member", &m.id));
+        let clickable = !m.anonymous && !m.username.is_empty();
+        if clickable {
+            ui.focusable(id);
+        }
+        let room = rect(a.min.x, a.min.y, a.width() - 40., 56.);
+        let r = ui.interact(id, room, if clickable { Sense::Click } else { Sense::Hover });
+        v.mark(ui, "jam-member", r.rect);
+        let over = ui.pointer_in(a);
+        let rows = ui.make_id("jam-members");
+        crate::hover::row(ui, rows, a, over, *theme::radius::CARD, RAISED.base);
+        face(ui, v, m, vec2(a.min.x + 28., a.center().y), 40.);
+        let text = v.fit(ui, name(m), Text::SmallBold, a.width() - 104.);
+        let host = m.id == s.owner;
+        ui.painter().text(a.min + vec2(60., if host { 9. } else { 18. }), &text, DARK.text);
+        if host {
+            v.write(ui, a.min + vec2(60., 28.), t("Host"), Text::Small, DARK.subdued);
+        }
+        if clickable {
+            let uri = Uri::user(&m.username);
+            v.menu_on(ui, &r, &uri, name(m), None);
+            if r.clicked {
+                v.act(Action::Open(uri));
             }
-            let r = ui.interact(
-                id,
-                rect(a.min.x, a.min.y, a.width() - 40., 56.),
-                if clickable { Sense::Click } else { Sense::Hover },
+        }
+        if s.capabilities.remove && !host && !m.current {
+            let remove = widgets::icon_button(
+                ui,
+                v,
+                ("remove", &m.id),
+                vec2(a.max.x - 24., a.center().y),
+                Icon::MinusCircle,
+                16.,
+                false,
+                !v.app.jam.busy(),
+                &put("Remove {0} from this Jam", name(m)),
             );
-            v.mark(ui, "jam-member", r.rect);
-            if r.hovered {
-                ui.painter().fill(a, 4., DARK.highlight);
-            }
-            face(ui, v, m, vec2(a.min.x + 22., a.center().y), 40.);
-            let text = v.fit(ui, name(m), Text::SmallBold, a.width() - 94.);
-            let host = m.id == s.owner;
-            ui.painter().text(a.min + vec2(54., if host { 9. } else { 18. }), &text, DARK.text);
-            if host {
-                v.write(ui, a.min + vec2(54., 28.), t("Host"), Text::Marginal, DARK.subdued);
-            }
-            if clickable {
-                let uri = Uri::user(&m.username);
-                v.menu_on(ui, &r, &uri, name(m), None);
-                if r.clicked {
-                    v.act(Action::Open(uri));
-                }
-            }
-            if s.capabilities.remove && !host && !m.current {
-                let remove = widgets::icon_button(
-                    ui,
-                    v,
-                    ("remove", &m.id),
-                    vec2(a.max.x - 18., a.center().y),
-                    Icon::MinusCircle,
-                    16.,
-                    false,
-                    !v.app.jam.busy(),
-                    &put("Remove {0} from this Jam", name(m)),
-                );
-                v.mark(ui, "jam-remove", remove.rect);
-                if remove.clicked {
-                    v.act(Action::Jam(Intent::Ask(Prompt::Remove(m.id.clone()))));
-                }
+            v.mark(ui, "jam-remove", remove.rect);
+            if remove.clicked {
+                v.act(Action::Jam(Intent::Ask(Prompt::Remove(m.id.clone()))));
             }
         }
-        if s.capabilities.remove && s.members.len() > 1 {
-            let a = ui.allocate(vec2(width, 56.));
-            if button(ui, v, a.min + vec2(16., 12.), "Remove all guests", "jam-remove-all", Fill::White) {
-                v.act(Action::Jam(Intent::RemoveAll));
-            }
+    }
+    if s.capabilities.remove && s.members.len() > 1 {
+        let a = ui.allocate(vec2(width, 48.)).shrink2(vec2(SIDE, 8.));
+        if wide(ui, v, a, "Remove all guests", "jam-remove-all", Fill::Outline) {
+            v.act(Action::Jam(Intent::RemoveAll));
         }
-        let footer = ui.allocate(vec2(width, 72.));
-        let text = v.wrapped(
-            ui,
-            t("People in the Jam can see your username and profile picture."),
-            Text::Marginal,
-            width - 32.,
-            3,
-        );
-        ui.painter().text(footer.min + vec2(16., 8.), &text, DARK.subdued);
-    });
+    }
+    let note = t("People in the Jam can see your username and profile picture.");
+    let text = v.wrapped(ui, note, Text::Marginal, width - 2. * SIDE, 3);
+    let a = ui.allocate(vec2(width, text.size.y + 24.));
+    ui.painter().text(a.min + vec2(SIDE, 8.), &text, DARK.subdued);
 }
 pub(crate) fn prompt(ui: &mut Ui, v: &mut View, a: Rect, prompt: &Prompt) {
     let jam = &v.app.jam;
