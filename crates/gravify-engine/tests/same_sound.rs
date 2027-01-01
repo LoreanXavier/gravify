@@ -88,6 +88,16 @@ async fn heard(body: &Arc<Vec<u8>>, death: Option<Death>, jump: Option<u64>) -> 
     sound.await.unwrap()
 }
 
+/// After a jump in an Ogg file whose end is not there yet, up to a block that belongs behind the song is heard too, because
+/// only the end says where the song ends. That happens on every connection and depends on what has come until then. It also
+/// changes the last samples before it a little, where the rates are converted.
+fn same(one: &[f32], other: &[f32]) -> bool {
+    let all = one.len().min(other.len());
+    let sure = if one.len() == other.len() { all } else { all.saturating_sub(512) };
+    let close = one[sure..all].iter().zip(&other[sure..all]).all(|(a, b)| (a - b).abs() < 0.01);
+    one[..sure] == other[..sure] && close && one.len().abs_diff(other.len()) < 4096
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_song_sounds_the_same_when_its_connection_dies() {
     for body in [
@@ -107,18 +117,16 @@ async fn a_song_sounds_the_same_when_its_connection_dies() {
                     let run = async |how, whole| heard(&body, Some(Death { how, after, whole }), jump).await;
                     let ends = [(How::Silent, false), (How::Cut, false), (How::Silent, true), (How::Cut, true)];
                     let [a, b, c, d] = ends.map(|(how, whole)| run(how, whole));
-                    // A jump in an Ogg file whose end is not there yet leaves up to a block of nothing behind the song,
-                    // on every connection.
                     let (paused, a, b, c, d) = tokio::join!(run(How::Pauses, false), a, b, c, d);
                     (after, paused, ends.into_iter().zip([a, b, c, d]).collect::<Vec<_>>())
                 }));
             }
             for run in runs {
                 let (after, paused, all) = run.await.unwrap();
-                assert!(paused.len().abs_diff(undisturbed.len()) < 4096);
+                assert!(same(&paused, &undisturbed), "after {after}, jump {jump:?}: a pause is heard");
                 for (end, got) in all {
                     assert!(
-                        got == undisturbed || got == paused,
+                        same(&got, &undisturbed),
                         "{end:?} after {after}, jump {jump:?}: {} samples, {} undisturbed",
                         got.len(),
                         undisturbed.len()
