@@ -119,7 +119,13 @@ fn choose(record: Record, duration_ms: u64, known: Option<&Lyrics>, first: bool)
     };
     let rank = |t: LyricsSyncType| t as u8;
     let least = known.filter(|k| !k.lines.is_empty()).map_or(0, |k| rank(k.sync_type) + u8::from(!first));
-    if lines.is_empty() || rank(sync_type) < least {
+    // Times for a few words are worse than times for all of them.
+    let worded = |lines: &[LyricLine]| {
+        let sung = lines.iter().filter(|l| sung(&l.words));
+        sung.clone().filter(|l| !l.syllables.is_empty()).count() as f32 / sung.count().max(1) as f32
+    };
+    let fewer = known.is_some_and(|k| k.sync_type == sync_type && worded(&lines) < worded(&k.lines));
+    if lines.is_empty() || rank(sync_type) < least || fewer {
         return None;
     }
     if let Some(known) = known.filter(|k| k.sync_type != LyricsSyncType::Unsynced) {
@@ -363,6 +369,18 @@ lines:
         assert_eq!(pick(record(60., lrc, ""), &known(SyllableSynced, &[1000, 9000])), None, "words became lines");
         assert_eq!(pick(record(60., lrc, ""), &known(LineSynced, &[30_000, 40_000])), None, "other times");
         assert_eq!(pick(record(70., lrc, ""), &known(Unsynced, &[0])), None, "another recording");
+    }
+
+    #[test]
+    fn a_few_timed_words_do_not_replace_timed_words_everywhere() {
+        use LyricsSyncType::*;
+        let mut all = known(SyllableSynced, &[1000, 9000, 12_000]);
+        let pick = |k: &Lyrics| choose(record(60., "", FILE), 60_000, Some(k), true).map(|l| l.sync_type);
+        // The record has words in one of its three lines.
+        all.lines[0].syllables = vec![LyricSyllable::default()];
+        assert_eq!(pick(&all), Some(SyllableSynced));
+        all.lines[1].syllables = vec![LyricSyllable::default()];
+        assert_eq!(pick(&all), None);
     }
 
     /// Answers every request with `head` and counts them.

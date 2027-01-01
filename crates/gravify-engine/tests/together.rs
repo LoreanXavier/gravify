@@ -907,8 +907,10 @@ async fn with_a_slow_line_the_guest_starts_late_or_waits_for_the_next_song() {
                     [&host, &guest].iter().all(|pc| pc.state().1.uri == Some(song("Two")) && !pc.state().1.loading)
                 });
                 // The file of this song comes at the same time, also to a guest that has it: the host is not to know. So the
-                // place is right a little later than with a free line.
-                until("the same place", 12, || apart(&host, &guest).abs() < 80.);
+                // place is right a little later than with a free line. What comes takes up to 76 ms and what goes none, so the
+                // guest takes the host's clock for 38 ms off, and lets 45 ms and that much again be: `jam-together.md` §7.
+                let most = if comes { 80. } else { 45. + 2. * 38. + 20. };
+                until("the same place", 12, || apart(&host, &guest).abs() < most);
                 assert_eq!(guest.file(), None, "{kind:?}");
             });
         }

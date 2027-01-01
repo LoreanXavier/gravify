@@ -297,7 +297,8 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         let y = body.min.y - head;
         if area.max.y - y >= 108. {
             controls::discover(ui, v, rect(area.min.x + 8., y, area.width() - 16., 44.), rail);
-            body.min.y += 48.;
+            // The search below starts 2 px lower than its row, so that is 8 px as above.
+            body.min.y += if head > 0. { 50. } else { 48. };
         }
     }
     let mut pane = body;

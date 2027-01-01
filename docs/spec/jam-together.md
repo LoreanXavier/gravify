@@ -429,7 +429,7 @@ must not hold the player. While the Jam is heard on another device of the guest 
 | Apart while it plays | −0 to −46 ms |
 | Spotify does not tell of it: comes in between | 3.0 to 3.6 s after the host began, then −16 to −41 ms apart, then the Jam's next song |
 | A slow line | Begins about 0.5 s before all is there, −22 to −42 ms apart |
-| A line that is too slow | The panel says so, and the next song comes |
+| A line that is too slow (4 KB each 60 ms, one way only) | The panel says so, and the next song comes. In that one the guest can be 85 to 115 ms behind, because the clock cannot be read better over such a line |
 | A host that stops sending in the middle | The song ends after the third silence, the next one 0.2 s later |
 | 220 made-up and damaged files | No crash and no endless work in either player |
 | 23 400 songs with a few wrong bytes, 15 of them made to ask for gigabytes | 8 936 were let in by `vet.rs`, and no reader wanted more than 2 MiB at once. Without it 12 of the 15 end the program |

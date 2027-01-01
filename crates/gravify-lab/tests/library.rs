@@ -49,6 +49,46 @@ fn discover_shortcut_preserves_folder_filters_and_back_navigation() {
 }
 
 #[test]
+fn discover_shortcut_has_the_same_room_above_and_below() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.built_in("discover-shortcut", true).unwrap();
+    let bottom = |r: [f32; 4]| r[1] + r[3];
+    let (row, filters, search) =
+        (bounds(&lab, "Discover"), bounds(&lab, "Playlists"), bounds(&lab, "sort-and-view-picker"));
+    assert_eq!(row[1] - bottom(filters), search[1] - bottom(row));
+}
+
+/// The colors of a row of the library right of its picture, and how far from the left each is.
+fn titles(lab: &mut Lab, label: &str) -> Vec<(usize, [u8; 3])> {
+    let [_, y, _, h] = bounds(lab, label);
+    let width = Setup::default().width as usize;
+    let pixels = lab.pixels();
+    let at = |x: usize, y: usize| pixels[(y * width + x) * 4..][..3].try_into().unwrap();
+    (76..160).flat_map(|x| (y as usize..(y + h) as usize).map(move |y| (x, y))).map(|(x, y)| (x, at(x, y))).collect()
+}
+
+#[test]
+fn discover_shortcut_begins_where_the_titles_do() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.built_in("discover-shortcut", true).unwrap();
+    lab.wait(600);
+    let mut begins =
+        |label| titles(&mut lab, label).into_iter().find(|(_, c)| c.iter().all(|&c| c > 180)).expect("a title").0;
+    let (label, title) = (begins("Discover"), begins("library-item"));
+    assert!(label.abs_diff(title) <= 2, "the label begins at {label}, the titles at {title}");
+}
+
+#[test]
+fn discover_shortcut_is_not_green_while_its_page_is_open() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    lab.built_in("discover-shortcut", true).unwrap();
+    walk(&mut lab, &[click("Discover"), Step::Hover(Target::Name("Create".into())), Step::Wait(600)]);
+    // Green is for what plays.
+    let green = titles(&mut lab, "Discover").iter().filter(|(_, [r, g, _])| *g > 120 && *r < *g / 2).count();
+    assert_eq!(green, 0);
+}
+
+#[test]
 fn discover_shortcut_reclaims_only_an_unused_folder_filter_row() {
     use gravify_state::{Answer, Event, Query};
     let mut lab = Lab::new(&Setup::default()).unwrap();
@@ -72,11 +112,8 @@ fn discover_shortcut_reclaims_only_an_unused_folder_filter_row() {
     lab.wait(500);
     assert!(found(&lab, "Rename Folder"));
     // Home shelves also use "carousel-scroller". Only check the library column.
-    let has_library_filters = lab
-        .outcome()
-        .elements
-        .iter()
-        .any(|e| e.name == "carousel-scroller" && e.rect[0] < sidebar_right);
+    let has_library_filters =
+        lab.outcome().elements.iter().any(|e| e.name == "carousel-scroller" && e.rect[0] < sidebar_right);
     assert!(!has_library_filters);
     let [_, y, _, h] = bounds(&lab, "Discover");
     assert_eq!(y, original[1] - 48.);

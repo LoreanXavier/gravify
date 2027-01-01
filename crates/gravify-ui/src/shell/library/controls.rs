@@ -70,17 +70,28 @@ pub(super) fn discover(ui: &mut Ui, v: &mut View, area: Rect, rail: bool) {
     let active = matches!(&v.app.page().route, Route::Genre(id) if id.as_ref() == DISCOVER);
     let title = t("Discover");
     let r = button(ui, v, title, area);
+    // Like the rows below it, also while its page is open. Green is for what plays.
+    let ground = match (r.held, active) {
+        (true, _) => TINTED.press,
+        (_, true) if r.hovered => TINTED.press,
+        (_, true) => TINTED.base,
+        _ => RAISED.base,
+    };
     if active || r.hovered {
-        let color = if r.held || active { TINTED.press } else { ELEVATED.highlight };
-        ui.painter().fill(area, *radius::BASE, color);
+        ui.painter().fill(area, *radius::CARD, ground);
+    }
+    if active && theme::grave().line {
+        let line = Rect::from_min_size(vec2(area.min.x, area.center().y - OPEN_LINE.y / 2.), OPEN_LINE);
+        ui.painter().fill(line, OPEN_LINE.x / 2., DARK.subdued);
     }
     let x = if rail { area.center().x } else { area.min.x + 32. };
     ui.painter().icon(vec2(x, area.center().y), 24., Icon::DiscoverCompass, *GREEN);
     if rail {
         hint(ui, v, &r, title, motion::LIBRARY_TIP);
     } else {
-        let text = rect(area.min.x + 64., area.min.y, area.width() - 72., area.height());
-        label(ui, v, text, title, Text::BodyBold, if active { *GREEN } else { DARK.text });
+        // In line with the titles beside the covers.
+        let text = rect(area.min.x + 68., area.min.y, area.width() - 76., area.height());
+        label(ui, v, text, title, Text::BodyBold, DARK.text);
     }
     if r.clicked && !active {
         v.act(Action::Go(Route::Genre(DISCOVER.into()).into()));
