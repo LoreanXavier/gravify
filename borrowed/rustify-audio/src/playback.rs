@@ -1364,21 +1364,9 @@ impl Output {
             .and_then(|id| host.device_by_id(&id))
             .or_else(|| host.default_output_device())
             .ok_or("audio output device unavailable")?;
-        // The usual device is opened by a name that stands for whichever it is. Where that fails, its own one may do.
-        let by_itself = || host.device_by_id(&device.id().ok()?);
-        let asked = device.default_output_config().or_else(|first| {
-            gravify_log::trouble!("output", "the format of the device: {first} ({:?})", first.kind());
-            by_itself().ok_or(first)?.default_output_config()
-        });
-        let mut config = match asked {
-            Ok(config) => config.config(),
-            // Windows turns every format into that of the device.
-            Err(e) if cfg!(windows) => {
-                gravify_log::trouble!("output", "it does not tell its format: {e} ({:?})", e.kind());
-                cpal::StreamConfig { channels: 2, sample_rate: 48_000, buffer_size: cpal::BufferSize::Default }
-            }
-            Err(e) => return Err(format!("default output config: {e}")),
-        };
+        #[allow(unused_mut)] // Only Windows gets another buffer.
+        let mut config =
+            device.default_output_config().map_err(|e| format!("default output config: {e} ({:?})", e.kind()))?.config();
         #[cfg(target_os = "windows")]
         {
             config.buffer_size =
@@ -1497,11 +1485,8 @@ impl Output {
                 let stream = build(&device, config).or_else(|first| {
                     gravify_log::trouble!("output", "the device does not open: {first} ({:?})", first.kind());
                     let plain = cpal::StreamConfig { buffer_size: cpal::BufferSize::Default, ..config };
-                    build(&device, plain).or_else(|second| {
-                        let itself = device.id().ok().and_then(|id| cpal::default_host().device_by_id(&id));
-                        let third = itself.as_ref().ok_or(second).and_then(|device| build(device, plain));
-                        third.map_err(|e| format!("build output stream: {first}; retry: {e} ({:?})", e.kind()))
-                    })
+                    build(&device, plain)
+                        .map_err(|e| format!("build output stream: {first}; retry: {e} ({:?})", e.kind()))
                 })?;
                 stream.play().map_err(|e| format!("play stream: {e}"))?;
                 Ok(Stream::Device {

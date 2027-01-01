@@ -583,7 +583,7 @@ struct Engine {
     device_losses: Vec<Instant>,
     /// How often in a row the output did not open, or took nothing.
     output_tries: usize,
-    /// The usual way to the output failed, so the songs go the other way from now on.
+    /// The usual way to the output failed or lost its device, so the songs go the other way from now on.
     own_output: bool,
 }
 
@@ -1219,10 +1219,7 @@ impl Engine {
         note!("player", "the output does not open: {error}");
         let Some(wait) = OUTPUT_WAITS.get(self.output_tries) else { return self.mute() };
         self.output_tries += 1;
-        if cfg!(windows) && self.output_tries == 2 && !self.own_output {
-            note!("player", "takes the other way to the output");
-            self.own_output = true;
-        }
+        self.leave_the_usual_way();
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(*wait) {
             if self.drain_during_load() {
@@ -1236,6 +1233,16 @@ impl Engine {
         }
         self.pending = self.state.now_playing.clone();
         self.pending_auto = false;
+    }
+
+    /// On Windows the library that opens the usual device breaks when a device goes away: its listener leaves a thread of
+    /// Windows in a mode in which Windows cannot open the usual device, and every later try may come to that thread. So
+    /// gravify's own output takes over, which also follows the usual device by itself.
+    fn leave_the_usual_way(&mut self) {
+        if cfg!(windows) && !self.own_output {
+            note!("player", "takes the other way to the output");
+            self.own_output = true;
+        }
     }
 
     /// Pauses at the same place, because nothing can be heard. The next press on play tries it again.
@@ -1380,7 +1387,7 @@ impl Engine {
                     return false;
                 }
                 self.output = output;
-                (self.output_tries, self.own_output) = (0, false);
+                self.output_tries = 0;
                 if let Some(stream) = self.player.take() {
                     self.defer_seek(Some(stream.position_ms()), false);
                     stream.fade_out(Duration::from_millis(120));
@@ -1764,6 +1771,7 @@ impl Engine {
         const WINDOW: Duration = Duration::from_secs(15);
         note!("player", "the output is gone at {position_ms} ms");
         self.player = None;
+        self.leave_the_usual_way();
         self.defer_seek(Some(position_ms), false);
         self.device_losses.retain(|at| at.elapsed() < WINDOW);
         self.device_losses.push(Instant::now());
@@ -1776,7 +1784,8 @@ impl Engine {
             self.mute();
             return;
         }
-        if !cfg!(test) {
+        // Our own output waits for the device by itself.
+        if !cfg!(test) && !self.own_output {
             std::thread::sleep(Duration::from_secs(1));
         }
         self.pending = self.state.now_playing.clone();
@@ -2318,6 +2327,9 @@ mod tests {
         engine.reopen_output(42_000);
         assert_eq!(id(&engine.pending.take().unwrap()), "a");
         assert_eq!(engine.pending_seek, Some(42_000));
+        assert_eq!(engine.own_output, cfg!(windows), "the usual way may be broken until the next start");
+        engine.apply_meta_command(PlayerCommand::SetOutput(Some("Speakers".into()), false));
+        assert_eq!(engine.own_output, cfg!(windows), "also for another device");
         for _ in 0..4 {
             engine.pending = None;
             engine.state.playing = true;
@@ -2343,6 +2355,7 @@ mod tests {
             let song = engine.begin_track(track("a"));
             engine.start_output(refused(), song.duration_ms, 2, 44_100);
             assert_eq!(id(&engine.pending.take().unwrap()), "a", "try {n}");
+            assert_eq!(engine.own_output, cfg!(windows), "the usual way may be broken until the next start");
             assert_eq!(engine.pending_seek, Some(42_000));
             assert!(engine.state.audio_loading && engine.state.is_on());
         }
@@ -2350,7 +2363,6 @@ mod tests {
         engine.start_output(refused(), 0, 2, 44_100);
         assert!(engine.pending.is_none() && engine.state.paused && !engine.state.audio_loading);
         assert_eq!((engine.state.mute_serial, engine.state.error_serial, engine.state.position_ms), (1, 0, 42_000));
-        assert_eq!(engine.own_output, cfg!(windows), "something in the usual way may be broken until the next start");
         assert!(engine.apply_meta_command(PlayerCommand::SetPaused(false)), "play tries it again");
         assert_eq!((id(&engine.pending.take().unwrap()), engine.pending_seek), ("a".into(), Some(42_000)));
 
