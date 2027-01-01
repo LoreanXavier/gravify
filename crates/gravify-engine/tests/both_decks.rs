@@ -447,7 +447,7 @@ impl Rig {
                     for ext in ["mp3", "ogg", "flac", "wav"] {
                         let p = local_path.join(format!("{title}.{ext}"));
                         if p.is_file() {
-                            return Some(p);
+                            return Some(rustify_player::Found::Here(p));
                         }
                     }
                     None

@@ -1,6 +1,7 @@
 //! Lifecycle of the front stream's Jam. The server owns membership and permissions.
 use crate::{Action, App, Command, Dialog, Effect, Failure, Message, RightPanel, Route};
 use gravify_model::jam::*;
+use gravify_model::key_tempo::KeyTempoStore;
 use std::sync::Arc;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +43,38 @@ pub enum Notice {
     Control { host: bool, only: bool },
     Error,
 }
+/// How this gravify is connected with the others in the Jam: `docs/spec/jam-together.md`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Together {
+    pub link: TogetherLink,
+    /// The host's key and tempo, while they count here.
+    pub tune: Option<Arc<KeyTempoStore>>,
+    /// The host plays a file of its PC.
+    pub file: Option<TogetherFile>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TogetherFile {
+    /// It starts when enough of it is here. In percent.
+    Comes(u8),
+    /// It would not be here before the song is over.
+    Slow,
+    /// It is too large, or no song that can be played here.
+    Useless,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum TogetherLink {
+    #[default]
+    Off,
+    /// The host is looked for.
+    Looking,
+    Host,
+    /// We are the host, and so many are there.
+    Guests(usize),
+    OtherVersion,
+    /// Two say that they are the host.
+    TwoHosts,
+}
+
 #[derive(Default)]
 pub struct Jam {
     /// The server says so with the settings of the account. Without an answer no Jam is offered.
@@ -52,6 +85,7 @@ pub struct Jam {
     pub preview: Option<Arc<Session>>,
     pub nearby: Option<Nearby>,
     pub remote: bool,
+    pub together: Together,
     token: Option<Token>,
     play: Option<Box<Command>>,
     pending: Option<Request>,

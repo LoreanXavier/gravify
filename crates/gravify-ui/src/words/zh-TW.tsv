@@ -1901,6 +1901,20 @@ Drag to move it.	拖曳即可移動。
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	無法開啟這張圖片。gravify 支援最大 256 MB 的 JPEG、PNG、GIF 和 WebP 檔案。
 A light picture shows best behind a light theme.	淺色圖片在淺色主題後面顯示效果最好。
 A dark picture shows best behind a dark theme.	深色圖片在深色主題後面顯示效果最好。
+Share key, tempo and local files in a Jam	在 Jam 中分享調性、曲速和本機檔案
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	使用 gravify 的訪客會以發起人的調性和曲速聽歌，也能聽到發起人的本機檔案。為此，gravify 會讓他們與發起人直接連線。發起人和這些訪客可以看到彼此的 IP 位址，任何擁有 Jam 連結的人也可以看到。協助連線的 n0 公司伺服器和 BitTorrent 網路中的電腦也能看到。傳送的內容一律加密，經過 n0 時也一樣。你可以隨時關閉。
+Others can see your IP address.	其他人能看到你的 IP 位址。
+Looking for the gravify of the host	正在尋找發起人的 gravify
+Connected with the gravify of the host	已與發起人的 gravify 連線
+No guest with gravify is connected yet	還沒有使用 gravify 的訪客連線
+{0} guest with gravify is connected	已連線 {0} 位使用 gravify 的訪客
+{0} guests with gravify are connected	已連線 {0} 位使用 gravify 的訪客
+The host has another version of gravify. Update both to connect them.	發起人使用的是另一個版本的 gravify。請將兩邊都更新後再連線。
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	有兩個人自稱是發起人。gravify 無法判斷誰是真的，因此不與任何一方連線。
+Waiting for the host's file: {0}	正在等待發起人的檔案：{0}
+The connection is too slow for the host's file. You go on with the next song.	連線太慢，無法接收發起人的檔案。你將繼續播放下一首歌曲。
+The host's file can't be played here. You go on with the next song.	發起人的檔案無法在這裡播放。你將繼續播放下一首歌曲。
+Set by {0} for this Jam	由 {0} 為此 Jam 設定
 Strip at the right edge	右側邊緣的窄條
 It opens the Now playing view. Without it, the player bar has a button for that.	按一下可開啟「現正播放」畫面。沒有它時，播放列會有對應的按鈕。
 Buttons in the player bar	播放列中的按鈕

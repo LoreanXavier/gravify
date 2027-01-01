@@ -34,6 +34,9 @@ const FITTING: &[&str] = &[
     "BSD-3-Clause",
     "BSL-1.0",
     "CC0-1.0",
+    // For data only: the list of certificates in `webpki-roots`. It asks for its text beside the data, which `THIRD_PARTY.md`
+    // has, and puts no condition on a program that contains it. Read for `docs/spec/jam-together.md` §1.
+    "CDLA-Permissive-2.0",
     "GPL-3.0-or-later",
     "ISC",
     "LGPL-2.1-or-later",
@@ -51,10 +54,13 @@ const GATHERED: &[(&str, &str)] = &[
     ("alloc-stdlib", "alloc-stdlib.txt"),
     ("block2", "objc2.txt"),
     ("clipboard-win", "clipboard-win.txt"),
+    ("crc-catalog", "crc-catalog.txt"),
     ("dasp_sample", "dasp.txt"),
     ("dispatch", "dispatch.txt"),
     ("dispatch2", "objc2.txt"),
     ("harfrust", "harfrust.txt"),
+    ("iroh-*", "iroh.txt"),
+    ("netwatch", "netwatch.txt"),
     ("objc-sys", "objc2.txt"),
     ("objc2*", "objc2.txt"),
     ("profiling", "profiling.txt"),

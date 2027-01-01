@@ -3,6 +3,7 @@
 use crate::deck::{Deck, DeckState, Playback};
 use crate::queue::{From, Item, Queue};
 use crate::session::{made_up, Session};
+use gravify_model::key_tempo::{KeyTempoSetting, KeyTempoStore};
 use gravify_model::{PlaylistItemContent, Track, TransitionRecipe, Uri, UriKind};
 use gravify_state::dialogs::{SleepTimer, TimerOptions};
 use gravify_state::player::{Allowed, Context, Playing};
@@ -139,6 +140,14 @@ impl std::convert::From<&Settings> for Options {
     }
 }
 
+/// What the host of the Jam sets in front of our own settings, which stay as they are.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Foreign {
+    /// `None`: our own key and tempo count.
+    pub tunes: Option<Arc<KeyTempoStore>>,
+    pub crossfade_ms: u32,
+}
+
 #[derive(Debug)]
 pub enum Input {
     Command(Command),
@@ -175,7 +184,19 @@ pub enum Input {
     /// Key & tempo extension toggle and per-song/global adjustments.
     KeyTempo {
         enabled: bool,
-        store: Box<gravify_model::key_tempo::KeyTempoStore>,
+        store: Box<KeyTempoStore>,
+    },
+    /// What counts instead while we are somebody's guest.
+    Foreign(Option<Box<Foreign>>),
+    /// The song runs at this times its speed, to come nearer to the host. Nobody is told.
+    Nudge(f32),
+    /// To the next song, at this place of it.
+    GoOn(u64),
+    /// A song that only the host of the Jam told of comes in between. `then`: what plays now is heard again after it.
+    StandIn {
+        song: Uri,
+        at_ms: u64,
+        then: bool,
     },
     /// Live mix state and pair transitions for a playlist (takes effect from the next song without restarting).
     UpdateMix {
@@ -332,6 +353,9 @@ pub struct Core {
     smart: SmartShuffle,
     pub queue: Queue,
     options: Options,
+    tunes: (bool, KeyTempoStore),
+    foreign: Option<Foreign>,
+    nudge: f32,
     deck: DeckState,
     names: HashMap<Uri, PlaylistItemContent>,
     names_revision: u64,
@@ -405,6 +429,9 @@ impl Core {
             smart: SmartShuffle::default(),
             queue: Queue::new(seed),
             options: Options::default(),
+            tunes: Default::default(),
+            foreign: None,
+            nudge: 1.0,
             deck: DeckState::default(),
             names: HashMap::new(),
             names_revision: 0,
@@ -514,7 +541,7 @@ impl Core {
             }
             Input::Watch(uris) => self.watched = uris,
             Input::Options(options) => {
-                deck.apply(&options.playback);
+                deck.apply(&self.sound(&options.playback));
                 let queue = |o: &Options| (o.autoplay, o.fewer_repeats);
                 if self.options.playback != options.playback && queue(&self.options) == queue(&options) {
                     let automix_changed = self.options.playback.automix != options.playback.automix;
@@ -536,7 +563,41 @@ impl Core {
             }
             Input::Explicit(allowed) => self.allow_explicit = allowed,
             Input::Hidden(hidden) => self.hidden = *hidden,
-            Input::KeyTempo { enabled, store } => deck.set_key_tempo(enabled, &store),
+            Input::KeyTempo { enabled, store } => {
+                self.tunes = (enabled, *store);
+                self.tune(deck);
+            }
+            Input::Foreign(foreign) => {
+                let before = self.sound(&self.options.playback);
+                self.foreign = foreign.map(|f| *f);
+                let sound = self.sound(&self.options.playback);
+                if sound != before {
+                    deck.apply(&sound);
+                }
+                self.tune(deck);
+            }
+            Input::Nudge(by) => {
+                self.nudge = by;
+                self.tune(deck);
+            }
+            Input::StandIn { song, at_ms, then } => {
+                // What played is heard after it, when that is what comes next in the Jam.
+                let again = self.queue.current().filter(|_| then).map(|i| i.uri.clone());
+                if let Some(again) = again {
+                    let queued: Vec<Uri> = self.queue.queued().map(|i| i.uri.clone()).collect();
+                    self.queue.set_queued(&[vec![again], queued].concat());
+                }
+                self.queue.interject(song, true);
+                (self.reason_end, self.reason_start) = ("remote", "remote");
+                self.load(at_ms, true, deck);
+            }
+            Input::GoOn(at_ms) => {
+                if self.queue.advance().is_some() {
+                    // It was not at its end here.
+                    (self.reason_end, self.reason_start) = ("remote", "remote");
+                    self.load(at_ms, true, deck);
+                }
+            }
             Input::UpdateMix { playlist, mixed, transitions } => {
                 if self.queue.context() == Some(&playlist) {
                     self.context_mixed = mixed;
@@ -675,6 +736,53 @@ impl Core {
         if self.load_due.is_some_and(|at| at <= now) {
             self.load(self.load_at, self.load_plays, deck);
         }
+    }
+
+    /// The settings of the sound, with what the host of the Jam has to say about them.
+    fn sound(&self, ours: &Playback) -> Playback {
+        let crossfade_ms = self.foreign.as_ref().map_or(ours.crossfade_ms, |f| f.crossfade_ms);
+        Playback { crossfade_ms, ..ours.clone() }
+    }
+
+    fn tune(&self, deck: &mut dyn Deck) {
+        let (on, store) = self.tunes_now();
+        let song = self.queue.current().filter(|i| self.nudge != 1.0 && KeyTempoStore::applies_to(&i.uri));
+        let Some(song) = song else { return deck.set_key_tempo(on, store) };
+        let mut store = if on { store.clone() } else { KeyTempoStore::default() };
+        store.set_song(song.uri.as_str(), crate::together::nudged(store.of(song.uri.as_str()), self.nudge));
+        deck.set_key_tempo(true, &store);
+    }
+
+    fn tunes_now(&self) -> (bool, &KeyTempoStore) {
+        let theirs = self.foreign.as_ref().and_then(|f| f.tunes.as_deref());
+        theirs.map_or((self.tunes.0, &self.tunes.1), |store| (true, store))
+    }
+
+    /// The key and tempo that count for a song, without the nudge.
+    pub fn tune_of(&self, song: &Uri) -> KeyTempoSetting {
+        let (on, store) = self.tunes_now();
+        if on {
+            store.effective(song)
+        } else {
+            KeyTempoSetting::NEUTRAL
+        }
+    }
+
+    /// Our own, whatever the host of a Jam says.
+    pub fn own_tunes(&self) -> (bool, &KeyTempoStore) {
+        (self.tunes.0, &self.tunes.1)
+    }
+
+    pub fn crossfade_ms(&self) -> u32 {
+        self.options.playback.crossfade_ms
+    }
+
+    pub fn foreign(&self) -> Option<&Foreign> {
+        self.foreign.as_ref()
+    }
+
+    pub fn nudge(&self) -> f32 {
+        self.nudge
     }
 
     /// The clock of the deck as it is now. A report that follows a command would tell an old position otherwise.
@@ -889,7 +997,7 @@ impl Core {
     }
 
     /// The song that another device wants, if it is clear before its list is there.
-    fn aim<'a>(&'a self, h: &'a Handover) -> Option<&'a Uri> {
+    pub fn aim<'a>(&'a self, h: &'a Handover) -> Option<&'a Uri> {
         let row = |at: &StartAt| h.songs.get(place_of(at, &h.songs)?).map(|(uri, _)| uri);
         let here = || {
             let now = self.queue.current().filter(|_| h.context.as_ref() == self.queue.context())?;
@@ -1258,6 +1366,9 @@ impl Core {
 
     fn deck_moved(&mut self, state: DeckState, deck: &mut dyn Deck, out: &mut Vec<Output>) {
         let before = std::mem::replace(&mut self.deck, state);
+        if self.nudge != 1.0 {
+            self.deck.speed = (self.deck.speed / self.nudge * 1000.0).round() / 1000.0;
+        }
         let rests = self.deck.failures != before.failures && self.deck.rest_ms > 0;
         if rests {
             // No other song would come either.
@@ -2956,6 +3067,39 @@ mod tests {
             assert!(!out.contains(&Output::Failed));
             assert_eq!(b.deck.log, ["load s1 7000 false"]);
         }
+    }
+
+    #[test]
+    fn a_song_that_only_the_host_told_of_comes_in_between() {
+        let local = gravify_model::local::address("A", "B", "C", 60);
+        for then in [true, false] {
+            let mut b = Bench::play(4, Some(StartAt::Index(1)));
+            b.command(Command::AddToQueue([Uri::track("x")].into()));
+            let out = b.give(Input::StandIn { song: local.clone(), at_ms: 4000, then });
+            // Nothing in it asks for a list, and nobody is told that an order was carried out.
+            let harmless = |o: &Output| matches!(o, Output::Names(_));
+            assert!(out.iter().all(harmless), "{out:?}");
+            assert_eq!(
+                (b.deck.log.last().unwrap().contains("4000"), b.core.queue.context()),
+                (true, Some(&Uri::playlist("p")))
+            );
+            let mut order = Vec::new();
+            for _ in 0..3 {
+                b.end();
+                order.push(b.now());
+            }
+            assert_eq!(order, if then { ["s1", "x", "s2"] } else { ["x", "s2", "s3"] });
+        }
+    }
+
+    /// The play report must not say that the song was heard to its end.
+    #[test]
+    fn a_song_left_to_follow_the_host_was_not_at_its_end() {
+        let mut b = Bench::play(4, None);
+        b.end();
+        assert_eq!((b.now(), b.core.play_reasons()), ("s1".into(), ("trackdone", "trackdone")));
+        b.give(Input::GoOn(2000));
+        assert_eq!((b.now(), b.core.play_reasons()), ("s2".into(), ("remote", "remote")));
     }
 
     #[test]

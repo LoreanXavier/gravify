@@ -1901,6 +1901,20 @@ Drag to move it.	Przeciągnij, aby przesunąć.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Nie można otworzyć tego obrazu. gravify odczytuje pliki JPEG, PNG, GIF i WebP do 256 MB.
 A light picture shows best behind a light theme.	Jasny obraz najlepiej widać za jasnym motywem.
 A dark picture shows best behind a dark theme.	Ciemny obraz najlepiej widać za ciemnym motywem.
+Share key, tempo and local files in a Jam	Udostępniaj tonację, tempo i pliki lokalne w Jamie
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Goście, którzy używają gravify, słyszą utwory w tonacji i tempie gospodarza, a także jego pliki lokalne. W tym celu gravify łączy ich bezpośrednio z gospodarzem. Gospodarz i ci goście widzą nawzajem swój adres IP, może go też zobaczyć każdy, kto ma link do Jamu. Widzą go też serwery firmy n0 i komputery w sieci BitTorrent, które pomagają w połączeniu. To, co jest wysyłane, jest zaszyfrowane, także gdy przechodzi przez n0. Możesz to w każdej chwili wyłączyć.
+Others can see your IP address.	Inni mogą zobaczyć twój adres IP.
+Looking for the gravify of the host	Szukanie gravify gospodarza
+Connected with the gravify of the host	Połączono z gravify gospodarza
+No guest with gravify is connected yet	Żaden gość z gravify nie jest jeszcze połączony
+{0} guest with gravify is connected	Połączony jest {0} gość z gravify
+{0} guests with gravify are connected	Połączony jest {0} gość z gravify|Połączeni są {0} goście z gravify|Połączonych jest {0} gości z gravify
+The host has another version of gravify. Update both to connect them.	Gospodarz ma inną wersję gravify. Zaktualizujcie obie, aby je połączyć.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Dwie osoby podają się za gospodarza. gravify nie wie, która nim jest, i nie łączy się z żadną.
+Waiting for the host's file: {0}	Oczekiwanie na plik gospodarza: {0}
+The connection is too slow for the host's file. You go on with the next song.	Połączenie jest zbyt wolne dla pliku gospodarza. U ciebie gra dalej następny utwór.
+The host's file can't be played here. You go on with the next song.	Pliku gospodarza nie można tu odtworzyć. U ciebie gra dalej następny utwór.
+Set by {0} for this Jam	Ustawione przez {0} na czas tego Jamu
 Strip at the right edge	Pasek przy prawej krawędzi
 It opens the Now playing view. Without it, the player bar has a button for that.	Otwiera widok „Teraz odtwarzane”. Bez niego służy do tego przycisk na pasku odtwarzacza.
 Buttons in the player bar	Przyciski na pasku odtwarzacza

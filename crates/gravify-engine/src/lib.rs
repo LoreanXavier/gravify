@@ -24,6 +24,7 @@ pub mod service;
 mod session;
 mod songs;
 mod source;
+pub mod together;
 
 pub use crate::core::{Options, Saved, Songs};
 pub use deck::Playback;
@@ -52,6 +53,11 @@ pub trait LocalFiles: Send + Sync {
     /// This one does not hold up its thread.
     fn saved(&self) -> engine::Answer<Vec<(Uri, usize)>> {
         Box::pin(std::future::ready(None))
+    }
+    /// A file of somebody else can be heard for a while, or not any more (`None`). Answers what its tags say. Its cover can
+    /// be asked for as long as it is there.
+    fn lend(&self, _song: &Uri, _file: Option<&std::path::Path>) -> Option<Track> {
+        None
     }
 }
 
@@ -85,6 +91,8 @@ pub struct Setup {
     /// Whether friends may see what is heard here.
     pub share_activity: bool,
     pub local_files: Arc<dyn LocalFiles>,
+    /// The way to the others in a Jam who use gravify. It is opened only after [`Engine::together`]. `None`: never.
+    pub together: Option<together::Open>,
 }
 
 #[derive(Debug)]
@@ -161,8 +169,12 @@ pub fn start_own(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Result<
     let tell = Arc::new(std::sync::Mutex::new(tell));
     let told = tell.clone();
     let tell = move |event| told.lock().unwrap_or_else(|e| e.into_inner())(event);
-    let shelves: Vec<Arc<dyn own::Shelf>> =
+    let (local_files, together) = sharing(setup.together, setup.local_files, &setup.cache_dir);
+    let mut shelves: Vec<Arc<dyn own::Shelf>> =
         vec![Arc::new(local::LocalFiles::default()), Arc::new(hosted), service_shelf];
+    if let Some(together) = &together {
+        shelves.insert(0, Arc::new(together::CopyShelf(together.copies.clone())));
+    }
     let silent = std::cell::Cell::new(false);
     let output = |feed| output(feed, tell.clone()).inspect_err(|_| silent.set(true));
     let rate = gravify_audio::Silent::RATE;
@@ -174,8 +186,8 @@ pub fn start_own(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Result<
         let _ = owner.set(waker);
         deck
     };
-    let source = source::Everything { api: ApiSource(setup.client), local: setup.local_files };
-    let mut engine = Engine::start_with_plays(Arc::new(source), setup.tokio, deck, connect, plays, tell)
+    let source = source::Everything { api: ApiSource(setup.client), local: local_files };
+    let mut engine = Engine::start_together(Arc::new(source), setup.tokio, deck, connect, plays, together, tell)
         .map_err(SetupError::other)?;
     engine.ear = Some(Box::new(meter));
     engine.beat = Some(Box::new(move |asks| match asks {
@@ -186,6 +198,17 @@ pub fn start_own(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Result<
         }
     }));
     Ok(engine)
+}
+
+/// The songs on this PC, and with the channel also those that somebody in the Jam lends us.
+fn sharing(
+    open: Option<together::Open>,
+    own: Arc<dyn LocalFiles>,
+    cache: &std::path::Path,
+) -> (Arc<dyn LocalFiles>, Option<together::Setup>) {
+    let Some(open) = open else { return (own, None) };
+    let setup = together::Setup::new(open, together::Copies::new(cache.join("jam"), own));
+    (setup.copies.clone(), Some(setup))
 }
 
 type Sink = (Box<dyn gravify_audio::Output>, Option<gravify_audio::device::Selector>);
@@ -260,7 +283,8 @@ pub fn start_borrowed(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Re
     let (connect, plays) = connection(&setup, volume);
     let device_id =
         connect.as_ref().map(|c| c.me.id.to_string()).unwrap_or_else(|| connect::publish::device_id(&setup.data_dir));
-    let source = Arc::new(source::Everything { api: ApiSource(setup.client), local: setup.local_files.clone() });
+    let (local_files, together) = sharing(setup.together, setup.local_files, &setup.cache_dir);
+    let source = Arc::new(source::Everything { api: ApiSource(setup.client), local: local_files.clone() });
     let tokens = Arc::new(source::Tokens(setup.session));
     let session = rustify_core::AuthSession::from_source(setup.username, tokens);
     let cache = rustify_core::AudioCache::new(setup.cache_dir, setup.cache_bytes);
@@ -282,8 +306,15 @@ pub fn start_borrowed(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Re
     };
     let heard = Arc::new(std::sync::OnceLock::<rustify_player::Player>::new());
     let (slot, same) = (heard.clone(), heard.clone());
+    let copies = together.as_ref().map(|t| t.copies.clone());
     let deck = move |waker: engine::Waker| {
-        let files = Arc::new(move |uri: &str| setup.local_files.find(&Uri::from_api(uri)?));
+        let files = Arc::new(move |uri: &str| {
+            let uri = Uri::from_api(uri)?;
+            match &copies {
+                Some(copies) => copies.open(&uri),
+                None => local_files.find(&uri).map(rustify_player::Found::Here),
+            }
+        });
         let player = rustify_player::Player::spawn(session, cache.clone(), device_id, files);
         let _ = slot.set(player.clone());
         let ack = player.clone();
@@ -295,7 +326,7 @@ pub fn start_borrowed(setup: Setup, tell: impl Fn(Event) + Send + 'static) -> Re
     };
     let tell = move |event| tell.lock().unwrap_or_else(|e| e.into_inner())(event);
     let mut engine =
-        Engine::start_with_plays(source, setup.tokio, deck, connect, plays, tell).map_err(SetupError::other)?;
+        Engine::start_together(source, setup.tokio, deck, connect, plays, together, tell).map_err(SetupError::other)?;
     engine.ear = Some(Box::new(move || heard.get().map_or(0., |p| p.equalizer().output_level())));
     engine.beat = Some(Box::new(move |asks| {
         let stage = &same.get()?.equalizer().beat;
@@ -362,6 +393,7 @@ mod tests {
                 private_session: private,
                 share_activity: !private,
                 local_files: Arc::new(()),
+                together: None,
             };
             let (connect, plays) = connection(&setup, 1.0);
             let (connect, plays) = (connect.unwrap(), plays.unwrap());

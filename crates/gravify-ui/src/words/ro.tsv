@@ -1901,6 +1901,20 @@ Drag to move it.	Trage pentru a o muta.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Imaginea nu poate fi deschisă. gravify citește fișiere JPEG, PNG, GIF și WebP de până la 256 MB.
 A light picture shows best behind a light theme.	O imagine deschisă se vede cel mai bine în spatele unei teme deschise.
 A dark picture shows best behind a dark theme.	O imagine închisă se vede cel mai bine în spatele unei teme închise.
+Share key, tempo and local files in a Jam	Partajează tonalitatea, tempoul și fișierele locale într-un Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Invitații care folosesc gravify aud piesele în tonalitatea și tempoul gazdei, și chiar și fișierele ei locale. Pentru asta gravify îi conectează direct cu gazda. Gazda și acești invitați își pot vedea reciproc adresa IP, la fel ca oricine are linkul Jamului. O văd și serverele companiei n0 și calculatoarele din rețeaua BitTorrent care ajută la conectare. Ce se trimite este criptat, chiar și când trece prin n0. Poți dezactiva asta oricând.
+Others can see your IP address.	Alții îți pot vedea adresa IP.
+Looking for the gravify of the host	Se caută gravify al gazdei
+Connected with the gravify of the host	Conectat cu gravify al gazdei
+No guest with gravify is connected yet	Niciun invitat cu gravify nu este conectat încă
+{0} guest with gravify is connected	{0} invitat cu gravify este conectat
+{0} guests with gravify are connected	{0} invitat cu gravify este conectat|{0} invitați cu gravify sunt conectați|{0} de invitați cu gravify sunt conectați
+The host has another version of gravify. Update both to connect them.	Gazda are altă versiune de gravify. Actualizați-le pe amândouă ca să se conecteze.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Două persoane spun că sunt gazda. gravify nu poate ști cine are dreptate și nu se conectează cu niciuna.
+Waiting for the host's file: {0}	Se așteaptă fișierul gazdei: {0}
+The connection is too slow for the host's file. You go on with the next song.	Conexiunea este prea lentă pentru fișierul gazdei. Continui cu piesa următoare.
+The host's file can't be played here. You go on with the next song.	Fișierul gazdei nu poate fi redat aici. Continui cu piesa următoare.
+Set by {0} for this Jam	Setat de {0} pentru acest Jam
 Strip at the right edge	Banda de la marginea dreaptă
 It opens the Now playing view. Without it, the player bar has a button for that.	Deschide panoul Se redă acum. Fără ea, bara playerului are un buton pentru asta.
 Buttons in the player bar	Butoanele din bara playerului

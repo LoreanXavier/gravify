@@ -1901,6 +1901,20 @@ Drag to move it.	Перетащите, чтобы сдвинуть.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Не удаётся открыть эту картинку. gravify читает файлы JPEG, PNG, GIF и WebP размером до 256 МБ.
 A light picture shows best behind a light theme.	Светлую картинку лучше всего видно за светлой темой.
 A dark picture shows best behind a dark theme.	Тёмную картинку лучше всего видно за тёмной темой.
+Share key, tempo and local files in a Jam	Делиться тональностью, темпом и локальными файлами в Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Гости с gravify слышат треки в тональности и темпе организатора, а также его локальные файлы. Для этого gravify соединяет их с организатором напрямую. Организатор и эти гости могут видеть IP-адреса друг друга, как и любой, у кого есть ссылка на Jam. Их видят и серверы компании n0, и компьютеры сети BitTorrent, которые помогают соединиться. Всё, что передаётся, зашифровано, даже когда идёт через n0. Это можно отключить в любой момент.
+Others can see your IP address.	Другие могут видеть твой IP-адрес.
+Looking for the gravify of the host	Поиск gravify организатора
+Connected with the gravify of the host	Есть соединение с gravify организатора
+No guest with gravify is connected yet	Гостей с gravify пока нет
+{0} guest with gravify is connected	Подключён {0} гость с gravify
+{0} guests with gravify are connected	Подключён {0} гость с gravify|Подключены {0} гостя с gravify|Подключено {0} гостей с gravify
+The host has another version of gravify. Update both to connect them.	У организатора другая версия gravify. Обновите обе, чтобы соединить их.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Два человека называют себя организатором. gravify не может узнать, кто из них прав, и не соединяется ни с кем.
+Waiting for the host's file: {0}	Ожидание файла организатора: {0}
+The connection is too slow for the host's file. You go on with the next song.	Соединение слишком медленное для файла организатора. У вас продолжится следующий трек.
+The host's file can't be played here. You go on with the next song.	Файл организатора здесь нельзя воспроизвести. У вас продолжится следующий трек.
+Set by {0} for this Jam	Для этого Jam настраивает {0}
 Strip at the right edge	Полоса у правого края
 It opens the Now playing view. Without it, the player bar has a button for that.	Открывает экран «Сейчас играет». Без неё для этого есть кнопка на панели плеера.
 Buttons in the player bar	Кнопки на панели плеера

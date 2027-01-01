@@ -174,3 +174,33 @@ jobs:
             ~/.cargo/git/db/
             target/
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}
+
+  # The suites that play through a sound device that is not there. They need a feature that the program itself never has,
+  # so they are built apart, and beside the other tests so that nobody waits longer for them.
+  silent:
+    name: Linux, players without sound
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config dbus-daemon libssl-dev libasound2-dev libpulse-dev
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --component clippy
+          rustup default 1.98.0
+
+      - name: Clippy
+        run: cargo clippy -p gravify-engine --features silent --all-targets --no-deps --locked -- -D warnings
+
+      - name: Run tests
+        if: success() || failure()
+        run: cargo test -p gravify-engine --features silent --tests --locked --no-fail-fast

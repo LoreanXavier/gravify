@@ -10,8 +10,9 @@ use gravify_model::{
     Image, ImageSet, Uri, UriKind,
 };
 use gravify_state::{
-    jam::{Intent, Prompt},
-    Action, Command, RightPanel,
+    jam::{Intent, Prompt, TogetherFile, TogetherLink},
+    settings::{Switch, TOGETHER_SENTENCE, TOGETHER_SHORT, TOGETHER_TITLE},
+    Action, Command, RightPanel, Setting,
 };
 use qrcodegen::{QrCode, QrCodeEcc};
 use rust_glass::{prelude::*, text::TextAlign};
@@ -214,6 +215,9 @@ fn nearby(ui: &mut Ui, v: &mut View) {
         }
     }
 }
+pub(crate) fn host_name(v: &View) -> String {
+    v.app.jam.session.as_ref().and_then(|s| s.owner()).map_or(t("Guest"), name).into()
+}
 fn title(s: &Session) -> String {
     put("{0}’s Jam", s.owner().map_or(t("Guest"), name))
 }
@@ -248,6 +252,8 @@ pub(crate) struct Local {
     link: String,
     /// The text in the field was not the link of a Jam.
     wrong: bool,
+    /// All is shown of what the own connection does.
+    told: bool,
 }
 
 /// The place of everything about a Jam: to start one, to join with a link, and the one that goes on.
@@ -376,12 +382,16 @@ fn together(ui: &mut Ui, v: &mut View, s: &Session) {
     let width = ui.available_width();
     if let Some(token) = s.token.as_ref().filter(|_| s.capabilities.invite) {
         let words = t("On a phone the link opens Spotify. In gravify, your friends paste it in this panel.");
-        let text = middle(ui, v, words, Text::Small, width - 4. * SIDE);
-        let a = card(ui, 16. + CODE + 12. + text.size.y + 16. + 32. + 16.);
+        // The question below needs the room, so that the members stay in sight.
+        let text = (!(s.remote && asks(v))).then(|| middle(ui, v, words, Text::Small, width - 4. * SIDE));
+        let high = text.as_ref().map_or(0., |text| 12. + text.size.y);
+        let a = card(ui, 16. + CODE + high + 16. + 32. + 16.);
         if a.intersects(&ui.clip) {
             qr(ui, v, token, vec2(a.center().x, a.min.y + 16. + CODE / 2.));
-            let y = a.min.y + 28. + CODE;
-            ui.painter().text_centered(rect(a.min.x, y, a.width(), text.size.y), &text, DARK.subdued, 1.);
+            if let Some(text) = text {
+                let y = a.min.y + 28. + CODE;
+                ui.painter().text_centered(rect(a.min.x, y, a.width(), text.size.y), &text, DARK.subdued, 1.);
+            }
             let place = rect(a.min.x + SIDE, a.max.y - 48., a.width() - 2. * SIDE, 32.);
             if wide(ui, v, place, "Copy link", "jam-copy", Fill::White) {
                 v.act(Action::Jam(Intent::Copy));
@@ -393,7 +403,94 @@ fn together(ui: &mut Ui, v: &mut View, s: &Session) {
         let only = Intent::QueueOnly(!s.queue_only);
         switch(ui, v, "queueOnlyMode", "Let others change what's playing", !s.queue_only, only);
     }
+    if s.remote {
+        ui.space(8.);
+        connection(ui, v);
+    }
     members(ui, v, s);
+}
+/// What goes on between the gravify of the host and that of a guest.
+fn said(v: &View) -> Vec<String> {
+    let host = host_name(v);
+    let now = &v.app.jam.together;
+    let link = match now.link {
+        TogetherLink::Off => return Vec::new(),
+        TogetherLink::Looking => t("Looking for the gravify of the host").into(),
+        TogetherLink::Host => t("Connected with the gravify of the host").into(),
+        TogetherLink::Guests(0) => t("No guest with gravify is connected yet").into(),
+        TogetherLink::Guests(n) => crate::words::count(
+            "{0} guest with gravify is connected",
+            "{0} guests with gravify are connected",
+            n as u64,
+        ),
+        TogetherLink::OtherVersion => t("The host has another version of gravify. Update both to connect them.").into(),
+        TogetherLink::TwoHosts => {
+            t("Two people say they are the host. gravify can't tell who is right, and connects with neither.").into()
+        }
+    };
+    let file = now.file.map(|file| match file {
+        TogetherFile::Comes(part) => put("Waiting for the host's file: {0}", &crate::words::percent(part)),
+        TogetherFile::Slow => t("The connection is too slow for the host's file. You go on with the next song.").into(),
+        TogetherFile::Useless => t("The host's file can't be played here. You go on with the next song.").into(),
+    });
+    let tune =
+        crate::key_tempo::of_the_host(v).map(|tune| format!("{tune}. {}", put("Set by {0} for this Jam", &host)));
+    [Some(link), tune, file].into_iter().flatten().collect()
+}
+/// Nobody has said yet whether the own connection may be.
+fn asks(v: &View) -> bool {
+    !v.app.settings.jam_together_asked && !v.app.settings.jam_together
+}
+/// The way of our own to the others who use gravify. It is asked for once, and can be turned on and off here.
+fn connection(ui: &mut Ui, v: &mut View) {
+    let set = |v: &mut View, switch, on| v.act(Action::Set(Setting::Switch(switch, on)));
+    let (on, asks) = (v.app.settings.jam_together, asks(v));
+    let inner = ui.available_width() - 4. * SIDE;
+    let (told, more) = (v.local.jam.told, if v.local.jam.told { "Show less" } else { "Show more" });
+    let title = v.wrapped(ui, t(TOGETHER_TITLE), Text::SmallBold, inner - if asks { 0. } else { 44. }, 3);
+    // All of it stays within reach, also after the answer.
+    let about = match (told, asks) {
+        (true, _) => Some(TOGETHER_SENTENCE),
+        (false, asks) => asks.then_some(TOGETHER_SHORT),
+    };
+    let mut lines = if asks { Vec::new() } else { said(v) };
+    lines.extend(about.map(|about| t(about).to_owned()));
+    let lines: Vec<_> = lines.iter().map(|l| v.wrapped(ui, l, Text::Small, inner, 20)).collect();
+    let text: f32 = lines.iter().map(|l| l.size.y + 6.).sum();
+    let a = card(ui, 16. + title.size.y + text + 24. + if asks { 10. + 32. + 16. } else { 18. });
+    let at = a.min + Vec2::splat(SIDE);
+    ui.painter().text(at, &title, DARK.text);
+    let mut y = at.y + title.size.y + 6.;
+    for line in &lines {
+        ui.painter().text(vec2(at.x, y), line, DARK.subdued);
+        y += line.size.y + 6.;
+    }
+    v.mark(ui, "jam-together", a);
+    let all = widgets::signed_link(ui, v, "jam-together-more", vec2(at.x, y), None, t(more), inner, DARK.subdued);
+    v.mark(ui, "jam-together-more", all.rect);
+    if all.clicked {
+        v.local.jam.told = !told;
+    }
+    if asks {
+        let (gap, high) = (8., a.max.y - 48.);
+        let half = (inner - gap) / 2.;
+        if wide(ui, v, rect(at.x, high, half, 32.), "Not now", "jam-together-no", Fill::Outline) {
+            set(v, Switch::JamTogetherAsked, true);
+            v.local.jam.told = false;
+        }
+        if wide(ui, v, rect(at.x + half + gap, high, half, 32.), "Turn on", "jam-together-yes", Fill::White) {
+            set(v, Switch::JamTogetherAsked, true);
+            set(v, Switch::JamTogether, true);
+            v.local.jam.told = false;
+        }
+        return;
+    }
+    let right = vec2(a.max.x - SIDE, at.y + title.size.y / 2.);
+    v.mark(ui, "jam-together-switch", rect(right.x - 32., right.y - 8., 32., 16.));
+    if widgets::toggle(ui, v, "jam-together-switch", right, on) {
+        set(v, Switch::JamTogether, !on);
+    }
+    ui.ctx.access_label(ui.make_id("jam-together-switch"), t(TOGETHER_TITLE));
 }
 fn members(ui: &mut Ui, v: &mut View, s: &Session) {
     let width = ui.available_width();

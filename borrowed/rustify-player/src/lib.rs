@@ -61,8 +61,16 @@ fn is_local(uri: &str) -> bool {
     uri.starts_with("spotify:local:")
 }
 
-/// Tells where the song with such an address lies on this PC. It may read folders, so it is asked on a thread of its own.
-pub type Files = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
+/// Where a song is that none of Spotify's servers has.
+pub enum Found {
+    /// On this PC.
+    Here(PathBuf),
+    /// On its way from another one, and what kind of file it is.
+    Comes(Arc<rustify_audio::GrowingAudio>, &'static str),
+}
+
+/// Finds the song with such an address. It may read folders and wait, so it is asked on a thread of its own.
+pub type Files = Arc<dyn Fn(&str) -> Option<Found> + Send + Sync>;
 
 /// The number of a format that is none of Spotify's.
 const OTHER_FORMAT: u32 = u32::MAX;
@@ -78,8 +86,11 @@ fn within(ms: u64, length: u64) -> u64 {
 }
 
 fn open_local(files: &Files, uri: &str) -> Result<(u32, StreamDecoder), String> {
-    let path = files(uri).ok_or("this file is not there")?;
-    Ok((OTHER_FORMAT, StreamDecoder::file(&path)?))
+    let audio = match files(uri).ok_or("this file is not there")? {
+        Found::Here(path) => StreamDecoder::file(&path)?,
+        Found::Comes(audio, kind) => StreamDecoder::arriving(audio, kind)?,
+    };
+    Ok((OTHER_FORMAT, audio))
 }
 
 /// Whether a stored file is another song than `track`. Earlier versions kept what Spotify
@@ -2718,7 +2729,7 @@ mod tests {
             std::fs::write(&path, wav()).unwrap();
             let mine = Track { uri: "spotify:local:me:x:mine:5".into(), ..tracks[0].clone() };
             let gone = Track { uri: "spotify:local:me:x:gone:5".into(), ..tracks[0].clone() };
-            let files: Files = Arc::new(move |uri| uri.contains(":mine:").then(|| path.clone()));
+            let files: Files = Arc::new(move |uri| uri.contains(":mine:").then(|| Found::Here(path.clone())));
             let player = Player::spawn(AuthSession::from_access_token("none".into(), None), cache, "0".repeat(40), files);
             player.send(PlayerCommand::SetGapless(true));
             player.play_context("x".into(), vec![mine.clone(), tracks[1].clone(), mine.clone()], 0);

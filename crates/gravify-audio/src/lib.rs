@@ -35,6 +35,7 @@ pub use decode::{Decoder, Step};
 pub use effects::{Level, Loudness, Sound};
 pub use gravify_pitch::{Shifter, Tune, Tunes, MAX_CENTS, MAX_SEMITONES, TEMPO_RANGE};
 pub use levels::{Levels, SongLevel};
+pub use ogg::checksum as ogg_checksum;
 pub use output::{Manual, Output, Silent};
 pub use player::{Handover, Media, Player, Request, State};
 pub use songs::Songs;

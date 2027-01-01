@@ -1901,6 +1901,20 @@ Drag to move it.	拖动即可移动。
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	无法打开这张图片。gravify 支持最大 256 MB 的 JPEG、PNG、GIF 和 WebP 文件。
 A light picture shows best behind a light theme.	浅色图片在浅色主题后面显示效果最好。
 A dark picture shows best behind a dark theme.	深色图片在深色主题后面显示效果最好。
+Share key, tempo and local files in a Jam	在 Jam 中共享调性、速度和本地文件
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	使用 gravify 的访客会按发起人的调性和速度听歌，也能听到发起人的本地文件。为此，gravify 会让他们与发起人直接相连。发起人和这些访客可以看到彼此的 IP 地址，任何拥有 Jam 链接的人也可以看到。帮助连接的 n0 公司服务器和 BitTorrent 网络中的电脑也能看到。发送的内容始终加密，经过 n0 时也一样。你可以随时关闭。
+Others can see your IP address.	其他人能看到你的 IP 地址。
+Looking for the gravify of the host	正在寻找发起人的 gravify
+Connected with the gravify of the host	已与发起人的 gravify 连接
+No guest with gravify is connected yet	还没有使用 gravify 的访客连接
+{0} guest with gravify is connected	已连接 {0} 位使用 gravify 的访客
+{0} guests with gravify are connected	已连接 {0} 位使用 gravify 的访客
+The host has another version of gravify. Update both to connect them.	发起人使用的是另一个版本的 gravify。请将两边都更新后再连接。
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	有两个人自称是发起人。gravify 无法判断谁是真的，因此不与任何一方连接。
+Waiting for the host's file: {0}	正在等待发起人的文件：{0}
+The connection is too slow for the host's file. You go on with the next song.	连接太慢，无法接收发起人的文件。你将继续播放下一首歌曲。
+The host's file can't be played here. You go on with the next song.	发起人的文件无法在这里播放。你将继续播放下一首歌曲。
+Set by {0} for this Jam	由 {0} 为此 Jam 设置
 Strip at the right edge	右侧边缘的窄条
 It opens the Now playing view. Without it, the player bar has a button for that.	点击可打开“正在播放”视图。没有它时，播放栏会有相应的按钮。
 Buttons in the player bar	播放栏中的按钮

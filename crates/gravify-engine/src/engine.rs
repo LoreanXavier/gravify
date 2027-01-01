@@ -11,6 +11,7 @@ use crate::deck::Deck;
 use crate::plays::{self, Moment, Sender, Tracker};
 use crate::queue::{From, Item};
 use crate::session::Session;
+use crate::together::{self, Act, Together};
 use gravify_beat::Heard;
 use gravify_model::{PlaylistItemContent, Track, TransitionRecipe, Uri};
 use gravify_state::dialogs::{SleepTimer, TimerOptions};
@@ -52,6 +53,9 @@ enum Message {
     Private(bool),
     Share(bool),
     Jam(Option<Arc<gravify_model::jam::Session>>),
+    /// The switch for the channel to the others in the Jam, and what comes through it.
+    Together(bool),
+    Channel(u64, gravify_together::Event),
     /// The song that goes on was told of by the program before.
     ToldBefore(Uri),
     News(News),
@@ -69,6 +73,19 @@ pub struct Waker(mpsc::Sender<Message>);
 impl Waker {
     pub fn wake(&self) {
         let _ = self.0.send(Message::Look);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn nobody() -> Self {
+        Self(mpsc::channel().0)
+    }
+
+    pub(crate) fn input(&self, input: Input) {
+        let _ = self.0.send(Message::Input(Box::new(input)));
+    }
+
+    pub(crate) fn together(&self, channel: u64, event: gravify_together::Event) {
+        let _ = self.0.send(Message::Channel(channel, event));
     }
 }
 
@@ -116,6 +133,19 @@ impl Engine {
         plays: Option<plays::Setup>,
         tell: impl Fn(Event) + Send + 'static,
     ) -> std::io::Result<Self> {
+        Self::start_together(source, tokio, deck, connect, plays, None, tell)
+    }
+
+    /// The same, and in a Jam it can talk to the others who use gravify.
+    pub fn start_together<D: Deck>(
+        source: Arc<dyn Source>,
+        tokio: tokio::runtime::Handle,
+        deck: impl FnOnce(Waker) -> D + Send + 'static,
+        connect: Option<Connect>,
+        plays: Option<plays::Setup>,
+        together: Option<together::Setup>,
+        tell: impl Fn(Event) + Send + 'static,
+    ) -> std::io::Result<Self> {
         let (tx, rx) = mpsc::channel();
         let back = tx.clone();
         let thread = std::thread::Builder::new().name("engine".into()).spawn(move || {
@@ -129,6 +159,7 @@ impl Engine {
                 Line { link: Link::new(c.me, format!("{seed:032x}")), net: c.net, dealer, shown: None, held: false }
             });
             let plays = plays.map(|p| Plays { tracker: Tracker::new(p.private), sender: Sender::new(p) });
+            let together = together.map(|t| Together::new(t, tokio.clone(), Waker(back.clone())));
             let mut run = Run {
                 core: Core::new(seed),
                 deck,
@@ -143,6 +174,7 @@ impl Engine {
                 ours: Ours::default(),
                 line,
                 plays,
+                together,
                 timer: None,
             };
             run.until_stopped(&rx);
@@ -211,6 +243,11 @@ impl Engine {
         let _ = self.tx.send(Message::Jam(session));
     }
 
+    /// Whether the host's key, tempo and local files are shared with the others in the Jam.
+    pub fn together(&self, on: bool) {
+        let _ = self.tx.send(Message::Together(on));
+    }
+
     pub fn sleep_timer(&self, timer: SleepTimer) {
         self.send(Input::Sleep(timer));
     }
@@ -268,6 +305,7 @@ struct Run<D, T> {
     ours: Ours,
     line: Option<Line>,
     plays: Option<Plays>,
+    together: Option<Together>,
     timer: Option<TimerOptions>,
 }
 
@@ -299,6 +337,9 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
             if let Some(at) = self.core.wakes_at() {
                 wait = (at - self.began.elapsed().as_secs_f64()).clamp(0.0, wait);
             }
+            if let Some(at) = self.together.as_ref().and_then(Together::due) {
+                wait = (at - self.began.elapsed().as_secs_f64()).clamp(0.0, wait);
+            }
             let mut wait = Duration::from_secs_f64(wait);
             if let Some(due) = self.line.as_ref().and_then(|l| l.link.due()) {
                 wait = wait.min(Duration::from_millis(due.saturating_sub(self.now_ms())));
@@ -318,6 +359,9 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                     let todo = self.line.as_mut().map(|l| l.link.news(news, now));
                     self.carry_out(todo);
                     if online {
+                        if let Some(together) = &self.together {
+                            together.woke();
+                        }
                         self.flush_plays();
                         self.core.asks_again();
                         self.look();
@@ -355,9 +399,26 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                     }
                 }
                 Ok(Message::Jam(session)) => {
+                    if let Some(together) = &mut self.together {
+                        together.jam(session.clone());
+                    }
                     if let Some(line) = &mut self.line {
                         line.link.jam(session);
                     }
+                    self.compare();
+                }
+                Ok(Message::Together(on)) => {
+                    if let Some(together) = &mut self.together {
+                        together.allow(on);
+                    }
+                    self.compare();
+                }
+                Ok(Message::Channel(channel, event)) => {
+                    let now = self.began.elapsed().as_secs_f64();
+                    if let Some(together) = &mut self.together {
+                        together.event(channel, event, now);
+                    }
+                    self.compare();
                 }
                 Ok(Message::Look) => self.look(),
                 Err(RecvTimeoutError::Timeout) => {}
@@ -380,10 +441,40 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                 let todo = self.line.as_mut().map(|l| l.link.tick(now));
                 self.carry_out(todo);
             }
+            let now = self.began.elapsed().as_secs_f64();
+            if self.together.as_ref().and_then(Together::due).is_some_and(|at| at <= now) {
+                self.compare();
+            }
             let due = self.core.wakes_at().is_some_and(|at| at <= self.began.elapsed().as_secs_f64());
             if due || (self.core.is_playing() && self.looked.elapsed() >= Duration::from_secs(1)) {
                 self.look();
             }
+        }
+    }
+
+    /// Looks whether the others in the Jam have to hear of our player, or it of them.
+    fn compare(&mut self) {
+        let Some(together) = self.together.as_mut().filter(|t| !t.is_idle(&self.core)) else { return };
+        let elsewhere = self.line.as_ref().is_some_and(|l| l.link.remote().is_some());
+        let state = self.deck.state();
+        let acts = together.look(self.began.elapsed().as_secs_f64(), &self.core, &state, elsewhere);
+        for act in acts {
+            match act {
+                Act::Tune(foreign) => self.do_here(Input::Foreign(foreign)),
+                Act::Nudge(by) => self.do_here(Input::Nudge(by)),
+                Act::Seek(ms) => self.do_here(Input::Command(Command::SeekTo(ms))),
+                Act::GoOn(ms) => self.do_here(Input::GoOn(ms)),
+                Act::StandIn(song, ms, then) => self.do_here(Input::StandIn { song, at_ms: ms, then }),
+                Act::Tell(shown) => (self.tell)(Event::Together(shown)),
+            }
+        }
+    }
+
+    /// The user or Spotify does something to our player that the channel has no say in.
+    fn moves(&mut self) {
+        let now = self.began.elapsed().as_secs_f64();
+        if let Some(together) = &mut self.together {
+            together.moved(now);
         }
     }
 
@@ -437,6 +528,7 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
         self.looked = Instant::now();
         let state = self.deck.state();
         self.do_here(Input::Deck(state));
+        self.compare();
     }
 
     /// Commands go to the device that plays, everything else is for our own player.
@@ -452,7 +544,11 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
             }
             Input::Command(command) => command,
             other => {
+                let tunes = matches!(other, Input::KeyTempo { .. } | Input::Options(_));
                 self.do_here(other);
+                if tunes {
+                    self.compare();
+                }
                 return;
             }
         };
@@ -465,7 +561,11 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
             None => Side::Here(command),
         };
         match side {
-            Side::Here(command) => self.do_here(Input::Command(command)),
+            Side::Here(command) => {
+                self.moves();
+                self.do_here(Input::Command(command));
+                self.compare();
+            }
             Side::There(todo) => self.carry_out(Some(todo)),
             Side::Nowhere => {
                 gravify_log::note!("asked", "nothing plays that could do it");
@@ -530,6 +630,7 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                     if let (Some(key), Some(line)) = (key, &self.line) {
                         line.dealer.reply(&key, ok);
                     }
+                    self.compare();
                 }
                 Todo::Here(command) => self.do_here(Input::Command(command)),
                 Todo::Yield => {
@@ -550,11 +651,19 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
     }
 
     /// Does what another device asks of our player.
-    fn obey(&mut self, order: Order) -> bool {
+    fn obey(&mut self, mut order: Order) -> bool {
         // A finger on the volume of a phone sends many of these.
         if !matches!(order, Order::Command(Command::SetVolume(_))) {
             gravify_log::note!("connect", "another device asks: {}", crate::said::order(&order));
             self.core.did();
+            self.moves();
+            if let Order::Take(handover) = &mut order {
+                // Spotify counts the place at the normal speed.
+                let place = |song: &Uri| self.together.as_ref()?.place(song, self.began.elapsed().as_secs_f64());
+                if let Some(ms) = self.core.aim(handover).filter(|_| !handover.anew).and_then(place) {
+                    handover.position_ms = ms;
+                }
+            }
             let ok = self.carry(order);
             let did = self.core.did().unwrap_or("is left alone");
             gravify_log::note!("connect", "the sound {did}{}", if ok { "" } else { ", and it could not be done" });
@@ -643,6 +752,20 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
             }
             plays.sender.clone()
         });
+        let channel = self.together.as_mut().and_then(Together::end);
+        let together = async {
+            let mut channel = channel;
+            while let Some(shared) = channel.take() {
+                match Arc::try_unwrap(shared) {
+                    Ok(channel) => channel.close().await,
+                    // Somebody still sends, and hears soon that it is over.
+                    Err(shared) => {
+                        channel = Some(shared);
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                }
+            }
+        };
         let calls = self.line.as_mut().map(|l| (l.link.leave(), l.net.clone()));
         // Side by side, so that neither uses up the time of the other.
         let plays = async {
@@ -657,8 +780,11 @@ impl<D: Deck, T: Fn(Event)> Run<D, T> {
                 }
             }
         };
-        let both = async { tokio::time::timeout(GOODBYE, futures_util::future::join(plays, connect)).await };
+        let both = async { tokio::time::timeout(GOODBYE, futures_util::future::join3(plays, connect, together)).await };
         let _ = self.tokio.block_on(both);
+        if let Some(together) = &self.together {
+            together.forget_files();
+        }
     }
 
     /// Tells the interface what is new about our player, unless another device is shown. Answers whether anything is.

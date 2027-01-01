@@ -22,7 +22,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 /// Default maximum time without progress while waiting for a playing track to load.
-const DEFAULT_LOAD_TIMEOUT: Duration = Duration::from_secs(10);
+pub const DEFAULT_LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// So many times longer somebody who has heard the start of a song waits for the rest: the loader looks for a new
 /// connection meanwhile.
 const PATIENCE_WITHIN: u32 = 3;

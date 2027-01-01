@@ -1901,6 +1901,20 @@ Drag to move it.	Kéo để di chuyển.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Không thể mở hình ảnh này. gravify đọc tệp JPEG, PNG, GIF và WebP tối đa 256 MB.
 A light picture shows best behind a light theme.	Hình ảnh sáng hiện rõ nhất phía sau chủ đề sáng.
 A dark picture shows best behind a dark theme.	Hình ảnh tối hiện rõ nhất phía sau chủ đề tối.
+Share key, tempo and local files in a Jam	Chia sẻ tông, nhịp độ và tệp trên máy trong Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Khách dùng gravify nghe bài hát theo tông và nhịp độ của chủ phiên, và nghe cả tệp trên máy của chủ phiên. Để làm vậy, gravify kết nối trực tiếp họ với chủ phiên. Chủ phiên và những khách này có thể thấy địa chỉ IP của nhau, và bất kỳ ai có liên kết của Jam cũng vậy. Máy chủ của công ty n0 và các máy tính trong mạng BitTorrent giúp kết nối cũng thấy địa chỉ đó. Nội dung gửi đi được mã hóa, kể cả khi đi qua n0. Bạn có thể tắt bất cứ lúc nào.
+Others can see your IP address.	Người khác có thể thấy địa chỉ IP của bạn.
+Looking for the gravify of the host	Đang tìm gravify của chủ phiên
+Connected with the gravify of the host	Đã kết nối với gravify của chủ phiên
+No guest with gravify is connected yet	Chưa có khách nào dùng gravify kết nối
+{0} guest with gravify is connected	{0} khách dùng gravify đã kết nối
+{0} guests with gravify are connected	{0} khách dùng gravify đã kết nối
+The host has another version of gravify. Update both to connect them.	Chủ phiên dùng phiên bản gravify khác. Hãy cập nhật cả hai để kết nối.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Có hai người tự nhận là chủ phiên. gravify không biết ai đúng nên không kết nối với ai.
+Waiting for the host's file: {0}	Đang chờ tệp của chủ phiên: {0}
+The connection is too slow for the host's file. You go on with the next song.	Kết nối quá chậm đối với tệp của chủ phiên. Bạn nghe tiếp bài kế tiếp.
+The host's file can't be played here. You go on with the next song.	Không thể phát tệp của chủ phiên ở đây. Bạn nghe tiếp bài kế tiếp.
+Set by {0} for this Jam	Do {0} đặt cho Jam này
 Strip at the right edge	Dải ở cạnh phải
 It opens the Now playing view. Without it, the player bar has a button for that.	Dải này mở chế độ xem Đang phát. Khi không có dải, thanh phát có nút cho việc đó.
 Buttons in the player bar	Các nút trên thanh phát

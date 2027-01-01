@@ -52,6 +52,12 @@ pub const EXPLICIT_OFF_SENTENCE: &str =
 pub const TOLD_TITLE: &str = "Check for updates automatically";
 pub const TOLD_SENTENCE: &str =
     "gravify tells you when there is a newer version. This copy can't replace itself, so you download it and put it in place.";
+/// The connection with the others in a Jam, in the settings and where the panel of the Jam asks for it. Everybody has to
+/// read here who sees their IP address.
+pub const TOGETHER_TITLE: &str = "Share key, tempo and local files in a Jam";
+pub const TOGETHER_SENTENCE: &str = "Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.";
+/// What is said of it at first. The title says what it is for, and who the others are is one click away.
+pub const TOGETHER_SHORT: &str = "Others can see your IP address.";
 pub const EXPLICIT_LOCKED_TITLE: &str = "Explicit content can't be played on this Family account";
 
 impl Row {
@@ -134,7 +140,7 @@ impl Control {
 }
 
 macro_rules! section{
-    ($title:literal,$(($id:literal,$name:literal,$body:literal,$control:expr)),+ $(,)?)=>{
+    ($title:literal,$(($id:literal,$name:expr,$body:expr,$control:expr)),+ $(,)?)=>{
         Section{title:$title,rows:&[$(Row{id:$id,title:$name,description:$body,control:$control}),+]}
     }
 }
@@ -218,6 +224,7 @@ pub const SECTIONS:&[Section]=&[
         ("gravify.dancing","Large Grave in the player","He nods to the music beside the song, in themes that have him, such as gravify. The small one in lists stays.",Toggle(Dancing)),
         ("gravify.lyrics-words","Word by word","Ask LRCLIB for lyrics with word times. It receives the title, artist, album and length of your songs.",Toggle(WordByWord)),
         ("gravify.lyrics-latin","Lyrics in Latin letters","Shown below the line, where Spotify has them",Toggle(LatinLyrics)),
+        ("gravify.jam-together",TOGETHER_TITLE,TOGETHER_SENTENCE,Toggle(JamTogether)),
         ("gravify.version","Version","Check for updates",Version),
         ("gravify.channel","Update channel","Nightly gets every change first and can have more faults.",Channel),
         ("gravify.updates","Update automatically","Checks at every start and once per hour.",Toggle(Updates)),

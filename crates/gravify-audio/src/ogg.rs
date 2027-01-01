@@ -35,7 +35,7 @@ const fn crc_table() -> [u32; 256] {
 static CRC: [u32; 256] = crc_table();
 
 /// The checksum of a page. Its own field counts as zero.
-fn checksum(page: &[u8]) -> u32 {
+pub fn checksum(page: &[u8]) -> u32 {
     let step = |c: u32, b: &u8| (c << 8) ^ CRC[((c >> 24) as u8 ^ b) as usize];
     let c = page[..22].iter().chain(&[0; 4]).fold(0, step);
     page[26..].iter().fold(c, step)

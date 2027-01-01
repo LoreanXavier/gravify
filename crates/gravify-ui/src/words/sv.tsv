@@ -1901,6 +1901,20 @@ Drag to move it.	Dra för att flytta den.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Bilden kan inte öppnas. gravify läser JPEG-, PNG-, GIF- och WebP-filer på upp till 256 MB.
 A light picture shows best behind a light theme.	En ljus bild syns bäst bakom ett ljust tema.
 A dark picture shows best behind a dark theme.	En mörk bild syns bäst bakom ett mörkt tema.
+Share key, tempo and local files in a Jam	Dela tonart, tempo och lokala filer i ett Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Gäster som använder gravify hör låtarna i värdens tonart och tempo, och även värdens lokala filer. För det ansluter gravify dem direkt till värden. Värden och de här gästerna kan se varandras IP-adress, och det kan även alla som har länken till Jammet. Servrar hos företaget n0 och datorer i BitTorrent-nätverket, som hjälper till med anslutningen, ser den också. Det som skickas är krypterat, även när det går via n0. Du kan stänga av det när som helst.
+Others can see your IP address.	Andra kan se din IP-adress.
+Looking for the gravify of the host	Letar efter värdens gravify
+Connected with the gravify of the host	Ansluten till värdens gravify
+No guest with gravify is connected yet	Ingen gäst med gravify är ansluten än
+{0} guest with gravify is connected	{0} gäst med gravify är ansluten
+{0} guests with gravify are connected	{0} gäster med gravify är anslutna
+The host has another version of gravify. Update both to connect them.	Värden har en annan version av gravify. Uppdatera båda för att ansluta dem.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Två personer säger att de är värden. gravify kan inte veta vem som har rätt och ansluter till ingen av dem.
+Waiting for the host's file: {0}	Väntar på värdens fil: {0}
+The connection is too slow for the host's file. You go on with the next song.	Anslutningen är för långsam för värdens fil. Du fortsätter med nästa låt.
+The host's file can't be played here. You go on with the next song.	Värdens fil kan inte spelas upp här. Du fortsätter med nästa låt.
+Set by {0} for this Jam	Inställt av {0} för det här Jammet
 Strip at the right edge	Remsa vid högerkanten
 It opens the Now playing view. Without it, the player bar has a button for that.	Den öppnar vyn ”Spelas nu”. Utan den har spelarfältet en knapp för det.
 Buttons in the player bar	Knappar i spelarfältet

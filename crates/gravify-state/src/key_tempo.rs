@@ -27,9 +27,16 @@ impl App {
         self.key_tempo = store;
     }
 
+    /// The key and tempo of the Jam's host. While they count on this PC, our own do not.
+    pub fn host_key_tempo(&self) -> Option<&KeyTempoStore> {
+        self.jam.together.tune.as_deref().filter(|_| self.player.plays_here())
+    }
+
     /// Effective adjustment for `uri` taking the built-in extension toggle and item kind into account.
     pub fn effective_key_tempo(&self, uri: &Uri) -> KeyTempoSetting {
-        if self.has(BuiltIn::KeyTempo) {
+        if let Some(theirs) = self.host_key_tempo() {
+            theirs.effective(uri)
+        } else if self.has(BuiltIn::KeyTempo) {
             self.key_tempo.effective(uri)
         } else {
             KeyTempoSetting::NEUTRAL
@@ -37,7 +44,7 @@ impl App {
     }
 
     pub(crate) fn handle_key_tempo(&mut self, intent: Intent, out: &mut Vec<Effect>) {
-        if !self.player.plays_here() {
+        if !self.player.plays_here() || self.host_key_tempo().is_some() {
             return;
         }
         let before = self.key_tempo.clone();
@@ -98,5 +105,21 @@ mod tests {
         assert!(fx.contains(&Effect::SaveKeyTempo));
         assert_eq!(app.effective_key_tempo(&song), moved);
         assert_eq!(app.effective_key_tempo(&Uri::track("song2")), KeyTempoSetting::NEUTRAL);
+    }
+    #[test]
+    fn the_host_of_a_jam_counts_first_and_changes_nothing_of_ours() {
+        let mut app = App::new(1440, &SavedPanels::default());
+        let (song, ours) = (Uri::track("a"), KeyTempoSetting { semitones: 3, ..KeyTempoSetting::NEUTRAL });
+        app.key_tempo.set_song(song.as_str(), ours);
+        let mut theirs = KeyTempoStore::default();
+        theirs.set_all(KeyTempoSetting { tempo: 0.9, ..KeyTempoSetting::NEUTRAL }, None);
+        let together = crate::jam::Together { tune: Some(theirs.clone().into()), ..Default::default() };
+        app.handle(crate::Event::Together(together), 0.0);
+        assert_eq!(app.effective_key_tempo(&song), theirs.all, "also without the extension");
+        let fx = app.act(Action::KeyTempo(Intent::ResetSong(song.clone())), 1.0);
+        assert!(!fx.contains(&Effect::SaveKeyTempo));
+        app.handle(crate::Event::Together(Default::default()), 2.0);
+        assert_eq!(app.effective_key_tempo(&song), KeyTempoSetting::NEUTRAL);
+        assert_eq!(app.key_tempo.of(song.as_str()), ours);
     }
 }

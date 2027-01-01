@@ -431,6 +431,7 @@ pub enum Event {
     Translation(crate::translation::Update),
     Jam(u64, Result<gravify_model::jam::Reply, Failure>),
     Social(gravify_model::jam::Push),
+    Together(crate::jam::Together),
     SignedIn,
     SignedOut,
     /// What became of [`Effect::SignIn`]. Approval arrives as [`Event::SignedIn`].
@@ -1153,6 +1154,7 @@ impl App {
                     self.jam_push(push, now, &mut out)
                 }
             }
+            Event::Together(together) => self.jam.together = together,
             Event::Radio(Ok(uri)) => self.apply(Action::Open(uri), now, &mut out),
             Event::Radio(Err(failure)) => self.toasts.show(Message::Failed(failure), None, now),
             // Whoever signed out meanwhile did not ask for it.

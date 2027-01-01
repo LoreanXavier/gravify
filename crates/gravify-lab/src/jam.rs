@@ -1,5 +1,7 @@
 //! A second participant and the HTTP answers for the Jam walks. All names are invented.
 use gravify_model::jam::*;
+use gravify_model::key_tempo::{KeyTempoSetting, KeyTempoStore};
+use gravify_state::jam::{Together, TogetherFile, TogetherLink};
 use gravify_state::{App, Event, RightPanel};
 use std::sync::Arc;
 
@@ -53,10 +55,11 @@ pub(crate) fn seed(app: &mut App, mode: &str) {
     if mode == "offline" {
         app.handle(Event::Online(false), 0.);
     }
-    if !matches!(mode, "host" | "guest" | "one" | "many" | "ended" | "queue-only" | "members") {
+    let joined = mode.strip_prefix("together-");
+    if joined.is_none() && !matches!(mode, "host" | "guest" | "one" | "many" | "ended" | "queue-only" | "members") {
         return;
     }
-    let host = !matches!(mode, "guest" | "queue-only" | "ended");
+    let host = !matches!(mode, "guest" | "queue-only" | "ended") && !joined.is_some_and(|m| !m.starts_with("host"));
     let mut s = session(
         host,
         match mode {
@@ -72,6 +75,13 @@ pub(crate) fn seed(app: &mut App, mode: &str) {
     if let Some(row) = Arc::make_mut(&mut app.player.queue.upcoming).first_mut() {
         row.queued_by = Some("listener1".into());
     }
+    // The question about the own connection comes once. Only "asks" and "host-asks" show it.
+    app.settings.jam_together_asked = true;
+    if let Some(joined) = joined {
+        (app.settings.jam_together, app.settings.jam_together_asked) =
+            (!joined.ends_with("asks") && joined != "off", !joined.ends_with("asks"));
+        together(app, joined);
+    }
     if mode == "ended" {
         app.handle(
             Event::Social(Push::Ended { session: "party".into(), timestamp: 11, reason: "SESSION_DELETED".into() }),
@@ -79,11 +89,35 @@ pub(crate) fn seed(app: &mut App, mode: &str) {
         );
     }
 }
+/// The own connection of two gravify in every state that the panel shows.
+fn together(app: &mut App, mode: &str) {
+    let link = match mode {
+        "host" => TogetherLink::Guests(2),
+        "looking" => TogetherLink::Looking,
+        "two" => TogetherLink::TwoHosts,
+        "old" => TogetherLink::OtherVersion,
+        "asks" | "host-asks" | "off" => TogetherLink::Off,
+        _ => TogetherLink::Host,
+    };
+    let file = match mode {
+        "file" => Some(TogetherFile::Comes(40)),
+        "slow" => Some(TogetherFile::Slow),
+        "useless" => Some(TogetherFile::Useless),
+        _ => None,
+    };
+    let tune = (link == TogetherLink::Host).then(|| {
+        let mut store = KeyTempoStore::default();
+        store.set_all(KeyTempoSetting { semitones: -2, tempo: 0.92, ..KeyTempoSetting::NEUTRAL }, None);
+        store.into()
+    });
+    app.handle(Event::Together(Together { link, tune, file }), 0.);
+}
 pub(crate) fn panel(mode: &str) -> Option<RightPanel> {
     match mode {
         "" => None,
         "nearby" | "start" | "offline" | "none" => Some(RightPanel::Devices),
         "members" => Some(RightPanel::Jam),
+        _ if mode.starts_with("together-") => Some(RightPanel::Jam),
         _ => Some(RightPanel::Queue),
     }
 }

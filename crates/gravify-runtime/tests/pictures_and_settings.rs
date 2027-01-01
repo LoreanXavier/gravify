@@ -172,6 +172,33 @@ impl Drop for LocalHttpServer {
 // ---------------------------------------------------------------------------
 // Picture decode, formats, cover crop, size limits, file:// & data: URLs
 
+/// The cover in a file that a stranger gave.
+#[test]
+fn no_cover_breaks_it_or_takes_long() {
+    let mut seed = 0x6a61_6d05_u64;
+    let mut dice = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed as usize % below
+    };
+    let good = [make_jpeg(64, 64, 1), make_png_rgba(64, 64), make_webp(64, 64)];
+    let mut decoded = 0;
+    for round in 0..3000 {
+        let mut data = good[round % 3].clone();
+        for _ in 0..1 + dice(4) {
+            let at = if dice(2) == 0 { dice(data.len().min(64)) } else { dice(data.len()) };
+            data[at] = [0, 255, dice(256) as u8][dice(3)];
+        }
+        let began = std::time::Instant::now();
+        let picture = std::panic::catch_unwind(|| decode_and_scale(&data, (48, 48), 4096, 64 * 1024 * 1024));
+        // A panic ends in the thread that decodes, and the picture is missing. That is no reason to fail, a long time is.
+        decoded += usize::from(matches!(picture, Ok(Some(_))));
+        assert!(began.elapsed() < std::time::Duration::from_secs(5), "{round}");
+    }
+    assert!(decoded > 100, "{decoded}");
+}
+
 #[test]
 fn decodes_jpeg_png_webp_cover_crops_respects_limits_and_local_urls() {
     // 1. JPEG, PNG (alpha), WebP decode + cover crop + no upscaling.

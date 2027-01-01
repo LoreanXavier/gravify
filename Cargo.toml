@@ -24,6 +24,7 @@ gravify-pitch = { path = "crates/gravify-pitch" }
 gravify-audio = { path = "crates/gravify-audio" }
 gravify-api = { path = "crates/gravify-api" }
 gravify-engine = { path = "crates/gravify-engine" }
+gravify-together = { path = "crates/gravify-together" }
 gravify-runtime = { path = "crates/gravify-runtime" }
 gravify-video = { path = "crates/gravify-video" }
 gravify-state = { path = "crates/gravify-state" }

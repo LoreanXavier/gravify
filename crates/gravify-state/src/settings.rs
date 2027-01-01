@@ -12,7 +12,8 @@ mod language;
 mod rows;
 pub use language::Language;
 pub use rows::{
-    Control, Row, Section, EXPLICIT_LOCKED_TITLE, EXPLICIT_OFF_SENTENCE, SECTIONS, TOLD_SENTENCE, TOLD_TITLE,
+    Control, Row, Section, EXPLICIT_LOCKED_TITLE, EXPLICIT_OFF_SENTENCE, SECTIONS, TOGETHER_SENTENCE, TOGETHER_SHORT,
+    TOGETHER_TITLE, TOLD_SENTENCE, TOLD_TITLE,
 };
 pub const SETTINGS_VERSION: u32 = 1;
 /// How long songs overlap when nothing else was chosen.
@@ -185,6 +186,10 @@ pub struct Settings {
     pub publish_listening_activity: bool,
     pub publish_top_artists: bool,
     pub new_playlists_public: bool,
+    /// In a Jam: a connection of our own with the others who use gravify, for the host's key, tempo and local files.
+    pub jam_together: bool,
+    /// The panel of the Jam has asked for it once.
+    pub jam_together_asked: bool,
 
     // Playback & transitions
     pub autoplay: bool,
@@ -271,6 +276,8 @@ impl Default for Settings {
             publish_listening_activity: true,
             publish_top_artists: true,
             new_playlists_public: true,
+            jam_together: false,
+            jam_together_asked: false,
             autoplay: true,
             crossfade_enabled: false,
             crossfade_ms: FADE_MS,
@@ -314,6 +321,7 @@ switches! {
     Crossfade=>crossfade_enabled, Tray=>close_to_tray, Links=>open_spotify_links, Hardware=>hardware_acceleration,
     ClassicLyrics=>classic_lyrics, LoudnessLine=>loudness_line, Dancing=>dancing,
     WordByWord=>lyrics_words, LatinLyrics=>lyrics_latin, Updates=>automatic_updates, DismissBanner=>dismissed_following_banner,
+    JamTogether=>jam_together, JamTogetherAsked=>jam_together_asked,
 }
 
 #[derive(Clone, Debug, PartialEq)]

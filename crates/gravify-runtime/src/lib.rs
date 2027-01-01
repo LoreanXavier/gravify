@@ -27,6 +27,7 @@ mod translation;
 
 pub use fetch::{failure_from_api, local_time_zone};
 pub use key_tempo::{key_tempo_path_beside, load_key_tempo, write_key_tempo_atomic, KeyTempoFileStore};
+pub use local::LocalFiles;
 pub use pictures::{
     decode_and_scale, decode_part, default_picture_cache_dir, DiskCache, PictureConfig, PicturePriority, PictureService,
 };

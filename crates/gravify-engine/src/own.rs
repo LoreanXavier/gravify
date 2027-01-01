@@ -46,6 +46,10 @@ pub trait Shelf: Send + Sync + 'static {
     }
     /// Called when a playing item loaded slowly, ran dry, or timed out.
     fn note_slow(&self, _: &str) {}
+    /// This item may take its time. The player waits for it, however long that is.
+    fn is_slow(&self, _: &Uri) -> bool {
+        false
+    }
 }
 
 /// Tells what the service has for an item.
@@ -162,6 +166,8 @@ pub struct OwnDeck {
     transition: Option<TransitionRecipe>,
     /// The next song, how it follows, and which of all songs that were started was the current one then.
     next: Option<(Request, Handover, u64)>,
+    /// Nobody gives up on a song that loads for long.
+    waits: bool,
 }
 
 impl OwnDeck {
@@ -200,7 +206,17 @@ impl OwnDeck {
                 shelf.note_slow(id);
             }
         })));
-        Ok(Self { player, shelves, selector, volume, full: false, uri: None, transition: None, next: None })
+        Ok(Self {
+            player,
+            shelves,
+            selector,
+            volume,
+            full: false,
+            uri: None,
+            transition: None,
+            next: None,
+            waits: false,
+        })
     }
 
     /// For measurements and tests.
@@ -211,6 +227,13 @@ impl OwnDeck {
     /// Overrides the inactivity timeout while waiting for a playing track to load.
     pub fn set_load_timeout(&self, timeout: Option<Duration>) {
         self.player.set_load_timeout(timeout);
+    }
+
+    fn wait_for(&mut self, item: &Uri, more: bool) {
+        let waits = self.shelves.iter().any(|shelf| shelf.is_slow(item)) || more && self.waits;
+        if std::mem::replace(&mut self.waits, waits) != waits {
+            self.player.set_load_timeout((!waits).then_some(gravify_audio::player::DEFAULT_LOAD_TIMEOUT));
+        }
     }
 
     /// Tells the player about the next song, if that is news.
@@ -307,10 +330,14 @@ fn whole_ms(d: Duration) -> u64 {
 impl Deck for OwnDeck {
     fn load(&mut self, item: &Item, about: Option<&PlaylistItemContent>, at_ms: u64, play: bool) {
         self.shelves.iter().for_each(|shelf| shelf.chosen(&item.uri));
+        self.wait_for(&item.uri, false);
         self.player.load(self.request(item, about), Duration::from_millis(at_ms), play);
     }
 
     fn follow(&mut self, next: Option<(&Item, Option<&PlaylistItemContent>)>) {
+        if let Some((item, _)) = next {
+            self.wait_for(&item.uri, true);
+        }
         match next.map(|(item, about)| self.request(item, about)) {
             Some(next) => self.hand_over(next),
             None => {

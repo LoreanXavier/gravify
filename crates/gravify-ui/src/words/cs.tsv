@@ -1901,6 +1901,20 @@ Drag to move it.	Přetažením ho posuneš.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Tento obrázek nejde otevřít. gravify čte soubory JPEG, PNG, GIF a WebP do 256 MB.
 A light picture shows best behind a light theme.	Světlý obrázek vynikne nejlépe za světlým motivem.
 A dark picture shows best behind a dark theme.	Tmavý obrázek vynikne nejlépe za tmavým motivem.
+Share key, tempo and local files in a Jam	Sdílet tóninu, tempo a místní soubory v Jamu
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Hosté, kteří používají gravify, slyší skladby v tónině a tempu hostitele a také jeho místní soubory. K tomu je gravify spojí přímo s hostitelem. Hostitel a tito hosté si navzájem vidí IP adresu a může ji vidět i každý, kdo má odkaz na Jam. Vidí ji i servery firmy n0 a počítače v síti BitTorrent, které pomáhají se spojením. Co se posílá, je šifrované, i když to jde přes n0. Kdykoli to můžeš vypnout.
+Others can see your IP address.	Ostatní mohou vidět tvou IP adresu.
+Looking for the gravify of the host	Hledá se gravify hostitele
+Connected with the gravify of the host	Spojeno s gravify hostitele
+No guest with gravify is connected yet	Zatím není připojen žádný host s gravify
+{0} guest with gravify is connected	Je připojen {0} host s gravify
+{0} guests with gravify are connected	Je připojen {0} host s gravify|Jsou připojeni {0} hosté s gravify|Je připojeno {0} hostů s gravify
+The host has another version of gravify. Update both to connect them.	Hostitel má jinou verzi gravify. Aby se spojily, aktualizujte obě.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Dva lidé tvrdí, že jsou hostitel. gravify nepozná, kdo jím je, a nespojí se s nikým.
+Waiting for the host's file: {0}	Čeká se na soubor hostitele: {0}
+The connection is too slow for the host's file. You go on with the next song.	Spojení je na soubor hostitele příliš pomalé. Pokračuješ další skladbou.
+The host's file can't be played here. You go on with the next song.	Soubor hostitele tu nelze přehrát. Pokračuješ další skladbou.
+Set by {0} for this Jam	Pro tento Jam nastavil {0}
 Strip at the right edge	Proužek na pravém okraji
 It opens the Now playing view. Without it, the player bar has a button for that.	Otevírá panel Právě hraje. Bez něj je na to tlačítko na liště přehrávače.
 Buttons in the player bar	Tlačítka na liště přehrávače

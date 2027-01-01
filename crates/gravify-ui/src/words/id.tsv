@@ -1901,6 +1901,20 @@ Drag to move it.	Seret untuk memindahkannya.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Gambar ini tidak bisa dibuka. gravify membaca file JPEG, PNG, GIF, dan WebP hingga 256 MB.
 A light picture shows best behind a light theme.	Gambar terang paling terlihat di belakang tema terang.
 A dark picture shows best behind a dark theme.	Gambar gelap paling terlihat di belakang tema gelap.
+Share key, tempo and local files in a Jam	Bagikan nada dasar, tempo, dan file lokal di Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Tamu yang memakai gravify mendengar lagu dengan nada dasar dan tempo host, juga file lokal milik host. Untuk itu gravify menghubungkan mereka langsung dengan host. Host dan para tamu ini dapat melihat alamat IP satu sama lain, begitu juga siapa pun yang punya tautan Jam. Server milik perusahaan n0 dan komputer di jaringan BitTorrent yang membantu menghubungkan juga melihatnya. Yang dikirim terenkripsi, juga saat melewati n0. Kamu bisa menonaktifkannya kapan saja.
+Others can see your IP address.	Orang lain bisa melihat alamat IP kamu.
+Looking for the gravify of the host	Mencari gravify milik host
+Connected with the gravify of the host	Terhubung dengan gravify milik host
+No guest with gravify is connected yet	Belum ada tamu dengan gravify yang terhubung
+{0} guest with gravify is connected	{0} tamu dengan gravify terhubung
+{0} guests with gravify are connected	{0} tamu dengan gravify terhubung
+The host has another version of gravify. Update both to connect them.	Host memakai versi gravify yang lain. Perbarui keduanya untuk menghubungkannya.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Dua orang mengaku sebagai host. gravify tidak tahu siapa yang benar dan tidak terhubung dengan keduanya.
+Waiting for the host's file: {0}	Menunggu file host: {0}
+The connection is too slow for the host's file. You go on with the next song.	Koneksi terlalu lambat untuk file host. Kamu lanjut ke lagu berikutnya.
+The host's file can't be played here. You go on with the next song.	File host tidak dapat diputar di sini. Kamu lanjut ke lagu berikutnya.
+Set by {0} for this Jam	Diatur oleh {0} untuk Jam ini
 Strip at the right edge	Garis di tepi kanan
 It opens the Now playing view. Without it, the player bar has a button for that.	Membuka tampilan sedang diputar. Tanpanya, bilah pemutar punya tombol untuk itu.
 Buttons in the player bar	Tombol di bilah pemutar

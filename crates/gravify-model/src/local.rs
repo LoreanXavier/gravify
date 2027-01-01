@@ -106,7 +106,7 @@ pub fn described(uri: Uri, name: &str) -> Track {
         name: title.into(),
         artists: (!from.artist.is_empty()).then(|| artist(&from.artist)).into_iter().collect(),
         album: (!from.album.is_empty()).then(|| AlbumRef { name: from.album.into(), ..AlbumRef::default() }),
-        duration_ms: from.seconds * 1000,
+        duration_ms: from.seconds.saturating_mul(1000),
         playable: false,
         uri,
         ..Track::default()

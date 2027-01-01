@@ -314,6 +314,7 @@ async fn main() {
         private_session: false,
         share_activity: false,
         local_files: Arc::new(()),
+        together: None,
     };
     let first = gravify_engine::start(setup, move |e| drop(tx.send(e))).expect("engine");
     let a = Player::new(1, began, first, events);

@@ -9,6 +9,7 @@ gravify-log.workspace = true
 gravify-model.workspace = true
 gravify-api.workspace = true
 gravify-engine.workspace = true
+gravify-together = { workspace = true, features = ["net"] }
 gravify-ui.workspace = true
 gravify-state.workspace = true
 gravify-runtime.workspace = true

@@ -50,6 +50,9 @@ impl gravify_engine::LocalFiles for Here {
         let songs = self.0.clone();
         Box::pin(async move { songs.saved().await })
     }
+    fn lend(&self, song: &gravify_model::Uri, file: Option<&std::path::Path>) -> Option<gravify_model::Track> {
+        self.0.lend(song, file)
+    }
 }
 
 pub struct Host {
@@ -489,6 +492,7 @@ impl Host {
                         // Always, because the engine knows best whether this is news.
                         engine.private_session(edited.private_session);
                         engine.share_activity(self.ui.app.shares_activity());
+                        engine.together(edited.jam_together);
                         if key_tempo_changed {
                             engine.key_tempo(key_tempo_now, self.ui.app.key_tempo.clone());
                         }
@@ -659,6 +663,9 @@ impl Host {
             private_session: self.ui.app.settings.private_session,
             share_activity: self.ui.app.shares_activity(),
             local_files: Arc::new(Here(runtime.local_files())),
+            together: Some(Arc::new(|| {
+                (Arc::new(gravify_together::net::Internet::default()), Arc::new(gravify_together::net::Mainline))
+            })),
         };
         let (tx, wake) = (self.to_us.clone(), waker(&self.wake));
         let started = gravify_engine::start(setup, move |event| {
@@ -682,6 +689,7 @@ impl Host {
                 } else if let Some(saved) = self.settings.extra.get(LAST).and_then(Saved::from_json) {
                     engine.restore(saved);
                 }
+                engine.together(self.settings.jam_together);
                 engine.hidden(self.ui.app.hidden());
                 self.told_hidden = self.ui.app.hidden_changes;
                 self.engine = Some(engine);

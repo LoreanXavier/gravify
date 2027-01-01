@@ -1901,6 +1901,20 @@ Drag to move it.	Húzd az áthelyezéshez.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Ez a kép nem nyitható meg. A gravify legfeljebb 256 MB-os JPEG, PNG, GIF és WebP fájlokat olvas.
 A light picture shows best behind a light theme.	Egy világos kép világos téma mögött látszik a legjobban.
 A dark picture shows best behind a dark theme.	Egy sötét kép sötét téma mögött látszik a legjobban.
+Share key, tempo and local files in a Jam	Hangnem, tempó és helyi fájlok megosztása a Jamben
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	A gravifyt használó vendégek a házigazda hangnemében és tempójában hallják a dalokat, és a helyi fájljait is hallják. Ehhez a gravify közvetlenül összeköti őket a házigazdával. A házigazda és ezek a vendégek láthatják egymás IP-címét, és az is láthatja, akinek megvan a Jam linkje. Az n0 cég szerverei és a BitTorrent hálózat gépei, amelyek segítenek a kapcsolódásban, szintén látják. Amit küldtök, titkosított, akkor is, ha az n0-n halad át. Ezt bármikor kikapcsolhatod.
+Others can see your IP address.	Mások láthatják az IP-címedet.
+Looking for the gravify of the host	A házigazda gravifyának keresése
+Connected with the gravify of the host	Kapcsolódva a házigazda gravifyához
+No guest with gravify is connected yet	Még nem kapcsolódott gravifyt használó vendég
+{0} guest with gravify is connected	{0} gravifyt használó vendég kapcsolódott
+{0} guests with gravify are connected	{0} gravifyt használó vendég kapcsolódott
+The host has another version of gravify. Update both to connect them.	A házigazda a gravify másik verzióját használja. Frissítsétek mindkettőt, hogy összekapcsolódjanak.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Ketten is azt állítják, hogy ők a házigazda. A gravify nem tudja, kinek van igaza, ezért egyikhez sem kapcsolódik.
+Waiting for the host's file: {0}	Várakozás a házigazda fájljára: {0}
+The connection is too slow for the host's file. You go on with the next song.	A kapcsolat túl lassú a házigazda fájljához. Nálad a következő dal szól tovább.
+The host's file can't be played here. You go on with the next song.	A házigazda fájlja itt nem játszható le. Nálad a következő dal szól tovább.
+Set by {0} for this Jam	{0} beállítása ehhez a Jamhez
 Strip at the right edge	Sáv a jobb szélen
 It opens the Now playing view. Without it, the player bar has a button for that.	A „Most szól” nézetet nyitja meg. Nélküle a lejátszósávon van erre gomb.
 Buttons in the player bar	A lejátszósáv gombjai

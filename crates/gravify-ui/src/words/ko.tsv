@@ -1901,6 +1901,20 @@ Drag to move it.	드래그해서 옮기세요.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	이 이미지를 열 수 없습니다. gravify는 256 MB 이하의 JPEG, PNG, GIF, WebP 파일을 읽습니다.
 A light picture shows best behind a light theme.	밝은 이미지는 밝은 테마 뒤에서 가장 잘 보입니다.
 A dark picture shows best behind a dark theme.	어두운 이미지는 어두운 테마 뒤에서 가장 잘 보입니다.
+Share key, tempo and local files in a Jam	Jam에서 조성, 템포, 로컬 파일 공유
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	gravify를 쓰는 게스트는 호스트의 조성과 템포로 곡을 듣고, 호스트의 로컬 파일도 들어요. 이를 위해 gravify가 게스트를 호스트와 직접 연결해요. 호스트와 이 게스트들은 서로의 IP 주소를 볼 수 있고, Jam 링크가 있는 사람은 누구나 볼 수 있어요. 연결을 돕는 n0 회사의 서버와 BitTorrent 네트워크의 컴퓨터도 볼 수 있어요. 보내는 내용은 n0를 거칠 때도 암호화돼요. 언제든지 끌 수 있어요.
+Others can see your IP address.	다른 사람이 내 IP 주소를 볼 수 있어요.
+Looking for the gravify of the host	호스트의 gravify를 찾는 중
+Connected with the gravify of the host	호스트의 gravify와 연결됨
+No guest with gravify is connected yet	아직 연결된 gravify 게스트가 없어요
+{0} guest with gravify is connected	gravify 게스트 {0}명 연결됨
+{0} guests with gravify are connected	gravify 게스트 {0}명 연결됨
+The host has another version of gravify. Update both to connect them.	호스트의 gravify 버전이 달라요. 연결하려면 둘 다 업데이트하세요.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	두 사람이 호스트라고 해요. gravify는 누가 맞는지 알 수 없어 누구와도 연결하지 않아요.
+Waiting for the host's file: {0}	호스트의 파일을 기다리는 중: {0}
+The connection is too slow for the host's file. You go on with the next song.	호스트의 파일을 받기에는 연결이 너무 느려요. 다음 곡으로 넘어가요.
+The host's file can't be played here. You go on with the next song.	호스트의 파일을 여기서 재생할 수 없어요. 다음 곡으로 넘어가요.
+Set by {0} for this Jam	이 Jam에서 {0}님이 설정함
 Strip at the right edge	오른쪽 가장자리의 띠
 It opens the Now playing view. Without it, the player bar has a button for that.	지금 재생 중 화면을 열어요. 띠가 없으면 플레이어 바에 그 버튼이 생겨요.
 Buttons in the player bar	플레이어 바의 버튼

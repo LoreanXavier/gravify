@@ -22,7 +22,8 @@ says what was heard of it before.
 --heard gives the playing song a line that shows how loud it was so far and a beat that Grave nods to, --far plays it on another device. {"beat":125} changes that beat, the first nod is now, {"seek":95000} the place.
 --free makes the account a free one.
 Jam pages: /jam/start, /jam/host, /jam/guest, /jam/one, /jam/many, /jam/members, /jam/nearby, /jam/ended,
- /jam/free, /jam/none, /jam/queue-only and /jam/offline.
+ /jam/free, /jam/none, /jam/queue-only and /jam/offline. The own connection: /jam/together- and then asks, host-asks, off,
+ looking, guest, host, two, old, file, slow or useless.
 Draws a page with made up data. The size is in real pixels. Steps are a list such as
   [{"click":"play-button"},{"hover":[300,200]},{"wheel":3},{"key":"ctrl+Left"},{"wait":200},{"picture":"menu"}]
 A picture step writes <out>-<name>.png.

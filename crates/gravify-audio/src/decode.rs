@@ -7,6 +7,8 @@ use crate::mp4;
 use crate::ogg::Vorbis;
 use crate::stream::{Reader, Watch};
 use std::io::{ErrorKind, Read};
+use std::ops::RangeInclusive;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use symphonia::core::audio::{AudioBuffer, AudioBufferRef, SampleBuffer, Signal};
 use symphonia::core::codecs::{CodecParameters, Decoder as Codec, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error;
@@ -406,6 +408,14 @@ fn open(reader: &Reader) -> Result<Decoder, Fault> {
     Ok(Decoder { kind: Kind::Other(Box::new(Other::open(reader, &head)?)), watch })
 }
 
+/// Some readers panic on a file that is damaged, or made to do that. Such a song ends, and the player goes on.
+fn guarded<T>(read: impl FnOnce() -> Result<T, Fault>) -> Result<T, Fault> {
+    catch_unwind(AssertUnwindSafe(read)).unwrap_or(Err(Fault::Lost))
+}
+
+/// Frames in a second that a real file can have. Others would only ask for memory and time.
+const RATES: RangeInclusive<u32> = 2000..=768_000;
+
 impl Decoder {
     fn watch(&self) -> &Watch {
         match &self.kind {
@@ -419,7 +429,8 @@ impl Decoder {
         if !watch.ahead(LOOK) {
             return Ok(None);
         }
-        match open(reader) {
+        match guarded(|| open(reader)) {
+            Ok(decoder) if !RATES.contains(&decoder.rate()) => Err("no song has such a rate".into()),
             Ok(decoder) => Ok(Some(decoder)),
             Err(Fault::Dry) => Ok(None),
             Err(Fault::Lost) => Err("the file is damaged".into()),
@@ -475,22 +486,22 @@ impl Decoder {
         if !self.watch().ahead(LOOK) {
             return Step::Dry;
         }
-        let result = match &mut self.kind {
+        let result = guarded(|| match &mut self.kind {
             Kind::Vorbis(v) => v.next().map(|f| f.map(|(_, mut frames)| out.append(&mut frames)).is_some()),
             Kind::Mp3(m) => m.next(out),
             Kind::Other(o) => o.next(out),
-        };
+        });
         let dry = self.watch().ran_dry();
         self.step(result, dry)
     }
 
     /// The next frame will be this one. After [`Step::Dry`] it has to be called again.
     pub fn seek(&mut self, frame: u64) -> Step {
-        let result = match &mut self.kind {
+        let result = guarded(|| match &mut self.kind {
             Kind::Vorbis(v) => v.seek(frame),
             Kind::Mp3(m) => m.seek(frame),
             Kind::Other(o) => o.seek(frame),
-        };
+        });
         let dry = self.watch().ran_dry();
         if dry {
             return Step::Dry;

@@ -15,12 +15,14 @@ gravify-api.workspace = true
 gravify-state.workspace = true
 gravify-audio.workspace = true
 gravify-beat.workspace = true
+gravify-together.workspace = true
 reqwest.workspace = true
 tokio = { workspace = true, features = ["net", "time"] }
 serde.workspace = true
 serde_json.workspace = true
 base64 = "0.22"
 flate2 = { version = "1", features = ["zlib-rs"] }
+ring = "0.17"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 rustify-core = { path = "../../borrowed/rustify-core" }
@@ -40,6 +42,8 @@ windows = { version = "0.62", features = [
 aes = "0.8"
 async-trait = "0.1"
 ctr = "0.9"
+# What reads the names and covers in a file.
+gravify-runtime.workspace = true
 tempfile = "3"
 tokio = { workspace = true, features = ["io-util", "net", "test-util", "time"] }
 
@@ -56,6 +60,10 @@ name = "own_mix"
 
 [[test]]
 name = "both_decks"
+required-features = ["silent"]
+
+[[test]]
+name = "together"
 required-features = ["silent"]
 
 [[test]]

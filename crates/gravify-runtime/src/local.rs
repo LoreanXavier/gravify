@@ -135,6 +135,24 @@ pub struct LocalFiles {
     /// The last look for [`Self::search`]: when it began and what it found. Held while one goes on.
     last: Mutex<Option<Look>>,
     ear: ByEar,
+    lent: Mutex<Lent>,
+}
+
+/// Files of somebody else that can be heard for a while. They are in no list and nothing is kept of them.
+#[derive(Default)]
+struct Lent {
+    count: u64,
+    /// With the address of the cover.
+    files: Vec<(Uri, String, PathBuf)>,
+}
+
+/// Bytes of the cover of such a file.
+const LENT_COVER: usize = 4 << 20;
+
+/// JPEG, PNG or WebP.
+fn is_picture(data: &[u8]) -> bool {
+    let webp = || data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP");
+    data.starts_with(b"\xff\xd8\xff") || data.starts_with(b"\x89PNG\r\n\x1a\n") || webp()
 }
 
 /// Ends a look nobody waits for any more.
@@ -170,8 +188,37 @@ impl LocalFiles {
         self.known.look(&self.folders(), &Arc::default()).songs.clone()
     }
 
+    /// A file of somebody else is here for a while, or not any more (`None`). Answers what its tags say, and reads it for
+    /// that.
+    pub fn lend(&self, song: &Uri, file: Option<&Path>) -> Option<Track> {
+        let tags = file.map(|path| std::panic::catch_unwind(|| read(path)).ok().flatten().unwrap_or_default());
+        let mut lent = self.lent.lock().unwrap_or_else(|e| e.into_inner());
+        lent.files.retain(|(known, ..)| known != song);
+        let (tags, path) = (tags?, file?);
+        lent.count += 1;
+        let url = format!("{COVER}lent-{}", lent.count);
+        let images = if tags.cover { ImageSet::named(&url, None) } else { ImageSet::default() };
+        lent.files.push((song.clone(), url, path.into()));
+        let artist = ArtistRef { name: tags.artist.into(), ..ArtistRef::default() };
+        let album = AlbumRef { name: tags.album.into(), ..AlbumRef::default() };
+        Some(Track {
+            name: tags.title.into(),
+            artists: vec![artist].into(),
+            album: Some(album),
+            images,
+            ..Track::default()
+        })
+    }
+
     /// The picture inside a file, by the address that a look gave it. Reads the file.
     pub fn cover(&self, url: &str) -> Option<Vec<u8>> {
+        let lent = self.lent.lock().unwrap_or_else(|e| e.into_inner());
+        let path = lent.files.iter().find(|(_, known, _)| known == url).map(|(.., path)| path.clone());
+        drop(lent);
+        if let Some(path) = path {
+            let found = std::panic::catch_unwind(|| cover(&mut probe(&path)?)).ok().flatten();
+            return found.filter(|data| data.len() <= LENT_COVER && is_picture(data));
+        }
         let files = self.known.files();
         let file = files.iter().find(|f| f.track.images.sources.iter().any(|i| &*i.url == url))?;
         std::panic::catch_unwind(|| cover(&mut probe(&file.path)?)).ok().flatten()
@@ -609,6 +656,35 @@ mod tests {
             out.resize(out.len() + 413, 0);
         }
         out
+    }
+
+    #[test]
+    fn a_lent_file_has_a_name_and_a_cover_and_is_in_no_list() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("1.copy");
+        let cover = |data: &[u8]| {
+            let mut frame = b"\0image/png\0\x03\0".to_vec();
+            frame.extend(data);
+            let text = [b"TIT2\0\0\0\x05\0\0\0Fern".to_vec(), b"APIC".to_vec()].concat();
+            let all = [&text[..], &(frame.len() as u32).to_be_bytes(), &[0, 0], &frame].concat();
+            let long = all.len() as u32;
+            let size = [long >> 21, long >> 14, long >> 7, long].map(|b| (b & 127) as u8);
+            [b"ID3\x03\0\0".to_vec(), size.to_vec(), all, mp3(&[])[10..].to_vec()].concat()
+        };
+        let local = LocalFiles::default();
+        let song = gravify_model::local::address("A", "B", "C", 2);
+        let png = b"\x89PNG\r\n\x1a\nmade up";
+        fs::write(&path, cover(png)).unwrap();
+        let track = local.lend(&song, Some(&path)).unwrap();
+        let url = track.images.sources[0].url.to_string();
+        assert_eq!((&*track.name, local.cover(&url).as_deref()), ("Fern", Some(&png[..])));
+        assert!(local.all().is_empty() && local.find(&song).is_none());
+        // What is no picture stays where it is, whatever the tag calls it.
+        fs::write(&path, cover(b"MZ no picture")).unwrap();
+        assert_eq!(local.cover(&url), None);
+        assert!(local.lend(&song, None).is_none());
+        fs::write(&path, cover(png)).unwrap();
+        assert_eq!(local.cover(&url), None, "it was given back");
     }
 
     #[tokio::test]

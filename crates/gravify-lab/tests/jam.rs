@@ -114,6 +114,9 @@ fn j5_guest_profile_menu_and_removal() {
     click(&mut l, "jam-modal-confirm-button");
     assert_eq!(l.app().jam.session.as_ref().unwrap().members.len(), 31);
     let mut small = page("members");
+    small.step(&Step::Hover(mark("jam-member"))).unwrap();
+    small.step(&Step::Wheel(3.)).unwrap();
+    small.wait(400);
     click(&mut small, "jam-remove-all");
     assert_eq!(small.app().jam.session.as_ref().unwrap().members.len(), 1);
 }
@@ -257,4 +260,44 @@ fn ended_session_and_disabled_remote_join() {
     l.event(Event::Social(Push::Session(newer.into())));
     l.event(Event::Social(Push::Session(jam::session(false, 2).into())));
     assert_eq!(l.app().jam.session.as_ref().unwrap().members.len(), 5);
+}
+#[test]
+fn a_guest_is_asked_once_and_can_turn_the_own_connection_off_again() {
+    let both = ["together-asks", "together-host-asks"].map(|who| [(who, "yes", true), (who, "no", false)]);
+    for (asked, answer, on) in both.concat() {
+        let answer = &format!("jam-together-{answer}");
+        let mut l = page(asked);
+        assert!(!l.app().settings.jam_together, "off at first");
+        click(&mut l, "jam-together-more");
+        l.step(&Step::Wheel(5.)).unwrap();
+        l.wait(400);
+        click(&mut l, answer);
+        assert_eq!((l.app().settings.jam_together, l.app().settings.jam_together_asked), (on, true));
+        assert!(!found(&l, "jam-together-yes") && !found(&l, "jam-together-no"), "not asked again");
+        assert!(found(&l, "jam-together-more"), "what was said can still be read");
+        click(&mut l, "jam-together-switch");
+        assert_eq!(l.app().settings.jam_together, !on);
+        assert!(l.effects().iter().any(|e| matches!(e, Effect::SaveSettings)));
+    }
+    // In one place there is nothing to connect.
+    assert!(!found(&page("nearby"), "jam-together"));
+}
+/// The question stood in the way: whoever opened the panel in a usual window saw nobody who is in the Jam.
+#[test]
+fn j9_the_question_leaves_the_members_in_sight() {
+    use gravify_state::settings::{Language, Setting};
+    for language in [Language::English, Language::Turkish, Language::German] {
+        for mode in ["together-asks", "together-host-asks"] {
+            let mut l = page(mode);
+            l.act(Action::Set(Setting::Language(language.code().into())));
+            l.wait(300);
+            let at = |name: &str| l.outcome().elements.into_iter().find(|e| e.name == name).map(|e| e.rect);
+            let question = at("jam-together").unwrap();
+            // The list ends above the button at the foot of the panel.
+            let end = at("jam-end").unwrap()[1] - 16.;
+            println!("{language:?} {mode}: the question {question:?}, {:?}, end {end}", at("jam-member"));
+            let first = at("jam-member").unwrap_or_else(|| panic!("{language:?} {mode}: nobody is in sight"));
+            assert!(first[1] + first[3] <= end, "{language:?} {mode}: {first:?} {end}");
+        }
+    }
 }

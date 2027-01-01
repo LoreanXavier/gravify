@@ -40,8 +40,8 @@ pub struct StreamDecoder {
     pub(crate) rate: u32,
     pub(crate) channels: usize,
     pub(crate) duration_ms: u64,
-    /// The download being played, and whether the open reader can seek in it.
-    growing: Option<(Arc<GrowingAudio>, bool)>,
+    /// The download being played, whether the open reader can seek in it, and what was said about its format.
+    growing: Option<(Arc<GrowingAudio>, bool, &'static str)>,
     /// What its samples are multiplied by.
     pub(crate) gain: f32,
 }
@@ -66,10 +66,16 @@ impl StreamDecoder {
     /// Plays a download from its start while the rest is still arriving.
     /// Blocks until the first packet can be decoded.
     pub fn growing(audio: Arc<GrowingAudio>) -> Result<Self, String> {
+        Self::arriving(audio, "")
+    }
+
+    /// The same for a file of any kind that [`Self::file`] plays. `ext` says which.
+    pub fn arriving(audio: Arc<GrowingAudio>, ext: &'static str) -> Result<Self, String> {
         let source = GrowingReader::new(&audio);
         let seekable = source.is_seekable();
-        let mut stream = Self::container(Box::new(source))?;
-        stream.growing = Some((audio, seekable));
+        let mut stream =
+            if ext.is_empty() { Self::container(Box::new(source))? } else { Self::open(Box::new(source), ext)? };
+        stream.growing = Some((audio, seekable, ext));
         Ok(stream)
     }
 
@@ -185,6 +191,10 @@ impl StreamDecoder {
         if !stream.advance()? {
             return Err("decoded zero audio samples".into());
         }
+        // No song has others. They would only ask for memory and time.
+        if !(2000..=768_000).contains(&stream.rate) || stream.channels > 32 {
+            return Err("invalid or changing audio format".into());
+        }
         stream.duration_ms =
             codec_params.n_frames.unwrap_or(0).saturating_mul(1000) / stream.rate as u64;
         Ok(stream)
@@ -209,7 +219,7 @@ impl StreamDecoder {
         let ms = |frame: u64| frame.saturating_mul(1000) / self.rate as u64;
         let from = match &self.growing {
             None => "a whole file".into(),
-            Some((audio, _)) => {
+            Some((audio, ..)) => {
                 format!("{} KiB, {}", audio.len() >> 10, if audio.is_running() { "arriving" } else { "arrived" })
             }
         };
@@ -225,9 +235,9 @@ impl StreamDecoder {
 
     /// Decodes from the start up to `frame` and trusts nothing but the number of samples. Slow, and always right.
     fn count_to(&mut self, frame: u64) -> Result<bool, String> {
-        if let Some((audio, _)) = &self.growing {
+        if let Some((audio, _, ext)) = &self.growing {
             let (audio, gain, duration_ms) = (audio.clone(), self.gain, self.duration_ms);
-            *self = Self::growing(audio)?;
+            *self = Self::arriving(audio, ext)?;
             (self.gain, self.duration_ms) = (gain, self.duration_ms.max(duration_ms));
         } else {
             let to = SeekTo::TimeStamp { ts: self.start_ts, track_id: self.track };
@@ -267,9 +277,9 @@ impl StreamDecoder {
         let start = frame.saturating_sub(self.rate as u64 / 10);
         let (num, den) = self.frames_per_tick();
         let ts = self.start_ts + start.saturating_mul(den) / num;
-        if let Some((audio, false)) = &self.growing {
+        if let Some((audio, false, ext)) = &self.growing {
             let (rate, channels, duration_ms) = (self.rate, self.channels, self.duration_ms);
-            let next = Self::growing(audio.clone())?;
+            let next = Self::arriving(audio.clone(), ext)?;
             if (next.rate, next.channels) != (rate, channels) {
                 return Err("invalid or changing audio format".into());
             }
@@ -498,6 +508,37 @@ mod tests {
             }
             assert!(!stream.seek(rate * 600).unwrap());
             assert!(stream.seek(0).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_file_of_the_listener_plays_while_it_arrives() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/gravify-audio/tests/data");
+        for (name, ext) in [("sweep.mp3", "mp3"), ("sweep.flac", "flac"), ("sweep.ogg", "ogg")] {
+            let path = std::path::Path::new(folder).join(name);
+            let whole = rest(&mut StreamDecoder::file(&path).unwrap());
+            let data = std::fs::read(&path).unwrap();
+            let (first, second) = data.split_at(data.len() * 3 / 4);
+            let second = second.to_vec();
+            let audio = GrowingAudio::in_memory();
+            audio.push(first).unwrap();
+            let writer = audio.clone();
+            let (go, wait) = std::sync::mpsc::channel::<()>();
+            std::thread::spawn(move || {
+                // Small files are not begun before they are complete or there are 64 KiB.
+                let _ = wait.recv_timeout(std::time::Duration::from_millis(200));
+                writer.push(&second).unwrap();
+                writer.finish();
+            });
+            let mut song = StreamDecoder::arriving(audio, ext).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let _ = go.send(());
+            let frame = u64::from(song.rate) / 5;
+            for frame in [frame, frame / 2, frame] {
+                assert!(song.seek(frame).unwrap(), "{name}");
+                let at = frame as usize * song.channels;
+                let n = song.samples().len();
+                assert!(n > 0 && close(song.samples(), &whole[at..at + n]), "{name}: another sound at {frame}");
+            }
         }
     }
 

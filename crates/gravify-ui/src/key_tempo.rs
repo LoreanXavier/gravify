@@ -126,9 +126,34 @@ fn button(ui: &mut Ui, mark: &str, area: Rect, enabled: bool, name: &str, corner
     r
 }
 
-/// Returns the currently playing music track URI if Key & tempo is enabled and applies to it.
+/// What the host of the Jam has set for the song that plays, when that is not as the song was recorded.
+pub(crate) fn of_the_host(v: &View) -> Option<String> {
+    v.app.host_key_tempo()?;
+    let uri = active_track(v)?;
+    let setting = v.app.effective_key_tempo(&uri);
+    let readout = readout_of(setting, track_audio(v, &uri).map(|a| a.as_ref()));
+    (!setting.is_neutral()).then(|| {
+        let key = match (setting.key_moved(), readout.key_moved) {
+            (false, _) => None,
+            (true, _) if setting.semitones == 0 => Some(setting.format_cents()),
+            (true, _) => Some(put("{0} st", &setting.format_semitones())),
+        };
+        let beats = |text: &str| {
+            if text.contains(|c: char| c.is_ascii_digit()) && !text.contains('%') {
+                put("{0} BPM", text)
+            } else {
+                text.into()
+            }
+        };
+        let tempo = setting.tempo_moved().then(|| beats(&readout.tempo_text));
+        [key, tempo].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+    })
+}
+
+/// Returns the currently playing music track URI if Key & tempo is enabled, here or by the host of the Jam, and applies
+/// to it.
 fn active_track(v: &View) -> Option<Uri> {
-    if !v.app.has(BuiltIn::KeyTempo) {
+    if !v.app.has(BuiltIn::KeyTempo) && v.app.host_key_tempo().is_none() {
         return None;
     }
     let playing = v.app.player.playing.as_ref()?;
@@ -422,7 +447,8 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
         return;
     }
 
-    let local_playback = v.app.player.plays_here();
+    let host = v.app.host_key_tempo().cloned();
+    let local_playback = v.app.player.plays_here() && host.is_none();
     let audio = track_audio(v, &uri).cloned();
     let (base_key, estimated) = shown_key(audio.as_deref()).unzip();
     let estimated = estimated == Some(true);
@@ -440,6 +466,7 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
 
     let scope = v.local.key_tempo.scope;
     let current = match scope {
+        _ if host.is_some() => v.app.effective_key_tempo(&uri),
         Scope::Song => v.app.key_tempo.of(uri.as_str()),
         Scope::All => v.app.key_tempo.all.clamped(),
     };
@@ -542,14 +569,13 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
     if !local_playback {
         let banner = rect(x, y, w, 40.0);
         ui.painter().fill(banner, Corner::Circular(*radius::CARD), TINTED.base);
-        ui.painter().icon(vec2(banner.min.x + 16.0, banner.center().y), 14.0, Icon::Devices, DARK.subdued);
-        let msg = v.wrapped(
-            &mut ui,
-            t("Works on this computer only. Switch playback here to adjust."),
-            Text::Marginal,
-            w - 40.0,
-            2,
-        );
+        let icon = if host.is_some() { Icon::Jam } else { Icon::Devices };
+        ui.painter().icon(vec2(banner.min.x + 16.0, banner.center().y), 14.0, icon, DARK.subdued);
+        let words = match &host {
+            Some(_) => put("Set by {0} for this Jam", &crate::jam::host_name(v)),
+            None => t("Works on this computer only. Switch playback here to adjust.").into(),
+        };
+        let msg = v.wrapped(&mut ui, &words, Text::Marginal, w - 40.0, 2);
         ui.painter().text(vec2(banner.min.x + 32.0, banner.center().y - msg.size.y * 0.5), &msg, DARK.subdued);
         v.mark(&ui, "key-tempo-remote-notice", banner);
         y += 48.0;

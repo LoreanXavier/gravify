@@ -1901,6 +1901,20 @@ Drag to move it.	Sleep om te verplaatsen.
 This picture can't be opened. gravify reads JPEG, PNG, GIF and WebP files of up to 256 MB.	Deze afbeelding kan niet worden geopend. gravify leest JPEG-, PNG-, GIF- en WebP-bestanden tot 256 MB.
 A light picture shows best behind a light theme.	Een lichte afbeelding komt het best uit achter een licht thema.
 A dark picture shows best behind a dark theme.	Een donkere afbeelding komt het best uit achter een donker thema.
+Share key, tempo and local files in a Jam	Toonsoort, tempo en lokale bestanden delen in een Jam
+Guests who use gravify hear the songs in the host's key and tempo, and the host's local files too. For this gravify connects them directly with the host. The host and these guests can see each other's IP address, and so can anybody who has the link of the Jam. Servers of the company n0 and computers in the BitTorrent network, which help to connect, see it too. What is sent is encrypted, also when it goes through n0. You can turn this off at any time.	Gasten die gravify gebruiken, horen de nummers in de toonsoort en het tempo van de host, en ook de lokale bestanden van de host. Daarvoor verbindt gravify hen rechtstreeks met de host. De host en deze gasten kunnen elkaars IP-adres zien, net als iedereen die de link van de Jam heeft. Servers van het bedrijf n0 en computers in het BitTorrent-netwerk, die helpen verbinden, zien het ook. Wat wordt verstuurd is versleuteld, ook als het via n0 gaat. Je kunt dit altijd uitzetten.
+Others can see your IP address.	Anderen kunnen je IP-adres zien.
+Looking for the gravify of the host	De gravify van de host wordt gezocht
+Connected with the gravify of the host	Verbonden met de gravify van de host
+No guest with gravify is connected yet	Nog geen gast met gravify verbonden
+{0} guest with gravify is connected	{0} gast met gravify is verbonden
+{0} guests with gravify are connected	{0} gasten met gravify zijn verbonden
+The host has another version of gravify. Update both to connect them.	De host heeft een andere versie van gravify. Werk beide bij om ze te verbinden.
+Two people say they are the host. gravify can't tell who is right, and connects with neither.	Twee mensen zeggen dat ze de host zijn. gravify weet niet wie gelijk heeft en maakt met geen van beiden verbinding.
+Waiting for the host's file: {0}	Wachten op het bestand van de host: {0}
+The connection is too slow for the host's file. You go on with the next song.	De verbinding is te traag voor het bestand van de host. Je gaat verder met het volgende nummer.
+The host's file can't be played here. You go on with the next song.	Het bestand van de host kan hier niet worden afgespeeld. Je gaat verder met het volgende nummer.
+Set by {0} for this Jam	Ingesteld door {0} voor deze Jam
 Strip at the right edge	Strook aan de rechterrand
 It opens the Now playing view. Without it, the player bar has a button for that.	Opent de weergave ‘Speelt nu’. Zonder strook heeft de spelerbalk daar een knop voor.
 Buttons in the player bar	Knoppen in de spelerbalk
