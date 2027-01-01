@@ -83,7 +83,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             } else {
                 Bar::new(ui, v).strip(ui, v, |actions, ui, v| {
                     actions.primary(ui, v, play, true);
-                    actions.shuffle(ui, v, title);
+                    actions.shuffle(ui, v, &uri, title);
                     // The official client has no menu here.
                     if !crate::theme::is_original() || v.app.has(BuiltIn::Duplicates) {
                         actions.more(ui, v, &uri, title);

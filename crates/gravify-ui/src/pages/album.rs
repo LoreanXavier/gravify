@@ -81,7 +81,7 @@ pub fn draw(ui: &mut Ui, v: &mut View, uri: &Uri, dedicated: bool) {
             } else {
                 actions.primary(ui, v, play, !it.rows.is_empty());
                 actions.feed(ui, v, &a.feed, a.feed_uri.as_ref(), &a.name);
-                actions.shuffle(ui, v, &a.name);
+                actions.shuffle(ui, v, uri, &a.name);
                 actions.add(ui, v, uri, on);
             }
             actions.more(ui, v, uri, &a.name);

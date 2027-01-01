@@ -369,7 +369,7 @@ pub fn words(command: &Command, remote: &Remote) -> Option<Vec<Value>> {
             }
             one(v)
         }
-        Command::PlayItems { context, items, start } => {
+        Command::PlayItems { context, items, start, shuffle } => {
             let songs: Vec<Value> = items.iter().map(|u| json!({ "uri": u.as_str() })).collect();
             let mut v = json!({
                 "endpoint": "play",
@@ -377,6 +377,9 @@ pub fn words(command: &Command, remote: &Remote) -> Option<Vec<Value>> {
                 "play_origin": { "feature_identifier": "gravify" },
                 "options": { "license": "on-demand", "skip_to": { "track_index": start } }
             });
+            if let Some(s) = shuffle {
+                v["options"]["player_options_override"] = json!({ "shuffling_context": *s != Shuffle::Off });
+            }
             if let Some(uri) = context {
                 v["context"]["uri"] = uri.as_str().into();
                 v["context"]["url"] = format!("context://{}", uri.as_str()).into();
@@ -660,9 +663,10 @@ pub(super) mod tests {
         let Some(Order::Take(h)) = read(&v, 0) else { panic!() };
         assert_eq!((h.context, h.start, h.shuffle), (Some(Uri::playlist("p")), start, Some(Shuffle::On)));
         let items = [Uri::track("a"), Uri::track("b")].into();
-        let v = say(Command::PlayItems { context: Some(Uri::album("l")), items, start: 1 });
+        let v =
+            say(Command::PlayItems { context: Some(Uri::album("l")), items, start: 1, shuffle: Some(Shuffle::Off) });
         let Some(Order::Take(h)) = read(&v, 0) else { panic!() };
-        assert_eq!((h.songs.len(), h.start), (2, Some(StartAt::Index(1))));
+        assert_eq!((h.songs.len(), h.start, h.shuffle), (2, Some(StartAt::Index(1)), Some(Shuffle::Off)));
         let row = r.queue(&|_| None).upcoming[1].uid.clone();
         assert_eq!(say(Command::PlayQueued(row))["track"], r.player.next[1].raw);
         assert_eq!(words(&Command::PlayQueued("gone".into()), &r), None);

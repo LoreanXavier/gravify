@@ -54,7 +54,7 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
             } else {
                 music::Bar::new(ui, v).strip(ui, v, |bar, ui, v| {
                     bar.primary(ui, v, play, true);
-                    bar.shuffle(ui, v, title);
+                    bar.shuffle(ui, v, &uri, title);
                     bar.x = playlist::controls(ui, v, bar, true);
                 });
                 playlist::table(ui, v, &uri, &list.rows, query, None);

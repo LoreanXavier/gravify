@@ -472,20 +472,20 @@ impl Bar {
         v.mark(ui, id, place);
         widgets::icon_button(ui, v, id, place.center(), icon, self.px, on, enabled, tip)
     }
-    pub fn shuffle(&mut self, ui: &mut Ui, v: &mut View, name: &str) {
-        let p = &v.app.player;
-        let on = p.shuffle.get() != Shuffle::Off;
-        let icon = if p.shuffle.get() == Shuffle::Smart { Icon::SmartShuffle } else { Icon::Shuffle };
-        let here = matches!(&v.app.page().route, gravify_state::Route::Playlist(id)
-            if p.context.as_ref().is_some_and(|c| c.uri.id() == &**id));
-        let next = if on && !here { Shuffle::Off } else { v.app.next_shuffle() };
+    /// For this list, whether it plays or not. Behavior: `docs/spec/list-shuffle.md`.
+    pub fn shuffle(&mut self, ui: &mut Ui, v: &mut View, list: &Uri, name: &str) {
+        v.act(Action::Want(gravify_state::Query::ListShuffles));
+        let now = v.app.shuffle_of(list);
+        let icon = if now == Shuffle::Smart { Icon::SmartShuffle } else { Icon::Shuffle };
+        let next = v.app.next_shuffle_of(list);
+        let enabled = v.app.player.allowed.shuffle || !v.app.plays_list(list);
         let tip = match next {
             Shuffle::Off => put("Disable Shuffle for {0}", name),
             Shuffle::On => put("Enable Shuffle for {0}", name),
             Shuffle::Smart => put("Enable Smart Shuffle for {0}", name),
         };
-        if self.icon(ui, v, "shuffle-button", icon, on, p.allowed.shuffle, &tip).clicked {
-            v.act(Action::SetShuffle(next))
+        if self.icon(ui, v, "shuffle-button", icon, now != Shuffle::Off, enabled, &tip).clicked {
+            v.act(Action::SetListShuffle { list: list.clone(), to: next })
         }
         if v.app.has(gravify_state::BuiltIn::FairShuffle) {
             let list = crate::extensions::built_in::open_list(v.app);

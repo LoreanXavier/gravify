@@ -1290,6 +1290,7 @@ pub(crate) fn answer_with_library(query: &Query, count: usize) -> Answer {
             show_follows: true,
             show_published_playlists: true,
         }),
+        Query::ListShuffles => Answer::ListShuffles(Vec::new()),
         Query::AccountSettings => Answer::AccountSettings(gravify_model::AccountSettings {
             allow_explicit: true,
             explicit_locked: false,

@@ -7,6 +7,7 @@ mod described;
 pub mod error;
 pub mod files;
 pub mod genres;
+pub mod list_shuffle;
 pub mod loading;
 pub mod mixing;
 pub mod news;

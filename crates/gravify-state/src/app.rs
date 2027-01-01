@@ -140,6 +140,10 @@ pub enum Change {
         playlists: Option<bool>,
     },
     Account(AccountSetting, bool),
+    ListShuffle {
+        list: Uri,
+        to: Shuffle,
+    },
     HideActivity {
         user: Uri,
         to: bool,
@@ -371,7 +375,13 @@ pub enum Action {
     ToggleRemaining,
     ShuffleMenuShown,
     SetRepeat(Repeat),
+    /// For the list that plays.
     SetShuffle(Shuffle),
+    /// For the list of a page, whether it plays or not.
+    SetListShuffle {
+        list: Uri,
+        to: Shuffle,
+    },
     RemoveSuggestion(Text),
     SetVolume(f32),
     WheelVolume(f32),
@@ -459,6 +469,8 @@ pub enum Event {
     Answer(Query, Result<Answer, Failure>),
     /// Cached Home or Library data loaded from disk at startup so the first frame shows real content immediately.
     Seed(Query, Answer),
+    /// Shuffle of a list was changed in another program.
+    ListShuffle(gravify_model::ListShuffle),
     Player(Box<Report>),
     /// The songs in the folders of the settings. Comes after [`Effect::LookForLocalFiles`] and whenever there are others.
     LocalFiles(Arc<gravify_model::LocalSongs>),
@@ -737,9 +749,13 @@ impl App {
     }
 
     pub fn can_smart_shuffle(&self) -> bool {
+        self.player.allowed.smart_shuffle && self.may_smart_shuffle()
+    }
+
+    /// For a list that does not play yet.
+    pub(crate) fn may_smart_shuffle(&self) -> bool {
         self.online
             && self.settings.smart_shuffle
-            && self.player.allowed.smart_shuffle
             && !self.player.devices.iter().any(|d| !d.local && (d.active || d.connecting))
     }
 
@@ -842,7 +858,9 @@ impl App {
                 if self.may_fetch() {
                     // A seek must never land on the old track while Connect changes items.
                     self.pending_episode = Some((episode.clone(), position_ms, now + 30.0));
-                    out.push(Effect::Player(Command::PlayContext { uri: episode, start: None, shuffle: None }));
+                    let mut play = Command::PlayContext { uri: episode, start: None, shuffle: None };
+                    self.fill_shuffle(&mut play, now);
+                    out.push(Effect::Player(play));
                 }
             }
             Action::TogglePlay => {
@@ -869,8 +887,10 @@ impl App {
                     if was_smart != (to == Shuffle::Smart) {
                         self.toasts.show(Message::SmartShuffle(!was_smart), None, now);
                     }
+                    self.choose_for_playing(to, now, out);
                 }
             }
+            Action::SetListShuffle { list, to } => self.set_list_shuffle(list, to, now, out),
             Action::SetRepeat(to) => out.extend(self.player.set_repeat(to, now).map(Effect::Player)),
             Action::RemoveSuggestion(uid) => {
                 let player = &self.player;
@@ -895,8 +915,9 @@ impl App {
             {
                 self.apply(Action::Player(Command::PlayContext { uri, start, shuffle: Some(Shuffle::On) }), now, out);
             }
-            Action::Player(command) => {
+            Action::Player(mut command) => {
                 if self.may_fetch() {
+                    self.fill_shuffle(&mut command, now);
                     self.note_choice(&command);
                     if matches!(
                         command,
@@ -1037,8 +1058,11 @@ impl App {
                 Some(Dialog::MixDuplicate { playlist, item_uid, recipe }) if self.may_fetch() && self.online => {
                     self.start(Change::DuplicateMixedPlaylist { playlist, item_uid, recipe }, out);
                 }
-                Some(Dialog::MixShuffleConfirm { .. }) => {
-                    self.apply(Action::SetShuffle(Shuffle::Off), now, out);
+                Some(Dialog::MixShuffleConfirm { playlist }) => {
+                    // The player may not have begun with it yet.
+                    self.player.set_shuffle(Shuffle::Off, now);
+                    self.apply(Action::Player(Command::SetShuffle(Shuffle::Off)), now, out);
+                    self.choose_shuffle(&playlist, Shuffle::Off, out);
                 }
                 Some(Dialog::MixUnsavedChanges { playlist, turn_off_mix }) => {
                     if self.panels.right_panel.open() == Some(RightPanel::EditTransition) {
@@ -1174,6 +1198,7 @@ impl App {
                 self.preload_after = now + PRELOAD_AT_START;
                 out.push(Effect::WatchUpdates);
                 self.apply(Action::Want(Query::AccountSettings), now, &mut out);
+                self.apply(Action::Want(Query::ListShuffles), now, &mut out);
             }
             Event::SignedOut => {
                 self.translation.cancel(&mut out);
@@ -1259,7 +1284,8 @@ impl App {
                 }
             }
             Event::Online(online) => {
-                if online && !self.online {
+                let back = online && !self.online;
+                if back {
                     self.store.retry();
                     if self.may_fetch() && !self.jam.device.is_empty() {
                         self.online = true;
@@ -1267,7 +1293,11 @@ impl App {
                     }
                 }
                 self.online = online;
+                if back && self.may_fetch() {
+                    self.list_shuffles_online(now, &mut out);
+                }
             }
+            Event::ListShuffle(one) => self.list_shuffle_told(one),
             Event::Seed(query, mut answer) => {
                 if self.may_fetch() {
                     if let Answer::Lyrics(l) = &mut answer {
@@ -1365,7 +1395,11 @@ impl App {
                         // It may be older than what is shown.
                         self.store.no_taste.outdate_all();
                     }
+                    let shuffles = query == Query::ListShuffles && answer.is_ok();
                     self.store.answer(&query, answer, now);
+                    if shuffles {
+                        self.write_list_shuffles(&mut out);
+                    }
                     if let (true, Query::Library(view, _)) = (missed, &query) {
                         // Nobody saw it fail. Whoever scrolls there asks again.
                         self.store.library.get_mut(view).into_iter().for_each(|l| l.rows.retry());
@@ -1635,7 +1669,7 @@ impl App {
         let artist = song.artists.first().filter(|_| song.is_video).map(|a| &a.uri);
         let Some(to) = album.or(artist).cloned() else { return };
         let play = Action::Player(if song.is_video {
-            Command::PlayItems { context: None, items: [uri.clone()].into(), start: 0 }
+            Command::PlayItems { context: None, items: [uri.clone()].into(), start: 0, shuffle: None }
         } else {
             Command::PlayContext { uri: to.clone(), start: Some(StartAt::Item(uri.clone())), shuffle: None }
         });
@@ -2098,6 +2132,9 @@ impl App {
         if let Change::Concerts(change) = change {
             return self.concert_changed(change, result.map(drop), now);
         }
+        if let Change::ListShuffle { list, to } = change {
+            return self.list_shuffle_written(list, to, result.map(drop), now, out);
+        }
         let ok = result.is_ok();
         if matches!(change, Change::Hide { .. } | Change::Exclude { .. }) {
             self.hiding = self.hiding.saturating_sub(1);
@@ -2309,13 +2346,10 @@ impl App {
                     match *action {
                         MixAction::OwnerToggle(true) => {
                             // `71860`: turn shuffle off for this playlist only after `setMixState` succeeds.
-                            if self.player.context.as_ref().is_some_and(|c| c.uri == *playlist)
-                                && self.player.shuffle.get() != Shuffle::Off
-                            {
-                                if let Some(cmd) = self.player.set_shuffle(Shuffle::Off, now) {
-                                    out.push(Effect::Player(cmd));
-                                }
+                            if self.plays_list(playlist) && self.player.shuffle.get() != Shuffle::Off {
+                                out.extend(self.player.set_shuffle(Shuffle::Off, now).map(Effect::Player));
                             }
+                            self.choose_shuffle(playlist, Shuffle::Off, out);
                         }
                         MixAction::AutoMix(true) => {
                             message = Some(if had_sort { Message::MixCustomOrder } else { Message::MixAutoReordered });
@@ -2379,7 +2413,7 @@ impl App {
                 }
             }
             // Handled before.
-            Change::Concerts(_) => {}
+            Change::Concerts(_) | Change::ListShuffle { .. } => {}
             Change::RememberSearch(_) => self.store.recent_searches.outdate(&()),
             Change::ForgetSearches(target) => {
                 let empty_after = match (target, self.store.recent_searches.view(&()).ready()) {
@@ -2991,7 +3025,8 @@ mod tests {
     #[test]
     fn a_dot_announces_new_releases_until_the_page_is_opened() {
         let mut a = App::new(1920, &SavedPanels::default());
-        let first = [Effect::WatchUpdates, Effect::Fetch(Query::AccountSettings)];
+        let fetch = [Query::AccountSettings, Query::ListShuffles].map(Effect::Fetch);
+        let first: Vec<_> = [Effect::WatchUpdates].into_iter().chain(fetch).collect();
         assert_eq!(a.handle(Event::SignedIn, 0.0), first);
         let ask = |a: &mut App, now| a.act(Action::Want(Query::Releases(Default::default())), now);
         assert_eq!(ask(&mut a, 1.0).len(), 1);

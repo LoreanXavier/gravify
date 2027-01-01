@@ -548,6 +548,7 @@ fn pills(ui: &mut Ui, v: &mut View, now: &Playing, s: &Song, extra: Option<&NowP
                 context: v.app.player.context.as_ref().map(|c| c.uri.clone()),
                 items: Arc::from([uri.clone()]),
                 start: 0,
+                shuffle: None,
             }));
         }
         at.x += width + 8.;
@@ -850,6 +851,7 @@ pub(crate) fn carousel(ui: &mut Ui, v: &mut View, title: &'static str, area: Rec
                                 context: None,
                                 items: [item.uri.clone()].into(),
                                 start: 0,
+                                shuffle: None,
                             })
                         });
                     }

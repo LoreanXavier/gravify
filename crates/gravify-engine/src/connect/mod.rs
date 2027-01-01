@@ -501,6 +501,10 @@ impl Link {
                 let volume = command::read_volume(&payload);
                 out.extend(volume.map(|v| Todo::Order(None, Order::Command(Command::SetVolume(v)))));
             }
+            (topic, Some(Payload::Bytes(bytes))) if topic.starts_with("playback-settings/") => {
+                let told = gravify_api::list_shuffle::pushed(topic, &bytes);
+                out.extend(told.map(|one| Todo::Tell(Event::ListShuffle(one))));
+            }
             (topic, _) => {
                 let Some(change) = changed(topic) else { return };
                 if self.changes.is_empty() {
@@ -1126,7 +1130,7 @@ mod tests {
             Command::SetRepeat(Repeat::Off),
             Command::SetSpeed(1.5),
             Command::PlayContext { uri: Uri::album("a"), start: Some(StartAt::Index(1)), shuffle: None },
-            Command::PlayItems { context: None, items: [Uri::track("a")].into(), start: 0 },
+            Command::PlayItems { context: None, items: [Uri::track("a")].into(), start: 0, shuffle: None },
             Command::AddToQueue([Uri::track("a")].into()),
             Command::InsertIntoQueue { items: [Uri::track("a")].into(), before: None },
             Command::RemoveFromQueue(["q0".into()].into()),
@@ -1630,6 +1634,21 @@ mod tests {
         assert_eq!(told.len(), 3, "{told:?}");
         assert!(told[0].contains("LibraryChanged") && told[1].contains("p1") && told[2].contains("p2"));
         assert_eq!(l.due(), None);
+    }
+
+    #[test]
+    fn shuffle_of_a_list_that_was_changed_elsewhere_is_told_at_once() {
+        let mut l = ready();
+        let topic = "hm://playback-settings/content-settings-update";
+        // The name of the playlist, and setting 4, shuffle, with a yes.
+        let mut body = vec![0x12, 18];
+        body.extend(b"spotify:playlist:p");
+        body.extend([0x1a, 6, 0x08, 4, 0x12, 2, 0x10, 1]);
+        let mut say = |payload| l.news(News::Message(Message { uri: topic.into(), payload }), 3000);
+        let told = say(Some(Payload::Bytes(body)));
+        let [Todo::Tell(Event::ListShuffle(one))] = &told[..] else { panic!("{told:?}") };
+        assert_eq!((&one.list, one.on, one.smart), (&Uri::playlist("p"), Some(true), None));
+        assert!(say(Some(Payload::Bytes(vec![0xff]))).is_empty() && say(None).is_empty());
     }
 
     #[test]

@@ -284,7 +284,12 @@ impl Pc {
     }
 
     fn play(&self, songs: &[Uri]) {
-        self.engine.command(Command::PlayItems { context: None, items: songs.to_vec().into(), start: 0 });
+        self.engine.command(Command::PlayItems {
+            context: None,
+            items: songs.to_vec().into(),
+            start: 0,
+            shuffle: None,
+        });
     }
 
     /// The player as it is now.

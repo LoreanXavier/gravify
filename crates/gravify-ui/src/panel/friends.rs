@@ -237,7 +237,12 @@ fn row(ui: &mut Ui, v: &mut View, f: &Activity, a: Rect, elapsed: u64) {
         v.act(if current {
             Action::TogglePlay
         } else {
-            Action::Player(Command::PlayItems { context: None, items: Arc::from([f.track.uri.clone()]), start: 0 })
+            Action::Player(Command::PlayItems {
+                context: None,
+                items: Arc::from([f.track.uri.clone()]),
+                start: 0,
+                shuffle: None,
+            })
         });
     }
     let at = vec2(avatar.max.x + 12., a.min.y);

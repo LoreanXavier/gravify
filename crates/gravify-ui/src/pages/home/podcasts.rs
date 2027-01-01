@@ -164,13 +164,10 @@ pub(super) fn draw(ui: &mut Ui, v: &mut View, home: &HomePage) {
             let items: Arc<[_]> =
                 list.order.iter().copied().map(card).filter(|c| discover::playable(c)).map(|c| c.uri.clone()).collect();
             if let Some(start) = items.iter().position(|u| u == &item.uri) {
-                if v.app.player.shuffle.get() != Shuffle::Off {
-                    v.act(Action::Player(Command::SetShuffle(Shuffle::Off)));
-                }
                 if v.app.player.repeat.get() != Repeat::Off {
                     v.act(Action::Player(Command::SetRepeat(Repeat::Off)));
                 }
-                v.act(Action::Player(Command::PlayItems { context: None, items, start }));
+                v.act(Action::Player(Command::PlayItems { context: None, items, start, shuffle: Some(Shuffle::Off) }));
             }
         }
     }

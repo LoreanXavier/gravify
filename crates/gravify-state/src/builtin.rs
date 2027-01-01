@@ -359,9 +359,8 @@ impl App {
             Intent::Shuffled(list, items) => {
                 if self.to_shuffle.take().is_some_and(|wanted| wanted == list) && !items.is_empty() {
                     // The player would mix them once more.
-                    self.player.set_shuffle(crate::Shuffle::Off, now);
-                    self.apply(Action::Player(Command::SetShuffle(crate::Shuffle::Off)), now, out);
-                    let play = Command::PlayItems { context: Some(list), items, start: 0 };
+                    let shuffle = Some(crate::Shuffle::Off);
+                    let play = Command::PlayItems { context: Some(list), items, start: 0, shuffle };
                     self.apply(Action::Player(play), now, out);
                 }
             }

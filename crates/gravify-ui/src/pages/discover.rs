@@ -222,7 +222,7 @@ pub(super) fn play(v: &mut View, card: &EntityCard) {
     v.act(if current(v, card) {
         Action::TogglePlay
     } else if matches!(card.kind, UriKind::Episode | UriKind::Track | UriKind::Chapter) {
-        Action::Player(Command::PlayItems { context: None, items: Arc::from([uri]), start: 0 })
+        Action::Player(Command::PlayItems { context: None, items: Arc::from([uri]), start: 0, shuffle: None })
     } else {
         Action::Player(Command::PlayContext { uri, start: None, shuffle: None })
     });

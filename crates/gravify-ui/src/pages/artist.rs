@@ -67,7 +67,7 @@ fn overview(ui: &mut Ui, v: &mut View, a: &ArtistDetails) {
                 v.act(Action::Do(Change::Hide { uri: a.uri.clone(), context: None, to: false }))
             }
         } else {
-            actions.shuffle(ui, v, &a.name);
+            actions.shuffle(ui, v, &a.uri, &a.name);
             let on = music::saved(v, &a.uri, a.saved);
             let label = if on { t("Following") } else { t("Follow") };
             let place = actions.take(v.text(ui, label, Text::SmallBold).size.x + 34.);
@@ -563,7 +563,7 @@ fn open_pick(v: &mut View, c: &EntityCard, video: bool) {
     v.act(if current {
         Action::TogglePlay
     } else {
-        Action::Player(Command::PlayItems { context: None, items: [c.uri.clone()].into(), start: 0 })
+        Action::Player(Command::PlayItems { context: None, items: [c.uri.clone()].into(), start: 0, shuffle: None })
     })
 }
 

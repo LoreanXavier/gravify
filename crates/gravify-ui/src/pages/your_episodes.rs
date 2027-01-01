@@ -186,7 +186,7 @@ fn play_from(v: &View, uri: &Uri, rows: &Rows<PlaylistItem>, start: usize) -> Ac
     let playable: Vec<_> = shown.filter(|(_, e)| e.playable).collect();
     let start = playable.iter().position(|(i, _)| *i >= start).unwrap_or(0);
     let items = playable.into_iter().map(|(_, e)| e.uri.clone()).collect();
-    Action::Player(Command::PlayItems { context: Some(uri.clone()), items, start })
+    Action::Player(Command::PlayItems { context: Some(uri.clone()), items, start, shuffle: None })
 }
 
 fn nothing(ui: &mut Ui, v: &mut View, why: &str) {

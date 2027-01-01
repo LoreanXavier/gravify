@@ -516,7 +516,7 @@ impl Rig {
     }
 
     fn play_items(&self, uris: &[Uri]) {
-        self.engine.command(Command::PlayItems { context: None, items: uris.to_vec().into(), start: 0 });
+        self.engine.command(Command::PlayItems { context: None, items: uris.to_vec().into(), start: 0, shuffle: None });
     }
 
     fn until(&self, what: &str, is: impl Fn(&str, &Report) -> bool) -> Report {

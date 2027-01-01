@@ -100,7 +100,9 @@ fn the_buttons_of_the_list_play_and_shuffle_it() {
     let whole = |e: &Effect| matches!(e, Effect::Player(Command::PlayContext { uri, .. }) if uri.id() == "local-songs");
     assert!(lab.effects().iter().any(whole), "{:?}", lab.effects());
     lab.step(&Click(Target::Name("shuffle-button".into()))).unwrap();
-    assert!(lab.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetShuffle(_)))), "{:?}", lab.effects());
+    let chosen =
+        |e: &Effect| matches!(e, Effect::Change(Change::ListShuffle { list, .. }) if list.id() == "local-songs");
+    assert!(lab.effects().iter().any(chosen), "{:?}", lab.effects());
 }
 
 /// By the names of the address, whether the file is here or not.

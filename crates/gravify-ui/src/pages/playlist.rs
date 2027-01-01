@@ -163,7 +163,7 @@ pub fn draw(ui: &mut Ui, v: &mut View, uri: &Uri) {
                 if !it.rows.is_empty() {
                     actions.primary(ui, v, play, true);
                     actions.feed(ui, v, feed_picture(p, &it.rows), p.feed_uri.as_ref(), &p.name);
-                    actions.shuffle(ui, v, &p.name);
+                    actions.shuffle(ui, v, uri, &p.name);
                     if !owner
                         && matches!(super::playlist_mix::foreign_mix(&p.mix), gravify_model::MixAction::AutoMix(_))
                     {
@@ -273,7 +273,12 @@ pub(super) fn ordered_play(v: &View, uri: &Uri, play: (bool, Action)) -> (bool, 
         if !order.items.is_empty() && !matches!(play.1, Action::TogglePlay) {
             return (
                 false,
-                Action::Player(Command::PlayItems { context: Some(uri.clone()), items: order.items.clone(), start: 0 }),
+                Action::Player(Command::PlayItems {
+                    context: Some(uri.clone()),
+                    items: order.items.clone(),
+                    start: 0,
+                    shuffle: None,
+                }),
             );
         }
     }

@@ -66,7 +66,7 @@ cargo run -p gravify-lab -- --page /playlist/x --png out.png --json out.json --s
 | Session, with the name of its account once the server has said it | encrypted for the Windows user, in the data folder | `gravify-api::session` through the runtime |
 | Settings, panel sizes | data folder | `gravify-runtime::settings` |
 | Pictures | cache folder, limited in size | `gravify-runtime::pictures` |
-| Home and the library of the last time, for the first picture after the start | `startup.json` next to the pictures, deleted when signing out. It has a hash of the name of its account, is shown at once if the name in the session has the same one, and never without a name | `gravify-runtime::startup_cache` |
+| Home, the library and the shuffle of each list of the last time, for the first picture after the start | `startup.json` next to the pictures, deleted when signing out. It has a hash of the name of its account, is shown at once if the name in the session has the same one, and never without a name | `gravify-runtime::startup_cache` |
 | Tempo, key and loudness of songs from files | `heard` in the local data folder, a file for each song, 200 MB at most | `gravify-runtime::by_ear` |
 | Answers of the server | memory only, `gravify-state::store`, limited in time and number | `App::handle` |
 | Pictures on the graphics card | `gravify-ui::pictures`, 96 MiB at most | `Interface::frame` |

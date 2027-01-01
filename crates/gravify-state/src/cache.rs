@@ -120,6 +120,10 @@ impl<K: Eq + Hash + Clone, V> Cache<K, V> {
         self.entries.get(key).is_some_and(|e| e.loaded_at == f64::NEG_INFINITY)
     }
 
+    pub(crate) fn is_loading(&self, key: &K) -> bool {
+        self.entries.get(key).is_some_and(|e| e.loading)
+    }
+
     pub fn contains(&self, key: &K) -> bool {
         self.entries.contains_key(key)
     }

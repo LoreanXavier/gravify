@@ -918,16 +918,22 @@ fn draw_row(
             return Action::TogglePlay;
         }
         if matches!(list.query, Some(Query::Search(..))) {
-            return Action::Player(Command::PlayItems { context: None, items: [song.uri.clone()].into(), start: 0 });
+            return Action::Player(Command::PlayItems {
+                context: None,
+                items: [song.uri.clone()].into(),
+                start: 0,
+                shuffle: None,
+            });
         }
         if let Some(songs) = list.offer {
-            return Action::Player(Command::PlayItems { context: None, items: songs.clone(), start: i });
+            return Action::Player(Command::PlayItems { context: None, items: songs.clone(), start: i, shuffle: None });
         }
         if let Some((items, start)) = &ordered {
             return Action::Player(Command::PlayItems {
                 context: Some(list.context.clone()),
                 items: items.clone(),
                 start: *start,
+                shuffle: None,
             });
         }
         let start = song.uid.map_or(StartAt::Item(song.uri.clone()), |u| StartAt::Uid(u.clone()));

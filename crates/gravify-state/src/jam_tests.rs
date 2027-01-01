@@ -61,6 +61,18 @@ fn missing_capabilities_refreshes_once_and_completes_the_original_start() {
     assert!(!a.jam.busy());
 }
 #[test]
+fn a_jam_begins_with_the_shuffle_of_its_list() {
+    use crate::{Answer, Command, Query, Shuffle};
+    let mut a = app();
+    let list = gravify_model::Uri::playlist("p");
+    let on = gravify_model::ListShuffle { list: list.clone(), on: Some(true), smart: None };
+    a.handle(Event::Answer(Query::ListShuffles, Ok(Answer::ListShuffles(vec![on]))), 0.);
+    let play = |shuffle| Command::PlayContext { uri: list.clone(), start: None, shuffle };
+    let id = request(&a.act(Action::Jam(Intent::Start(Some(Box::new(play(None))))), 1.));
+    let out = a.handle(Event::Jam(id, Ok(Reply::Session(session(10, 1)))), 2.);
+    assert!(out.contains(&Effect::Player(play(Some(Shuffle::On)))), "{out:?}");
+}
+#[test]
 fn broadcast_rollback_respects_new_server_state() {
     let mut a = app();
     let event = |timestamp, on| {

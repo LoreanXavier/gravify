@@ -62,7 +62,7 @@ the saved rows to keep editing and drag positions intact. "Add to playlist" uses
 destination picker. "Remove suggestion" affects this local order and skips a current suggestion
 when a next item exists.
 
-There are no recommendation feedback writes, remote device commands or per-playlist mode writes.
+There are no recommendation feedback writes, or remote device commands. That a playlist keeps its mode is in [list-shuffle.md](list-shuffle.md).
 The private player protocol, Liked Songs suggestions and exact product and DSA state synchronization
 remain unimplemented. The local replay test decoded 108 tracks across the six recorded responses.
 No live account request was made for this work.

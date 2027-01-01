@@ -449,6 +449,11 @@ impl Queue {
         }
     }
 
+    /// How the next context is shuffled. The one that is here keeps its order.
+    pub fn shuffle_next(&mut self, shuffle: Shuffle) {
+        self.shuffle = shuffle;
+    }
+
     /// A new random order of the whole context that starts with `first`.
     fn mix_order(&mut self, first: Option<u32>) {
         let mut rest: Vec<u32> = (0..self.items.len() as u32).filter(|&i| Some(i) != first).collect();

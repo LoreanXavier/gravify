@@ -2,7 +2,7 @@
 //! names, ids, addresses or words of the account.
 //!
 //! `cargo run -p gravify-api --example live_check -- read`, or `genres`, `feeds`, `saved`, `open`, `settings`,
-//! `order`, `like`, `mix`, `wanted`, `write <picture>`
+//! `order`, `like`, `mix`, `wanted`, `write <picture>`, `shuffle`, `shuffle-write`
 
 use gravify_api::operations::*;
 use gravify_api::{
@@ -757,17 +757,60 @@ async fn order(client: &SpotifyClient) -> Outcome {
     Ok(())
 }
 
+/// What the account keeps about shuffle: how many lists of each kind, and how many of them are on.
+async fn shuffle(client: &SpotifyClient) -> Result<Vec<gravify_model::ListShuffle>, ApiError> {
+    let all = client.list_shuffles().await?;
+    let mut kinds = std::collections::BTreeMap::<_, [usize; 4]>::new();
+    for choice in &all {
+        let count = kinds.entry(choice.list.kind().as_str()).or_default();
+        count[0] += 1;
+        count[1] += usize::from(choice.on == Some(true));
+        count[2] += usize::from(choice.on == Some(false));
+        count[3] += usize::from(choice.smart == Some(true));
+    }
+    println!("choices: {}; kind: [all, on, off, smart] {kinds:?}", all.len());
+    Ok(all)
+}
+
+/// Eight requests: a playlist is made, hidden, shuffled, looked up, turned off again and deleted.
+async fn shuffle_write(client: &SpotifyClient, keep: &Keep) -> Outcome {
+    let about = client.graphql(OP_PROFILE_ATTRIBUTES, json!({})).await?;
+    let me = about.pointer("/data/me/profile/username").and_then(Value::as_str).unwrap_or_default();
+    if me.is_empty() {
+        return Err(ApiError::Decode("no name of the account".into()));
+    }
+    let list = client.create_playlist(me, "gravify test", RootlistPosition::Top).await?;
+    println!("a playlist: made");
+    let tried = async {
+        client.set_playlist_public(me, &list, false).await?;
+        client.set_list_shuffle(&list, true, false).await?;
+        let kept = shuffle(client).await?.into_iter().find(|c| c.list == list);
+        println!("its choice: {:?}", kept.map(|c| (c.on, c.smart)));
+        client.set_list_shuffle(&list, false, false).await
+    };
+    let tried = tried.await;
+    keep.go_on();
+    say("deleting it", client.delete_playlist(me, &list).await.map(|()| "accepted".into()));
+    tried
+}
+
 #[tokio::main]
 async fn main() {
     let dir = std::path::Path::new(&std::env::var("LOCALAPPDATA").unwrap()).join("GravifyLab/session-root/rustify");
     let session = SessionManager::open(SessionConfig::new(dir, LAB_MUTEX_NAME)).await.expect("no session");
     let live = LiveTransport::new(LiveConfig::default(), Some(session)).expect("no transport");
     let live = Arc::new(live);
-    let strict = std::env::args().nth(1).as_deref() == Some("local");
+    let what = std::env::args().nth(1).unwrap_or_default();
+    let strict = matches!(&*what, "local" | "shuffle" | "shuffle-write");
     let folder = if strict { "GravifyLab/live-check-local" } else { "GravifyLab/live-check" };
     let kept = std::path::Path::new(&std::env::var("LOCALAPPDATA").unwrap()).join(folder);
     let keep = Keep::new(live.clone(), kept.clone(), strict);
     let client = SpotifyClient::new(keep.clone());
+    if what.starts_with("shuffle") {
+        let done =
+            if what == "shuffle" { shuffle(&client).await.map(drop) } else { shuffle_write(&client, &keep).await };
+        return say("end", done.map(|_| "done".into()));
+    }
     let me = client.account_profile().await.expect("no account").username;
     let done = match std::env::args().nth(1).as_deref() {
         Some("read") => read(&client, &me).await,

@@ -98,6 +98,7 @@ pub struct Saved {
     pub item: Uri,
     pub uid: Arc<str>,
     pub position_ms: u64,
+    pub shuffle: Shuffle,
 }
 
 /// Playback as another device had it, or as it asks for it.
@@ -305,7 +306,8 @@ struct Wanted {
     /// The pages that came without the song to start with, and the page that is asked for.
     found: Option<(Songs, Arc<str>)>,
     pages_left: u8,
-    smart: bool,
+    /// How the list is shuffled from its first song on. `None` leaves it as it is.
+    shuffle: Option<Shuffle>,
     /// Rows of the context that come next, by their ids.
     coming: Vec<Arc<str>>,
     /// True when a transferred song came from the manual queue.
@@ -333,7 +335,7 @@ impl Wanted {
             stays: false,
             found: None,
             pages_left: SEARCHED_PAGES,
-            smart: false,
+            shuffle: None,
             coming: Vec::new(),
             start_reason,
         }
@@ -867,24 +869,22 @@ impl Core {
         }
         match command {
             Command::PlayContext { uri, start, shuffle } => {
-                if let Some(shuffle) = shuffle {
-                    self.shuffle(if shuffle == Shuffle::Smart { Shuffle::On } else { shuffle });
-                }
                 let item = match &start {
                     Some(StartAt::Item(uri)) => Some(uri.clone()),
                     _ => None,
                 };
                 let mut wish = Wanted::new(uri, start, item, true);
-                wish.smart = shuffle == Some(Shuffle::Smart);
+                wish.shuffle = shuffle;
                 self.want(wish, deck, out);
             }
-            Command::PlayItems { context, items, start } => {
+            Command::PlayItems { context, items, start, shuffle } => {
                 self.wanted = None;
                 let songs = items.iter().map(|uri| (uri.clone(), None)).collect();
                 self.leave_context();
                 self.unplayed = None;
+                self.shuffle_next(shuffle);
                 self.queue.set_context(context, songs, Some(start));
-                self.check_smart(false, out);
+                self.check_smart(shuffle == Some(Shuffle::Smart), out);
                 self.reason_end = "endplay";
                 self.reason_start = "clickrow";
                 self.load(0, true, deck);
@@ -976,6 +976,7 @@ impl Core {
         let start = Some(StartAt::Uid(saved.uid.clone()));
         let mut wish = Wanted::new(saved.context.clone(), start, Some(saved.item.clone()), false);
         wish.at_ms = saved.position_ms;
+        wish.shuffle = Some(saved.shuffle);
         wish.start_reason = "appload";
         self.want(wish, deck, out);
     }
@@ -1118,7 +1119,7 @@ impl Core {
             stays,
             found: None,
             pages_left: SEARCHED_PAGES,
-            smart: false,
+            shuffle: None,
             coming: Vec::new(),
             start_reason: if rests { "appload" } else { "remote" },
         };
@@ -1233,12 +1234,13 @@ impl Core {
             self.watch_name();
             return self.check_smart(false, out);
         }
+        self.shuffle_next(wish.shuffle);
         self.queue.set_context(context, found.songs, start);
         if let Some(uri) = between {
             self.queue.interject(uri.clone(), start.is_some());
         }
         self.queue.arrange(&wish.coming);
-        self.check_smart(wish.smart, out);
+        self.check_smart(wish.shuffle == Some(Shuffle::Smart), out);
         self.reason_end = if wish.handover.is_some() && wish.rest.is_none() { "remote" } else { "endplay" };
         self.reason_start = wish.start_reason;
         self.load(wish.at_ms, wish.play, deck);
@@ -1469,12 +1471,19 @@ impl Core {
         }
         self.smart.requested = false;
         if let Some(wish) = &mut self.wanted {
-            wish.smart = mode == Shuffle::Smart;
+            wish.shuffle = Some(mode);
         }
         if self.queue.shuffle() != mode {
             self.smart.pending = None;
             self.smart.exhausted = false;
             self.queue.set_shuffle(mode);
+        }
+    }
+
+    /// The list that starts now is shuffled like this. Smart Shuffle begins when the server has allowed it.
+    fn shuffle_next(&mut self, mode: Option<Shuffle>) {
+        if let Some(mode) = mode {
+            self.queue.shuffle_next(if mode == Shuffle::Smart { Shuffle::On } else { mode });
         }
     }
 
@@ -1619,6 +1628,7 @@ impl Core {
             item: item.uri.clone(),
             uid: item.uid.clone(),
             position_ms: self.deck.position_ms,
+            shuffle: self.queue.shuffle(),
         })
     }
 
@@ -1990,6 +2000,7 @@ mod tests {
             context: Some(Uri::album("other")),
             items: [Uri::track("first")].into(),
             start: 0,
+            shuffle: None,
         });
         b.give(Input::Eligibility { ticket, enabled: true });
         b.give(Input::Suggestions { ticket: pending, answer: Some(vec![offer("old")]) });
@@ -2102,6 +2113,59 @@ mod tests {
         b.deck.end();
         b.give(Input::Sleep(SleepTimer::EndOfItem));
         assert_eq!((b.now(), b.deck.state.playing), ("s1".into(), false));
+    }
+
+    #[test]
+    fn a_list_starts_with_its_own_shuffle() {
+        let order = |b: &Bench| b.core.queue.later().map(|i| i.uri.id().to_owned()).collect::<Vec<_>>();
+        let names = |range: std::ops::Range<usize>| range.map(|i| format!("s{i}")).collect::<Vec<_>>();
+        let start = |b: &mut Bench, list: &str, shuffle| {
+            let start = Some(StartAt::Index(0));
+            let out = b.command(Command::PlayContext { uri: Uri::playlist(list), start, shuffle });
+            let Output::Resolve { ticket, .. } = out[0] else { panic!("{out:?}") };
+            ticket
+        };
+        let mut b = Bench::play(40, None);
+        let ticket = start(&mut b, "shuffled", Some(Shuffle::On));
+        assert_eq!(order(&b), names(1..40), "the list before it keeps its order");
+        b.give(Input::Context { ticket, answer: Some(songs(0..40)) });
+        let mut mixed = order(&b);
+        assert_ne!(mixed, names(1..40));
+        mixed.sort_by_key(|n| n[1..].parse::<usize>().unwrap());
+        assert_eq!((b.now(), mixed), ("s0".into(), names(1..40)), "every song once, and the chosen one first");
+
+        // The next one is not shuffled, and one that says nothing goes on as the one before it.
+        for (list, shuffle) in [("plain", Some(Shuffle::Off)), ("unknown", None)] {
+            let ticket = start(&mut b, list, shuffle);
+            b.give(Input::Context { ticket, answer: Some(songs(0..40)) });
+            assert_eq!((b.core.build().shuffle, order(&b)), (Shuffle::Off, names(1..40)), "{list}");
+        }
+
+        // A list that was sorted on its page.
+        let items: Arc<[Uri]> = (0..40).map(|i| Uri::track(&format!("s{i}"))).collect();
+        for shuffle in [Shuffle::On, Shuffle::Off] {
+            let (context, items) = (Some(Uri::playlist("sorted")), items.clone());
+            b.command(Command::PlayItems { context, items, start: 0, shuffle: Some(shuffle) });
+            assert_eq!(order(&b) == names(1..40), shuffle == Shuffle::Off, "{shuffle:?}");
+        }
+
+        // A press while the list is on its way counts for it.
+        let ticket = start(&mut b, "late", Some(Shuffle::On));
+        b.command(Command::SetShuffle(Shuffle::Off));
+        b.give(Input::Context { ticket, answer: Some(songs(0..40)) });
+        assert_eq!(order(&b), names(1..40));
+    }
+
+    #[test]
+    fn the_last_list_comes_back_as_it_was_shuffled() {
+        let mut b = Bench::play(40, None);
+        b.command(Command::SetShuffle(Shuffle::On));
+        let saved = b.core.saved().unwrap();
+        let mut b = Bench::new();
+        let out = b.give(Input::Restore(saved));
+        let Output::Resolve { ticket, .. } = out[0] else { panic!("{out:?}") };
+        b.give(Input::Context { ticket, answer: Some(songs(0..40)) });
+        assert_eq!((b.core.build().shuffle, b.now()), (Shuffle::On, "s0".into()));
     }
 
     #[test]
@@ -2329,7 +2393,7 @@ mod tests {
         let gone = Uri::parse("spotify:local:Fern::Moss:61").unwrap();
         let mut b = Bench::new();
         let items = [Uri::track("s0"), gone.clone(), Uri::track("s2")].into();
-        b.command(Command::PlayItems { context: None, items, start: 0 });
+        b.command(Command::PlayItems { context: None, items, start: 0, shuffle: None });
         let asked = vec![Uri::track("s0"), gone.clone(), Uri::track("s2")];
         b.give(Input::Names { asked, answer: Some(vec![named("s0"), named("s2")]) });
         b.end();
@@ -2358,7 +2422,7 @@ mod tests {
             let asked = |out: Vec<Output>| {
                 out.into_iter().filter_map(|o| if let Output::Names(n) = o { Some(n) } else { None })
             };
-            let first = b.command(Command::PlayItems { context: None, items: songs.clone(), start: 0 });
+            let first = b.command(Command::PlayItems { context: None, items: songs.clone(), start: 0, shuffle: None });
             let mut open: Vec<_> = asked(first).collect();
             let mut answers = 0;
             while let Some(uris) = open.pop() {
@@ -2663,8 +2727,13 @@ mod tests {
     #[test]
     fn the_last_session_comes_back_paused() {
         let mut b = Bench::new();
-        let saved =
-            Saved { context: Uri::playlist("p"), item: Uri::track("s2"), uid: "u2".into(), position_ms: 42_000 };
+        let saved = Saved {
+            context: Uri::playlist("p"),
+            item: Uri::track("s2"),
+            uid: "u2".into(),
+            position_ms: 42_000,
+            shuffle: Shuffle::Off,
+        };
         let out = b.give(Input::Restore(saved.clone()));
         let Output::Resolve { ticket, .. } = out[0] else { panic!() };
         b.give(Input::Context { ticket, answer: Some(songs(0..4)) });
@@ -2716,7 +2785,13 @@ mod tests {
     fn a_saved_row_that_is_gone_is_still_the_same_song() {
         let mut b = Bench::new();
         let (context, item) = (Uri::playlist("p"), Uri::track("s2"));
-        let out = b.give(Input::Restore(Saved { context, item, uid: "old".into(), position_ms: 9000 }));
+        let out = b.give(Input::Restore(Saved {
+            context,
+            item,
+            uid: "old".into(),
+            position_ms: 9000,
+            shuffle: Shuffle::Off,
+        }));
         let Output::Resolve { ticket, .. } = out[0] else { panic!() };
         b.give(Input::Context { ticket, answer: Some(songs(0..4)) });
         assert_eq!(b.deck.log, ["load s2 9000 false"]);
@@ -2913,7 +2988,8 @@ mod tests {
     fn while_a_song_loads_the_length_of_the_one_before_says_nothing() {
         let (mut b, _) = heard();
         let items = [Uri::track("long")].into();
-        b.core.handle(Input::Command(Command::PlayItems { context: None, items, start: 0 }), &mut b.deck);
+        b.core
+            .handle(Input::Command(Command::PlayItems { context: None, items, start: 0, shuffle: None }), &mut b.deck);
         let h = Handover { context: None, start: None, item: Some(Uri::track("long")), ..handover() };
         b.core.handle(Input::Take(Box::new(Handover { position_ms: 900_000, ..h })), &mut b.deck);
         assert_eq!(b.deck.log.last().unwrap(), "seek 900000");
@@ -2946,7 +3022,7 @@ mod tests {
     fn an_episode_and_a_file_of_this_pc_go_on_undisturbed_too() {
         for uri in ["spotify:episode:e", "spotify:local:A:B:C:180"].map(|uri| Uri::from_api(uri).unwrap()) {
             let mut b = Bench::new();
-            b.command(Command::PlayItems { context: None, items: [uri.clone()].into(), start: 0 });
+            b.command(Command::PlayItems { context: None, items: [uri.clone()].into(), start: 0, shuffle: None });
             b.deck.state.position_ms = 7_000;
             let before = told(&b);
             let h = || Handover { context: None, start: Some(StartAt::Item(uri.clone())), ..handover() };
@@ -3182,7 +3258,13 @@ mod tests {
     }
 
     fn saved() -> Saved {
-        Saved { context: Uri::playlist("p"), item: Uri::track("s3"), uid: "u3".into(), position_ms: 42_000 }
+        Saved {
+            context: Uri::playlist("p"),
+            item: Uri::track("s3"),
+            uid: "u3".into(),
+            position_ms: 42_000,
+            shuffle: Shuffle::Off,
+        }
     }
 
     #[test]

@@ -17,10 +17,10 @@ use async_trait::async_trait;
 use gravify_api::session::{SessionConfig, SessionManager, StoredSession};
 use gravify_api::transport::{AuthMode, LiveConfig, LiveTransport, Transport, TransportRequest, TransportResponse};
 use gravify_api::{ApiError, EndpointConfig, SpotifyClient, DEFAULT_API_PARTNER_BASE, DEFAULT_SPCLIENT_BASE};
-use gravify_model::{HomePage, LibraryPage, ReleaseKind, Uri};
+use gravify_model::{HomePage, LibraryPage, ListShuffle, ReleaseKind, Uri};
 use gravify_state::{
     Answer, Change, Effect, Event, Failure, LibraryView, PictureAnswer, PictureRequest, Query, SavedPanels,
-    SettingsTask,
+    SettingsTask, Shuffle,
 };
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -393,6 +393,9 @@ fn show_last_time(shared: &RuntimeShared, username: &str) {
         if let Some((view, page)) = known.library {
             shared.emit(Event::Seed(Query::Library(view, 0), Answer::Library(page)));
         }
+        if let Some(all) = known.shuffles {
+            shared.emit(Event::Seed(Query::ListShuffles, Answer::ListShuffles(all)));
+        }
     });
 }
 
@@ -402,6 +405,9 @@ struct Unsaved {
     home: Option<HomePage>,
     library: Option<(LibraryView, LibraryPage)>,
     kinds: HashMap<Uri, ReleaseKind>,
+    /// All that the account has, and what was chosen here since.
+    shuffles: Option<Vec<ListShuffle>>,
+    chosen: Vec<ListShuffle>,
 }
 
 enum Command {
@@ -444,6 +450,8 @@ struct Dispatcher {
     /// Writes go out one after another. Two of them for the same thing could otherwise arrive in the wrong order.
     writes: VecDeque<Write>,
     writing: Option<Id>,
+    /// The sign-in of `writing`.
+    write_began: u64,
     login: JoinSet<Result<StoredSession, ApiError>>,
     /// `login` waits for the user to open the keyring. The interface has not been told yet whether anybody is signed in.
     unlocking: bool,
@@ -457,6 +465,8 @@ struct Dispatcher {
     /// Another program has changed the session, and the name that is known is from before.
     swapped: bool,
     unsaved: Unsaved,
+    /// What was chosen while all choices are asked for. The answer may be from before that.
+    chosen_since: Vec<ListShuffle>,
     /// The last thing that was asked of the file for the first picture.
     disk: Option<JoinHandle<()>>,
 }
@@ -578,7 +588,7 @@ impl Dispatcher {
         let mut began = None;
         match &pending.event {
             Event::Answer(q, _) => began = self.queries.remove(q).map(|(_, sign_in)| sign_in),
-            _ if self.writing == Some(id) => self.writing = None,
+            _ if self.writing == Some(id) => (self.writing, began) = (None, Some(self.write_began)),
             _ => {}
         }
         let event = answer.unwrap_or(pending.event);
@@ -593,6 +603,7 @@ impl Dispatcher {
         if self.sign_in != sign_in {
             // Another program has changed the session. Until the server says so again, it may be somebody else's.
             (self.sign_in, self.account, self.unsaved) = (sign_in, None, Unsaved::default());
+            self.chosen_since.clear();
             self.swapped = true;
         }
         match &event {
@@ -625,6 +636,20 @@ impl Dispatcher {
             }
             Event::Answer(_, Ok(Answer::ReleaseKinds(kinds))) => {
                 self.unsaved.kinds.extend(kinds.iter().map(|(uri, kind)| (uri.clone(), *kind)))
+            }
+            Event::Answer(Query::ListShuffles, answer) => {
+                let newer = std::mem::take(&mut self.chosen_since);
+                if let Ok(Answer::ListShuffles(all)) = answer {
+                    (self.unsaved.shuffles, self.unsaved.chosen) = (Some(all.clone()), newer);
+                }
+            }
+            Event::Changed(Change::ListShuffle { list, to }, Ok(_)) => {
+                let (on, smart) = (Some(*to != Shuffle::Off), Some(*to == Shuffle::Smart));
+                let one = ListShuffle { list: list.clone(), on, smart };
+                if self.queries.contains_key(&Query::ListShuffles) {
+                    self.chosen_since.push(one.clone());
+                }
+                self.unsaved.chosen.push(one);
             }
             _ => {}
         }
@@ -674,8 +699,9 @@ impl Dispatcher {
 
     fn save_pages(&mut self) {
         let Some(user) = self.account.clone() else { return };
-        let Unsaved { home, library, kinds } = std::mem::take(&mut self.unsaved);
-        if home.is_none() && library.is_none() && kinds.is_empty() {
+        let Unsaved { home, library, kinds, shuffles, chosen } = std::mem::take(&mut self.unsaved);
+        let same_shuffles = shuffles.is_none() && chosen.is_empty();
+        if home.is_none() && library.is_none() && kinds.is_empty() && same_shuffles {
             return;
         }
         let shared = self.shared.clone();
@@ -689,6 +715,9 @@ impl Dispatcher {
             }
             if !kinds.is_empty() {
                 cache.save_kinds(&user, &kinds);
+            }
+            if !same_shuffles {
+                cache.save_shuffles(&user, shuffles, chosen);
             }
         });
     }
@@ -744,7 +773,7 @@ impl Dispatcher {
         self.shared.memory.clear();
         self.shared.client.forget_mixing_changes();
         self.shared.memory.destinations.forget().await;
-        (self.account, self.unsaved) = Default::default();
+        (self.account, self.unsaved, self.chosen_since) = Default::default();
         let shared = self.shared.clone();
         self.on_disk(move || shared.startup_cache.sign_out());
         if let Some(disk) = self.disk.take() {
@@ -922,6 +951,7 @@ impl Dispatcher {
         if self.writing.is_some() {
             return;
         }
+        self.write_began = self.sign_in_number();
         let change = match self.writes.pop_front() {
             None => return,
             Some(Write::Jam(id, request)) => {
@@ -1190,6 +1220,7 @@ impl Runtime {
                 queries: HashMap::new(),
                 writes: VecDeque::new(),
                 writing: None,
+                write_began: sign_in,
                 login,
                 unlocking: locked,
                 aside: JoinSet::new(),
@@ -1198,6 +1229,7 @@ impl Runtime {
                 account: None,
                 swapped: false,
                 unsaved: Unsaved::default(),
+                chosen_since: Vec::new(),
                 disk,
             }
             .run(rx),

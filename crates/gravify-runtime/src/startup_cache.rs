@@ -5,7 +5,7 @@
 //! written atomically without fsync, and deleted on sign-out or cache clear.
 
 use crate::settings::write_cache_file;
-use gravify_model::{HomePage, LibraryItem, LibraryPage, LibrarySortOrder, ReleaseKind, Uri};
+use gravify_model::{HomePage, LibraryItem, LibraryPage, LibrarySortOrder, ListShuffle, ReleaseKind, Uri};
 use gravify_state::LibraryView;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -41,12 +41,16 @@ struct SnapshotFile {
     library_local: bool,
     #[serde(default)]
     library: Option<LibraryPage>,
+    /// `None` as long as the account was not asked.
+    #[serde(default)]
+    shuffles: Option<Vec<ListShuffle>>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct StartupSnapshot {
     pub home: Option<HomePage>,
     pub library: Option<(LibraryView, LibraryPage)>,
+    pub shuffles: Option<Vec<ListShuffle>>,
 }
 
 /// Reads and writes happen under one lock: they arrive from several threads, an older page must not be written over a
@@ -88,7 +92,7 @@ impl StartupCache {
             };
             (view, page)
         });
-        let known = StartupSnapshot { home: file.home.clone(), library };
+        let known = StartupSnapshot { home: file.home.clone(), library, shuffles: file.shuffles.clone() };
         *state = Some(file);
         show(known);
     }
@@ -148,6 +152,20 @@ impl StartupCache {
     /// Singles and EPs of the library are called so in the first picture of the next start.
     pub fn save_kinds(&self, account: &str, kinds: &HashMap<Uri, ReleaseKind>) {
         self.save(account, |file| file.library.as_mut().is_some_and(|page| put_kinds(page, kinds)));
+    }
+
+    /// All choices that the account has, if they came, and then those that were made here. The newest one is first.
+    pub fn save_shuffles(&self, account: &str, all: Option<Vec<ListShuffle>>, chosen: Vec<ListShuffle>) {
+        self.save(account, |file| {
+            file.shuffles = all.or(file.shuffles.take());
+            let Some(known) = &mut file.shuffles else { return false };
+            for one in chosen {
+                known.retain(|k| k.list != one.list);
+                known.insert(0, one);
+            }
+            known.truncate(gravify_model::shuffle::MOST);
+            true
+        });
     }
 
     /// `change` answers whether there is something to write.
@@ -229,6 +247,7 @@ fn new_file(account: String) -> SnapshotFile {
         library_expanded: Vec::new(),
         library_local: false,
         library: None,
+        shuffles: None,
     }
 }
 
@@ -321,6 +340,23 @@ mod tests {
         // A server in trouble has nothing for the next start.
         cache.save_library("alice", &view, page(&["", "", "x", "x", "x", "x", "x", "x", "x", "x"]));
         assert_eq!(names(), "a B C D E F G H I J");
+    }
+
+    #[test]
+    fn the_shuffle_of_each_list_is_known_at_the_next_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let start = || StartupCache::in_dir(dir.path());
+        let one = |id, on| ListShuffle { list: Uri::playlist(id), on: Some(on), smart: Some(false) };
+        let cache = start();
+        known(&cache, "alice");
+        cache.save_shuffles("alice", None, vec![one("a", true)]);
+        assert_eq!(known(&start(), "alice").shuffles, None, "one press does not say what the others are");
+        cache.save_shuffles("alice", Some(vec![one("a", false), one("b", true)]), vec![]);
+        cache.save_shuffles("alice", None, vec![one("b", false), one("c", true)]);
+        cache.save_home("alice", home("new"));
+        let kept = known(&start(), "alice").shuffles;
+        assert_eq!(kept, Some(vec![one("c", true), one("b", false), one("a", false)]));
+        assert_eq!(known(&start(), "bob").shuffles, None);
     }
 
     #[test]

@@ -4,8 +4,9 @@ use async_trait::async_trait;
 use gravify_api::session::{InMemoryKeyStore, SecretKeyStore, SessionConfig, SessionManager, StoredSession};
 use gravify_api::transport::{LiveConfig, LiveTransport, Transport, TransportRequest, TransportResponse};
 use gravify_api::{ApiError, EndpointConfig, SecretString};
+use gravify_model::Uri;
 use gravify_runtime::{Runtime, RuntimeBackend, RuntimeConfig};
-use gravify_state::{Answer, Effect, Event, Failure, LibraryView, Query};
+use gravify_state::{Answer, Change, Effect, Event, Failure, LibraryView, Query, Shuffle};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
@@ -48,7 +49,8 @@ impl Service {
 impl Transport for Service {
     async fn send(&self, request: TransportRequest) -> Result<TransportResponse, ApiError> {
         let operation = request.operation.as_deref().unwrap_or_default();
-        let gate = if operation.ends_with("Attributes") { &self.account } else { &self.pages };
+        let about_me = operation.ends_with("Attributes") || request.url.ends_with("/WriteContentValue");
+        let gate = if about_me { &self.account } else { &self.pages };
         gate.acquire().await.unwrap().forget();
         if self.refuses.load(SeqCst) {
             return Err(ApiError::SessionRevoked);
@@ -67,14 +69,12 @@ impl Transport for Service {
             "libraryV3" => json!({ "data": { "me": { "libraryV3": { "totalCount": 1, "items": [{ "item": {
                 "_uri": "spotify:playlist:one", "data": { "__typename": "Playlist", "uri": "spotify:playlist:one",
                     "name": format!("List of {who}") } } }] } } } }),
+            // No list has a choice for shuffle, and one was written down.
+            _ if request.url.contains("/playback-settings/") => serde_json::Value::Null,
             _ => json!({ "data": {} }),
         };
-        Ok(TransportResponse {
-            status: 200,
-            content_type: Some("application/json".into()),
-            headers: Vec::new(),
-            body: body.to_string().into_bytes(),
-        })
+        let body = if body.is_null() { Vec::new() } else { body.to_string().into_bytes() };
+        Ok(TransportResponse { status: 200, content_type: Some("application/json".into()), headers: Vec::new(), body })
     }
 }
 
@@ -519,6 +519,44 @@ fn an_emptied_cache_shows_nothing_and_fills_again() {
     assert!(pc.start(&Service::new("alice")).shown().is_empty());
     pc.use_as("alice");
     pc.start(&Service::new("alice")).both();
+}
+
+#[test]
+fn a_choice_for_shuffle_is_there_at_the_next_start() {
+    let pc = Computer::new();
+    pc.sign_in("alice");
+    let list = Uri::playlist("shuffled");
+    let choose = |started: &Started| {
+        started.0.send(Effect::Change(Change::ListShuffle { list: list.clone(), to: Shuffle::On }));
+        started.next(|e| matches!(e, Event::Changed(_, Ok(None))));
+    };
+    for answer_is_late in [false, true] {
+        let service = Service::new("alice");
+        let started = pc.start(&service);
+        service.account.add_permits(1000);
+        started.0.send(Effect::Fetch(Query::Account));
+        started.next(|e| matches!(e, Event::Answer(Query::Account, Ok(_))));
+        let ask = || {
+            started.0.send(Effect::Fetch(Query::ListShuffles));
+            service.pages.add_permits(1);
+            started.next(|e| matches!(e, Event::Answer(Query::ListShuffles, Ok(_))));
+        };
+        ask();
+        if answer_is_late {
+            // It was asked for before the press, and says nothing about it.
+            started.0.send(Effect::Fetch(Query::ListShuffles));
+            choose(&started);
+            service.pages.add_permits(1);
+            started.next(|e| matches!(e, Event::Answer(Query::ListShuffles, Ok(_))));
+        } else {
+            choose(&started);
+        }
+        drop(started);
+        let started = pc.start(&Service::new("alice"));
+        let seed = started.next(|e| matches!(e, Event::Seed(Query::ListShuffles, _)));
+        let Event::Seed(_, Answer::ListShuffles(all)) = seed else { unreachable!() };
+        assert_eq!(all.first().map(|one| (&one.list, one.on)), Some((&list, Some(true))), "late: {answer_is_late}");
+    }
 }
 
 /// Another program shares the session, and there Bob signs in while gravify runs as Alice.

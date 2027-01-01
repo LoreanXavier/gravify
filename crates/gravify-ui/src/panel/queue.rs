@@ -330,7 +330,7 @@ fn play(v: &mut View, row: &QueueRow, history: bool) {
         return;
     }
     let command = if history {
-        Command::PlayItems { context: None, items: Arc::from([row.item.uri().clone()]), start: 0 }
+        Command::PlayItems { context: None, items: Arc::from([row.item.uri().clone()]), start: 0, shuffle: None }
     } else {
         Command::PlayQueued(row.uid.clone())
     };

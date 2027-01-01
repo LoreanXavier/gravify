@@ -17,6 +17,7 @@ pub mod playlist;
 pub mod podcast;
 pub mod profile;
 pub mod search;
+pub mod shuffle;
 pub mod uri;
 
 pub use auto_mix::{auto_mix, Side};
@@ -57,6 +58,7 @@ pub use profile::{
     TopContent,
 };
 pub use search::{RecentSearchItem, SearchResults, SearchSection, SearchSuggestions, SearchTab, SearchTopResult};
+pub use shuffle::ListShuffle;
 pub use uri::{Uri, UriError, UriKind, DESKTOP_VERSION, LIKED_SONGS_URI, YOUR_EPISODES_URI};
 
 #[cfg(test)]

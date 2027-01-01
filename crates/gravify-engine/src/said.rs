@@ -59,7 +59,10 @@ mod tests {
     #[test]
     fn a_long_list_is_one_number_and_a_device_has_no_name() {
         let items = vec![Uri::track("a"); 5_000].into();
-        assert_eq!(command(&Command::PlayItems { context: None, items, start: 7 }), "play row 7 of 5000 songs");
+        assert_eq!(
+            command(&Command::PlayItems { context: None, items, start: 7, shuffle: None }),
+            "play row 7 of 5000 songs"
+        );
         let device = command(&Command::TransferTo { device: "kitchen".into(), play: None });
         assert!(!device.contains("kitchen"), "{device}");
         assert_eq!(order(&Order::Command(Command::SeekTo(9))), "jump to 9 ms");

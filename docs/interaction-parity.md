@@ -46,7 +46,7 @@ Three facts apply to many rows and are not repeated in each:
 | Listening activity | 10 | 0 | 0 | 0 | 1 |
 | Jam | 2 | 0 | 4 | 0 | 0 |
 | Track rows | 36 | 7 | 2 | 0 | 2 |
-| Playlist and Liked Songs | 37 | 1 | 2 | 1 | 0 |
+| Playlist and Liked Songs | 38 | 0 | 2 | 1 | 0 |
 | Album | 16 | 0 | 1 | 1 | 0 |
 | Artist | 25 | 0 | 1 | 0 | 1 |
 | Address of a song | 3 | 0 | 0 | 0 | 0 |
@@ -64,7 +64,7 @@ Three facts apply to many rows and are not repeated in each:
 | Middle button scrolling | 6 | 0 | 0 | 0 | 2 |
 | Window, tray and taskbar | 10 | 1 | 1 | 0 | 1 |
 | Sign-in | 0 | 0 | 2 | 0 | 0 |
-| **All 629 rows** | 554 | 26 | 30 | 3 | 16 |
+| **All 629 rows** | 555 | 25 | 30 | 3 | 16 |
 
 ## Navigation bar
 
@@ -256,7 +256,7 @@ Three facts apply to many rows and are not repeated in each:
 | P30 Next | queue not empty | hover | `82441` ✓ | Small cover, title and artist of the next song | Same | matches (walk: `playback_and_seek_commit_once`) |
 | P31 Repeat | any | click | `83704` ✓ | Off, all, one, off | Same | matches (walk: `playback_and_seek_commit_once`) |
 | P32 Shuffle | first three uses | click | `23015`, `32639` | Opens the smart shuffle choice. The count is stored | Same | matches (walk: `player_choices_survive_a_saved_settings_round_trip`) |
-| P33 Shuffle | later | click | `23015`, `32639` ✓ | Off, on, smart, with a message | Same | matches (walk: `player_choices_survive_a_saved_settings_round_trip`) |
+| P33 Shuffle | later | click | `23015`, `32639` ✓ | Off, on, smart, with a message. It is the choice of the list that plays from then on | Same | matches (walk: `player_choices_survive_a_saved_settings_round_trip`) |
 | P34 Any transport button | nothing playing | click | `37089` | Disabled | Same | matches (walk: `volume_and_unavailable_controls`) |
 | P35 Speed | episode, chapter | click, choose | `37089` ✓ | 0.5 to 3.5 in steps of 0.1 | Same | matches (walk: `episode_and_connect`) |
 | P36 Back 15, forward 15 | episode, chapter | click | `99953` ✓ | Seeks 15 s | Same | matches (walk: `episode_and_connect`) |
@@ -481,7 +481,7 @@ Playlist, Liked Songs, album, popular songs, and saved songs lists.
 | PL4 Owner | any | click | `51234` ✓ | Profile | Same | matches (walk: `pl4_the_owner_leads_to_the_profile`) |
 | PL5 Play | any | click | `73617` ✓ | Plays, pauses | Same | matches (walk: `playlist_actions_and_edit_request`) |
 | PL6 Preview picture | has one | click | `73617`, `80752` ✓ (shown) | Opens the watch feed | Opens the clips (`watchFeedEntity`) with save, queue, copy link, wheel and keys, without sound | differs: no sound (walk: `pl6_a7_ar6_watch_feed_opens_navigates_saves_queues_and_closes`) |
-| PL7 Shuffle | any | click | `73617` ✓ | Off, on, smart | Same | matches (walk: to write) |
+| PL7 Shuffle | any | click | `73617` ✓, `70598`, `18163` | Off, on, smart. For this playlist alone, also while nothing or something else plays | Same, see [list-shuffle.md](spec/list-shuffle.md) | matches (walk: `the_button_of_a_page_works_while_nothing_plays`) |
 | PL8 Save | other people's | click | `73617` ✓ | Saves, message | Same | matches (walk: `pl8_save_a_foreign_list`) |
 | PL9 Download | any | click | `73617` | Downloads | Not there: gravify downloads nothing | missing |
 | PL10 Invite collaborators | own | click | `73617`, `95863`, `92799`, `40074` | Requests a `CONTRIBUTOR` permission grant, copies `…?pt=<token>`, shows "Link copied to clipboard" | Same (action bar button and header `+` circle) | matches (walk: `pl10_and_m17_inviting_copies_a_link`) |
@@ -500,11 +500,11 @@ Playlist, Liked Songs, album, popular songs, and saved songs lists.
 | PL23 Recommended: artist | own | click | `51234` | Artist page | Same | matches (walk: `pl21_and_pl23_a_recommended_song_plays_and_its_artist_is_a_link`) |
 | PL24 Bar at the top | scrolled | click on play | `58906` ✓ | Plays, pauses | Same | matches (walk: `pl24_pl25_a15_ar22_the_bar_at_the_top_plays_and_its_title_stands_for_the_page`) |
 | PL25 Bar at the top: title | scrolled | right click, drag | `58906` ✓ | Menu, drags it | Same | matches (walk: `pl24_pl25_a15_ar22_the_bar_at_the_top_plays_and_its_title_stands_for_the_page`) |
-| PL26 Liked Songs: play, shuffle, search, sort | any | click | `6388` ✓ | As in a playlist | Same | matches (walk: `pl26_liked_songs_play_shuffle_search_and_sort`) |
+| PL26 Liked Songs: play, shuffle, search, sort | any | click | `6388` ✓ | As in a playlist, with its own shuffle | Same | matches (walk: `pl26_liked_songs_play_shuffle_search_and_sort`) |
 | PL27 Liked Songs: genre chip | any | click, click again | `6388` ✓ | Filters, shows all again | Same | matches (walk: `liked_tags_filter_the_whole_collection`) |
 | PL28 Liked Songs: list | dragging songs | drop | `6388`, `58463` | Nothing. Only the entry in the sidebar takes songs | Same | matches (walk: `pl28_the_page_of_liked_songs_takes_no_songs`) |
 | PL29 Liked Songs: Find songs | empty | click | `6388` | Empty Liked Songs renders a "Find songs" link to `/search` (Browse) | Same | matches (walk: `pl4_playlist_owner_opens_profile_and_empty_liked_finds_songs`) |
-| PL30 Mix button | own playlist | click | `71860` | Turns mixing on or off; asks before clearing non-custom sort; turns shuffle off for that playing playlist once accepted | Same | matches (walk: `owner_mix_button_toggles_and_confirms_sort`) |
+| PL30 Mix button | own playlist | click | `71860` | Turns mixing on or off; asks before clearing non-custom sort; turns shuffle off for that playlist once accepted, whether it plays or not | Same | matches (walk: `owner_mix_button_toggles_and_confirms_sort`) |
 | PL31 Mix button | other people's playlist | click | `68418`, `68984` | Toggles AutoMix on non-mixed playlists; shows active green dot | Same | matches (walk: `foreign_mix_button_and_context_menu_toggle`) |
 | PL32 Playlist menu: Turn on/off mix | other people's playlist | click | `71310`, `1655` | Toggles AutoMix or listener opt-out (absent on own playlists per `71310`) | Same | matches (walk: `foreign_mix_button_and_context_menu_toggle`) |
 | PL33 Sort menu and column headers | mixed playlist | click | `29700`, `70020`, `80282` | Disables non-custom sorts and column-header sorting; offline disables Mix | Same | matches (walk: `mixed_playlist_disables_non_custom_sorts_and_offline_mix`) |
@@ -526,7 +526,7 @@ Playlist, Liked Songs, album, popular songs, and saved songs lists.
 | A3 Cover, title | any | right click, drag | `35145` ✓ | Album menu, drags it | Same | matches (walk: `a3_a4_cover_and_title_of_an_album`) |
 | A4 Title | any | click | `35145` | Nothing | Nothing | matches (walk: `a3_a4_cover_and_title_of_an_album`) |
 | A5 Artist | any | click | `35145` ✓ | Artist page | Same | matches (walk: `a5_a6_a10_artist_play_shuffle_and_more_of_an_album`) |
-| A6 Play, Shuffle | any | click | `35145` ✓ | Plays, pauses. Shuffle on, off | Same | matches (walk: `a5_a6_a10_artist_play_shuffle_and_more_of_an_album`) |
+| A6 Play, Shuffle | any | click | `35145` ✓ | Plays, pauses. Shuffle on, off, for this album alone | Same | matches (walk: `a5_a6_a10_artist_play_shuffle_and_more_of_an_album`) |
 | A7 Preview picture | has one | click | `35145`, `80752` ✓ (shown) | Opens the watch feed | Opens the clips (`watchFeedEntity`) with save, queue, copy link, wheel and keys, without sound | differs: no sound (walk: `pl6_a7_ar6_watch_feed_opens_navigates_saves_queues_and_closes`) |
 | A8 Save | not saved, saved | click | `35145` ✓ | Saves, removes, message | Same | matches (walk: `a8_save_an_album_and_take_it_out_again`) |
 | A9 Download | any | click | `35145` ✓ (shown) | Downloads | Not there: gravify downloads nothing | missing |
@@ -550,7 +550,7 @@ Playlist, Liked Songs, album, popular songs, and saved songs lists.
 | AR4 Monthly listeners | any | click | `85637` ✓ | Plain text | Same | matches (walk: `ar1_ar2_ar4_the_banner_and_the_listeners_do_nothing_and_the_name_stands_for_the_artist`) |
 | AR5 Play | any | click | `85637` ✓ | Plays the popular songs | Same | matches (walk: `ar5_ar7_ar10_play_shuffle_and_more_of_an_artist`) |
 | AR6 Preview picture | has one | click | `85637`, `80752` ✓ (shown) | Opens the watch feed | Opens the clips (`watchFeedEntity`) with save, queue, copy link, wheel and keys, without sound | differs: no sound (walk: `pl6_a7_ar6_watch_feed_opens_navigates_saves_queues_and_closes`) |
-| AR7 Shuffle | any | click | `85637` ✓ | On, off | Same | matches (walk: `ar5_ar7_ar10_play_shuffle_and_more_of_an_artist`) |
+| AR7 Shuffle | any | click | `85637` ✓ | On, off, for this artist alone | Same | matches (walk: `ar5_ar7_ar10_play_shuffle_and_more_of_an_artist`) |
 | AR8 Follow | any | click | `85637` ✓ | Follows, unfollows | Same | matches (walk: `artist_follow_badges_and_popular`) |
 | AR9 Allow to play this artist | blocked | click | `85637` ✓ | Unblocks, play and Follow return | Same | matches (walk: `ar9_unblocking_brings_play_and_follow_back`) |
 | AR10 More | any | click | `85637` ✓ | Artist menu | Same | matches (walk: `ar5_ar7_ar10_play_shuffle_and_more_of_an_artist`) |

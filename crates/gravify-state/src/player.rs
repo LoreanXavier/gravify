@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 /// How long a change made here is shown before the player has confirmed it.
 const TRUST: f64 = 2.0;
+/// How long a list that was asked for may take until it plays.
+const START: f64 = 30.0;
 
 /// A value the user can change. The change shows at once, and an answer that is older than the change cannot undo it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -138,6 +140,8 @@ pub struct Player {
     clock: Clock,
     seek: Option<(f64, Clock)>,
     unmute_to: Option<f32>,
+    /// See [`Self::starting`]. With the time at which nobody waits for it any more.
+    starting: Option<(Uri, f64)>,
 }
 
 /// What changed with a report, for the panels.
@@ -183,6 +187,11 @@ impl Player {
         } else {
             self.volume.confirm(volume, now);
         }
+        if changes.context {
+            // It was meant for the list before this one.
+            self.shuffle.revert();
+            self.starting = None;
+        }
         self.shuffle.confirm(r.shuffle, now);
         self.repeat.confirm(r.repeat, now);
         self.allowed = r.allowed;
@@ -209,6 +218,7 @@ impl Player {
         self.volume.revert();
         self.shuffle.revert();
         self.repeat.revert();
+        self.starting = None;
         if let Some((_, prev)) = self.seek.take() {
             self.clock = prev;
         }
@@ -338,6 +348,15 @@ impl Player {
         self.devices.iter().find(|d| d.active).is_none_or(|d| d.local)
     }
 
+    /// The list that was asked for and that the player does not report yet.
+    pub(crate) fn starting(&self, now: f64) -> Option<&Uri> {
+        self.starting.as_ref().filter(|(_, until)| now < *until).map(|(list, _)| list)
+    }
+
+    pub(crate) fn starts(&mut self, list: Option<Uri>, now: f64) {
+        self.starting = list.map(|list| (list, now + START));
+    }
+
     pub fn set_shuffle(&mut self, to: Shuffle, now: f64) -> Option<Command> {
         if !self.has_context() || !self.allowed.shuffle || (to == Shuffle::Smart && !self.allowed.smart_shuffle) {
             return None;
@@ -402,6 +421,7 @@ pub enum StartAt {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
     StartJam,
+    /// Without `shuffle` the list starts with its own choice, see [`crate::App::shuffle_of`].
     PlayContext {
         uri: Uri,
         start: Option<StartAt>,
@@ -412,6 +432,7 @@ pub enum Command {
         context: Option<Uri>,
         items: Arc<[Uri]>,
         start: usize,
+        shuffle: Option<Shuffle>,
     },
     Resume,
     Pause,

@@ -224,7 +224,9 @@ fn recommended_songs_answer_like_the_rows_of_the_list() {
     lab.step(&Step::Hover(row(1))).unwrap();
     click(&mut lab, "row-play-button");
     let started = lab.effects().iter().rev().find_map(|e| match e {
-        Effect::Player(Command::PlayItems { context, items, start }) => Some((context.clone(), items.len(), *start)),
+        Effect::Player(Command::PlayItems { context, items, start, .. }) => {
+            Some((context.clone(), items.len(), *start))
+        }
         _ => None,
     });
     assert_eq!(started, Some((None, 5, 1)));
@@ -334,13 +336,18 @@ fn pl24_pl25_a15_ar22_the_bar_at_the_top_plays_and_its_title_stands_for_the_page
     }
 }
 
+/// Nothing plays, so the button writes down the choice of the list.
+fn shuffles(lab: &Lab, list: Uri) -> bool {
+    lab.effects().contains(&Effect::Change(Change::ListShuffle { list, to: gravify_state::Shuffle::On }))
+}
+
 #[test]
 fn pl26_liked_songs_play_shuffle_search_and_sort() {
     let mut lab = page("/collection/tracks");
     click(&mut lab, "play-button");
     assert_eq!(plays(&lab), 1);
     click(&mut lab, "shuffle-button");
-    assert!(lab.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetShuffle(_)))));
+    assert!(shuffles(&lab, Uri::liked_songs()));
     click(&mut lab, "combobox");
     assert!(!visible(&lab, "menu-item: Custom order"));
     click(&mut lab, "menu-item: Title");
@@ -369,7 +376,7 @@ fn a5_a6_a10_artist_play_shuffle_and_more_of_an_album() {
     click(&mut lab, "play-button");
     assert_eq!(plays(&lab), 1);
     click(&mut lab, "shuffle-button");
-    assert!(lab.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetShuffle(_)))));
+    assert!(shuffles(&lab, Uri::album("x")));
     click(&mut lab, "more-button");
     assert!(visible(&lab, "context-menu"));
     key(&mut lab, "Escape");
@@ -441,7 +448,7 @@ fn ar5_ar7_ar10_play_shuffle_and_more_of_an_artist() {
     click(&mut lab, "play-button");
     assert_eq!(plays(&lab), 1);
     click(&mut lab, "shuffle-button");
-    assert!(lab.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetShuffle(_)))));
+    assert!(shuffles(&lab, Uri::artist("x")));
     click(&mut lab, "more-button");
     assert!(visible(&lab, "context-menu"));
 }
@@ -704,7 +711,11 @@ fn g1_a_song_address_opens_its_album_and_plays_the_song() {
     let (row, view) = (of("selected-track-row"), of("main-view"));
     assert!(lab.app().scroll_top > 0.);
     assert!(row[1] >= view[1] && row[1] + row[3] <= view[1] + view[3] + 1., "{row:?} is not in {view:?}");
-    let play = Command::PlayContext { uri: Uri::album("x"), start: Some(StartAt::Item(uri)), shuffle: None };
+    let play = Command::PlayContext {
+        uri: Uri::album("x"),
+        start: Some(StartAt::Item(uri)),
+        shuffle: Some(gravify_state::Shuffle::Off),
+    };
     assert_eq!(lab.effects().iter().filter(|e| **e == Effect::Player(play.clone())).count(), 1);
     // The song took no place in the history.
     lab.act(Action::Travel(-1));

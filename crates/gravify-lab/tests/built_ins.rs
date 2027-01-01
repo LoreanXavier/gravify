@@ -199,7 +199,7 @@ fn a_list_plays_in_an_order_of_its_own() {
         // The lab notes what a frame asked for in the next one.
         l.wait(50);
         let played: Vec<_> = l.effects().iter().filter(|e| matches!(e, Effect::Player(_))).cloned().collect();
-        let [Effect::Player(Command::SetShuffle(Shuffle::Off)), Effect::Player(Command::PlayItems { context, items, start: 0 })] =
+        let [Effect::Player(Command::PlayItems { context, items, start: 0, shuffle: Some(Shuffle::Off) })] =
             &played[..]
         else {
             panic!("{path}: {played:?}")

@@ -274,7 +274,9 @@ impl Screen {
                             let content = self.content.as_ref().expect("just seen");
                             content.answer(&query).or_else(|e| match &query {
                                 // What belongs to the program and not to the catalogue.
-                                gravify_state::Query::AccountSettings => Ok(fake::answer(&query)),
+                                gravify_state::Query::AccountSettings | gravify_state::Query::ListShuffles => {
+                                    Ok(fake::answer(&query))
+                                }
                                 _ => Err(e),
                             })
                         }

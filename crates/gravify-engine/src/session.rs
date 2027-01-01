@@ -77,7 +77,7 @@ impl Saved {
     pub fn to_json(&self) -> Value {
         json!({
             "context": self.context.as_str(), "item": self.item.as_str(), "uid": &*self.uid,
-            "position_ms": self.position_ms,
+            "position_ms": self.position_ms, "shuffle": name(&SHUFFLES, &self.shuffle),
         })
     }
 
@@ -87,6 +87,8 @@ impl Saved {
             item: Uri::parse(v["item"].as_str()?).ok()?,
             uid: v["uid"].as_str()?.into(),
             position_ms: v["position_ms"].as_u64()?,
+            // It was not kept before 0.9.2.
+            shuffle: named(&SHUFFLES, &v["shuffle"]).unwrap_or_default(),
         })
     }
 }
@@ -121,7 +123,13 @@ mod tests {
 
     #[test]
     fn a_session_survives_the_way_through_the_settings() {
-        let song = Saved { context: Uri::playlist("p"), item: Uri::track("q"), uid: "u".into(), position_ms: 7 };
+        let song = Saved {
+            context: Uri::playlist("p"),
+            item: Uri::track("q"),
+            uid: "u".into(),
+            position_ms: 7,
+            shuffle: Shuffle::On,
+        };
         let whole = Session {
             song,
             playing: true,
@@ -137,5 +145,7 @@ mod tests {
             assert_eq!(Session::from_json(&session.to_json()), Some(session));
         }
         assert_eq!(Session::from_json(&json!({"song": {}})), None);
+        let old = json!({"context": "spotify:playlist:p", "item": "spotify:track:q", "uid": "u", "position_ms": 7});
+        assert_eq!(Saved::from_json(&old).map(|s| s.shuffle), Some(Shuffle::Off));
     }
 }

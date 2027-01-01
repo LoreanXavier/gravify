@@ -97,9 +97,11 @@ fn ar4_monthly_listeners_is_plain_text_and_artist_header_controls() {
     assert_eq!(l.last_drag(), Some(&Uri::artist("x")));
     click(&mut l, "play-button");
     assert!(l.effects().iter().any(|e| matches!(e, Effect::Player(Command::PlayContext { .. }))));
-    let before = l.app().player.shuffle.get();
+    // Another list plays, so this is the choice of the artist.
+    let before = (l.app().player.shuffle.get(), l.app().shuffle_of(&Uri::artist("x")));
     click(&mut l, "shuffle-button");
-    assert_ne!(l.app().player.shuffle.get(), before);
+    assert_eq!(l.app().player.shuffle.get(), before.0);
+    assert_ne!(l.app().shuffle_of(&Uri::artist("x")), before.1);
     click(&mut l, "more-button");
     assert!(seen(&l, "context-menu"));
 }

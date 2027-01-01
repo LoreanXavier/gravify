@@ -6,7 +6,7 @@ use crate::runtime::CoverSource;
 use gravify_api::{ApiError, SpotifyClient};
 use gravify_model::local::same;
 use gravify_model::{AccountSetting, PlaylistPosition, RootlistPosition, Uri, UriKind};
-use gravify_state::{Change, Failure, Query};
+use gravify_state::{Change, Failure, Query, Shuffle};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, RwLock};
 
@@ -325,6 +325,10 @@ pub async fn apply_with_memory(
         }
         Change::Account(setting, to) => {
             client.set_account_setting(*setting, *to).await?;
+            Ok(None)
+        }
+        Change::ListShuffle { list, to } => {
+            client.set_list_shuffle(list, *to != Shuffle::Off, *to == Shuffle::Smart).await?;
             Ok(None)
         }
         Change::HideActivity { user, to } => {

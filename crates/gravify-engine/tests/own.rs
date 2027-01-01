@@ -125,7 +125,7 @@ impl Stage {
     }
 
     fn play_all(&self, items: Arc<[Uri]>) {
-        self.engine.command(Command::PlayItems { context: None, items, start: 0 });
+        self.engine.command(Command::PlayItems { context: None, items, start: 0, shuffle: None });
     }
 
     fn until(&self, what: &str, is: impl Fn(&str, &Report) -> bool) -> Report {

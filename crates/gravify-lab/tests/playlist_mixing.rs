@@ -171,7 +171,10 @@ fn foreign_mixed_playlist_play_warns_when_shuffle_is_on() {
     // Its owner has mixed it: leaving that is offered in the menu only.
     assert!(!visible(&lab, "mix-button"));
 
-    // Enable Shuffle via player report, then click Play on the foreign mixed playlist with custom transitions.
+    // Shuffle is on for this playlist. Play on a foreign mixed playlist with custom transitions asks about that.
+    let list = Uri::playlist("foreign-mixed");
+    let on = gravify_model::ListShuffle { list: list.clone(), on: Some(true), smart: Some(false) };
+    lab.event(Event::ListShuffle(on.clone()));
     lab.event(Event::Player(Box::new(gravify_state::Report {
         playing: Some(std::sync::Arc::new(gravify_state::player::Playing {
             item: gravify_model::PlaylistItemContent::Track(Box::default()),
@@ -189,6 +192,10 @@ fn foreign_mixed_playlist_play_warns_when_shuffle_is_on() {
     click(&mut lab, "Turn off shuffle");
     assert!(lab.effects().iter().any(|e| matches!(e, Effect::Player(Command::SetShuffle(Shuffle::Off)))));
 
+    let off = Change::ListShuffle { list: list.clone(), to: Shuffle::Off };
+    assert!(lab.effects().contains(&Effect::Change(off.clone())), "its choice is off from now on");
+    lab.event(Event::Changed(off, Ok(None)));
+
     // One-shot: turning shuffle back on and clicking Play again does not re-open the modal.
     lab.event(Event::Player(Box::new(gravify_state::Report {
         playing: Some(std::sync::Arc::new(gravify_state::player::Playing {
@@ -200,6 +207,7 @@ fn foreign_mixed_playlist_play_warns_when_shuffle_is_on() {
         allowed: gravify_state::player::Allowed { shuffle: true, ..Default::default() },
         ..Default::default()
     })));
+    lab.event(Event::ListShuffle(on));
     click(&mut lab, "play-button");
     assert_eq!(lab.app().dialog, None);
 }

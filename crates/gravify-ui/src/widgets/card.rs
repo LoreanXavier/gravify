@@ -285,7 +285,7 @@ fn draw(ui: &mut Ui, v: &mut View, id: Id, area: Rect, item: &EntityCard) {
                 v.act(if current {
                     Action::TogglePlay
                 } else if matches!(item.kind, UriKind::Episode | UriKind::Track | UriKind::Chapter) {
-                    Action::Player(Command::PlayItems { context: None, items: [uri].into(), start: 0 })
+                    Action::Player(Command::PlayItems { context: None, items: [uri].into(), start: 0, shuffle: None })
                 } else {
                     Action::Player(Command::PlayContext { uri, start: None, shuffle: None })
                 });

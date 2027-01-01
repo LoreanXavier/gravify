@@ -528,7 +528,7 @@ pub fn entries(app: &App, s: &Subject) -> Vec<Entry> {
                     start: Some(gravify_state::StartAt::Item(u.clone())),
                     shuffle: None,
                 },
-                None => Command::PlayItems { context: None, items: s.uris.clone(), start: 0 },
+                None => Command::PlayItems { context: None, items: s.uris.clone(), start: 0, shuffle: None },
             })
         });
         Some(item("Start a Jam", Icon::Jam, Action::Jam(gravify_state::jam::Intent::Start(play))))

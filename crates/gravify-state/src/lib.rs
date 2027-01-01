@@ -17,6 +17,7 @@ mod jam_tests;
 pub mod key_tempo;
 mod known;
 pub mod library;
+pub mod list_shuffle;
 pub mod listening;
 mod local;
 pub mod miniplayer;

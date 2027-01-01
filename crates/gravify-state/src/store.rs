@@ -118,6 +118,8 @@ pub enum Query {
     ProfilePrivacy,
     /// Settings that live with the account.
     AccountSettings,
+    /// Shuffle of every list that has a choice for it.
+    ListShuffles,
     Followers(Text, usize),
     Following(Text, usize),
     PublicPlaylists(Text, usize),
@@ -279,6 +281,7 @@ pub enum Answer {
     ProfileActions(ProfileActions),
     ProfilePrivacy(ProfilePrivacySettings),
     AccountSettings(gravify_model::AccountSettings),
+    ListShuffles(Vec<gravify_model::ListShuffle>),
     People(Page<ProfilePerson>),
     Playlists(Page<PlaylistSummary>),
     TopContent(TopContent),
@@ -608,6 +611,9 @@ pub struct Store {
     pub profile_actions: Cache<Text, ProfileActions>,
     pub profile_privacy: Cache<(), ProfilePrivacySettings>,
     pub account_settings: Cache<(), gravify_model::AccountSettings>,
+    /// When they were asked for. What came is in `shuffles`.
+    pub(crate) list_shuffles: Cache<(), ()>,
+    pub(crate) shuffles: crate::list_shuffle::Choices,
     pub public_playlists: Listings<Text, (), PlaylistSummary>,
     pub top_content: Cache<TimeRange, TopContent>,
     pub played: Saved,
@@ -684,6 +690,8 @@ impl Default for Store {
             profile_actions: Cache::new(keep(30.0, 10.0, 8)),
             profile_privacy: Cache::new(keep(30.0, 10.0, 1)),
             account_settings: Cache::new(keep(30.0, 10.0, 1)),
+            list_shuffles: Cache::new(keep(1800.0, 1e6, 1)),
+            shuffles: Default::default(),
             profiles: Cache::new(keep(60.0, 30.0, 12)),
             followers: Cache::new(keep(60.0, 30.0, 4)),
             following: Cache::new(keep(60.0, 30.0, 4)),
@@ -724,7 +732,7 @@ macro_rules! each_cache {
     ($store:expr, $c:ident => $do:expr) => {{
         let s = &mut *$store;
         each_cache!(@ s, $c => $do; account home home_sections home_previews browse browse_pages suggestions recent_searches search_all
-            search tracks albums artists artist_saved artist_saved_songs discographies shelves playlists mixes recommendations liked collections releases recents authors liked_genres liked_length hidden no_taste library profiles followers following recent_artists profile_actions profile_privacy account_settings
+            search tracks albums artists artist_saved artist_saved_songs discographies shelves playlists mixes recommendations liked collections releases recents authors liked_genres liked_length hidden no_taste library profiles followers following recent_artists profile_actions profile_privacy account_settings list_shuffles
             public_playlists top_content shows show_episodes audiobooks book_details episodes episode_sections friends audience now_playing canvases shapes artist_facts watch_feeds lyrics credits track_details shades tints destinations);
     }};
     (@ $s:ident, $c:ident => $do:expr; $($name:ident)*) => { $({ let $c = &mut $s.$name; $do; })* };
@@ -790,6 +798,7 @@ impl Store {
             Query::ProfileActions(n) => self.profile_actions.want(n, now),
             Query::ProfilePrivacy => self.profile_privacy.want(&(), now),
             Query::AccountSettings => self.account_settings.want(&(), now),
+            Query::ListShuffles => self.list_shuffles.want(&(), now),
             Query::Profile(n) => self.profiles.want(n, now),
             Query::Followers(n, _) => self.followers.want(n, now),
             Query::Following(n, _) => self.following.want(n, now),
@@ -866,6 +875,7 @@ impl Store {
             }
             // Those of Spotify, while the source that was chosen is still asked.
             (Query::Lyrics(uri), Answer::Lyrics(lyrics)) => self.lyrics.seed(uri, lyrics, now),
+            (Query::ListShuffles, Answer::ListShuffles(all)) => self.shuffles.seed(all),
             _ => {}
         }
     }
@@ -1174,6 +1184,10 @@ impl Store {
             Query::ProfileActions(n) => self.profile_actions.fill(n, take!(ProfileActions), now),
             Query::ProfilePrivacy => self.profile_privacy.fill(&(), take!(ProfilePrivacy), now),
             Query::AccountSettings => self.account_settings.fill(&(), take!(AccountSettings), now),
+            Query::ListShuffles => {
+                let all = take!(ListShuffles).map(|all| self.shuffles.arrived(all));
+                self.list_shuffles.fill(&(), all, now)
+            }
             Query::Following(n, _) => {
                 let part = take!(People).map(|p| Part {
                     info: Following::default(),

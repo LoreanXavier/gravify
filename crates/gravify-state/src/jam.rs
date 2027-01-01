@@ -120,6 +120,10 @@ impl Jam {
     pub fn role(&self) -> Role {
         self.session.as_ref().map_or(Role::None, |s| s.role())
     }
+    /// Somebody else is the host, so the player is not the own one.
+    pub(crate) fn is_guest(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| !s.host)
+    }
     pub fn can_start(&self, online: bool) -> bool {
         online && self.session.is_none() && self.tier == Tier::Premium && !self.busy()
     }
@@ -443,7 +447,7 @@ impl App {
                 if start {
                     self.copy_invite(now, out);
                     if let Some(play) = self.jam.play.take() {
-                        out.push(Effect::Player(*play));
+                        self.apply(Action::Player(*play), now, out);
                     }
                 }
                 if start || join {

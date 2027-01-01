@@ -516,6 +516,7 @@ pub async fn fetch(
             let me = resolve_username(client, account).await?;
             client.profile_privacy_settings(&me).await.map(Answer::ProfilePrivacy)
         }
+        Query::ListShuffles => Ok(Answer::ListShuffles(client.list_shuffles().await?)),
         Query::AccountSettings => {
             let found = client.account_settings().await?;
             memory.publish_new.store(found.new_playlists_public == Some(true), Relaxed);
