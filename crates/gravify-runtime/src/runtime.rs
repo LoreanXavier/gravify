@@ -827,7 +827,13 @@ impl Dispatcher {
         let shared = self.shared.clone();
         let q = query.clone();
         let task = self.tasks.spawn(async move {
-            let answer = fetch::fetch(&shared.client, &q, &shared.time_zone, &shared.cached_username, &shared.memory);
+            let answer = async {
+                if let Query::Lyrics(uri) = &q {
+                    let early = |found| shared.emit(Event::Seed(q.clone(), Answer::Lyrics(found)));
+                    return fetch::lyrics(&shared.client, uri, &shared.memory, early).await.map(Answer::Lyrics);
+                }
+                fetch::fetch(&shared.client, &q, &shared.time_zone, &shared.cached_username, &shared.memory).await
+            };
             let result = match shared.memory.failed_before(&q) {
                 true => ONCE.scope((), answer).await,
                 false => answer.await,
@@ -1126,7 +1132,7 @@ impl Runtime {
             local: Arc::new(LocalFiles::new(settings.local_folders()).listening(config.heard_dir)),
             ..Default::default()
         };
-        memory.lrclib.on.store(known.lyrics_words, Ordering::Relaxed);
+        memory.follow_lyrics(&known);
         let _ = memory.destinations.file.set(placed);
         let shared = Arc::new(RuntimeShared {
             client,
@@ -1363,7 +1369,7 @@ impl Runtime {
         let folders = self.shared.memory.local.folders();
         self.settings.update(|s| {
             f(s);
-            self.shared.memory.lrclib.on.store(s.lyrics_words, Ordering::Relaxed);
+            self.shared.memory.follow_lyrics(s);
         });
         self.transport.set_language(self.settings.snapshot().language().code());
         if let Some(watch) = self.local_watch.get().filter(|_| folders != self.shared.memory.local.folders()) {

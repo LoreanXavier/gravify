@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	대기열
 {0} of music in the queue	대기열에 음악 {0}
 Volume percentage	볼륨 백분율
 The volume as a number beside its slider.	볼륨을 슬라이더 옆에 숫자로 표시해요.
+Lyrics and full screen extras	가사 및 전체 화면 추가 기능
+Size of the lyrics	가사 크기
+Smaller lyrics	가사 작게
+Larger lyrics	가사 크게
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	가사와 전체 화면을 위한 옵션입니다. 켜면 스위치 옆의 버튼으로 열 수 있습니다.
+Options	옵션
+Timing of this song	이 곡의 타이밍
+Show the lyrics later	가사를 더 늦게 표시
+Show the lyrics earlier	가사를 더 일찍 표시
+Above 0 the lyrics come earlier. gravify remembers it for this song.	0보다 크면 가사가 더 일찍 나옵니다. gravify가 이 곡의 설정을 기억합니다.
+Back to the usual timing	원래 타이밍으로 되돌리기
+Mode	모드
+Synced	동기화
+Karaoke	노래방
+One whole line at a time.	한 번에 한 줄씩 표시합니다.
+Each word lights up when it is sung, if the lyrics have word times.	가사에 단어별 시간이 있으면 부르는 단어가 밝아집니다.
+This song has no word times, so whole lines light up.	이 곡에는 단어별 시간이 없어 줄 전체가 밝아집니다.
+Lyrics in full screen	전체 화면의 가사
+As opened	연 상태 그대로
+Alignment	정렬
+Left	왼쪽
+Center	가운데
+Right	오른쪽
+Lyrics below the cover when the window is taller than wide	창이 세로로 길면 커버 아래에 가사 표시
+These options don't change the classic lyrics.	이 옵션은 클래식 가사를 바꾸지 않습니다.
+Around the lyrics	가사 주변
+Player bar	플레이어 바
+Always	항상
+When the mouse moves	마우스를 움직일 때
+Never	안 함
+Buttons at the top	상단 버튼
+Escape always leaves full screen. The Extensions page brings the buttons back.	Esc 키로 언제든 전체 화면을 나갈 수 있습니다. 버튼은 확장 프로그램 페이지에서 되돌립니다.
+Name at the top left	왼쪽 위 이름
+Album below the title	제목 아래 앨범
+Name and release date	이름과 발매일
+The date is there if gravify has loaded it already.	gravify가 이미 불러온 경우 날짜가 표시됩니다.
+Short title	짧은 제목
+Short album name	짧은 앨범 이름
+Short title of the next song	다음 곡의 짧은 제목
+Leaves out additions such as “(feat. …)” and “- Remastered”.	“(feat. …)”, “- Remastered” 같은 덧붙은 말을 뺍니다.
+Clock	시계
+Next song	다음 곡
+Near the end	끝날 무렵
+Before the end	끝나기 전
+Show it later	더 늦게 표시
+Show it earlier	더 일찍 표시
+Start	시작
+Open full screen when gravify starts	gravify 시작 시 전체 화면 열기
+Reset to defaults	기본값으로 재설정
+The timing of your songs stays.	곡별 타이밍은 그대로 남습니다.
+Behind the song	곡 뒤 배경
+Colors of the cover	커버 색상
+Cover	커버
+Picture of the artist	아티스트 사진
+One color	단색
+Songs without a wide picture of their artist show the colors of the cover.	아티스트의 넓은 사진이 없는 곡은 커버 색상을 표시합니다.
+Less blur	흐림 줄이기
+More blur	흐림 늘리기
+Darker	더 어둡게
+Brighter	더 밝게
+A bright picture is darkened so that the text stays readable.	밝은 사진은 글자를 읽을 수 있도록 어두워집니다.
+A light color is darkened so that the text stays readable.	밝은 색은 글자를 읽을 수 있도록 어두워집니다.
+Source	출처
+Source of the lyrics	가사 출처
+The lyrics that Spotify has. Nobody else is asked.	Spotify의 가사입니다. 다른 곳에는 묻지 않습니다.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB은 곡의 제목, 아티스트, 앨범, 길이를 받습니다.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	가사 및 전체 화면 확장 기능이 켜져 있는 동안에는 그곳에서 출처를 선택합니다.
+Cover beside the lyrics	가사 옆의 커버
+Cover without lyrics	가사가 없을 때의 커버
+Height of the cover	커버의 세로 위치
+Top	위
+Middle	가운데
+Bottom	아래
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB에 재생 중인 곡과 다음 곡을 문의하며, LRCLIB은 내 인터넷 주소를 볼 수 있습니다.
+{0} has nothing as good for this song. These lyrics are from Spotify.	이 곡에 대해 {0}에는 이만큼 좋은 가사가 없습니다. 이 가사는 Spotify에서 제공합니다.
 Full release date	전체 발매일
 The day an album came out instead of only the year.	앨범이 나온 날짜를 연도만이 아니라 월일까지 표시해요.
 Copy song info	곡 정보 복사

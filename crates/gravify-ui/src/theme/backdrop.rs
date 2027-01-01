@@ -602,6 +602,11 @@ impl Backdrop {
         }
     }
 
+    /// It has asked for the pixels of a picture.
+    pub fn waits(&self) -> bool {
+        self.waiting.is_some()
+    }
+
     pub fn is_on(&self) -> bool {
         self.images[0].is_some()
     }
@@ -729,6 +734,123 @@ impl Backdrop {
         self.part(&mut p, screen, area, corner, opacity);
         p.fill(area, corner, DARK.base.alpha((1. - clear) * opacity));
     }
+}
+
+/// The picture behind the song in full screen, where the options of the extras want one. It is made like the one behind
+/// the window, and as dark as white text needs it.
+#[derive(Default)]
+pub(crate) struct Room {
+    source: Option<(Arc<str>, u32)>,
+    waiting: Option<PictureRequest>,
+    job: Option<Job<(Picture, f32, RgbColor)>>,
+    /// The present one and the one before it, with how bright they may be.
+    images: [Option<(ImageId, f32)>; 2],
+    /// The color of the present one, taken together.
+    mean: Option<RgbColor>,
+    seen: Slow,
+}
+
+impl Room {
+    /// `blur` is in percent. The last picture stays until the next one is there.
+    pub fn begin(&mut self, ctx: &mut Context, pictures: &mut Pictures, url: &str, blur: u32, busy: bool) {
+        if self.source.as_ref().is_none_or(|(now, by)| **now != *url || *by != blur) {
+            let url: Arc<str> = url.into();
+            self.waiting = Some(PictureRequest { url: url.clone(), px: size(blur), high: false });
+            (self.source, self.job) = (Some((url, blur)), None);
+        }
+        // Only one picture at a time comes as pixels.
+        if let Some(answer) = self.waiting.as_ref().filter(|_| !busy).and_then(|request| pictures.pixels(request)) {
+            self.waiting = None;
+            self.job = answer.map(|picture| Job::start(move || darkened(picture, blur)));
+        }
+        if self.waiting.is_some() && busy {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
+        match self.job.as_mut().map(Job::poll) {
+            Some(Progress::Done((p, bright, mean))) => {
+                self.job = None;
+                if let Some((old, _)) = self.images[1].take() {
+                    ctx.remove_image(old);
+                }
+                self.images[1] = self.images[0].replace((ctx.add_image(p.width, p.height, p.rgba), bright));
+                (self.mean, self.seen) = (Some(mean), Slow::at(0.));
+            }
+            Some(Progress::Busy) => ctx.request_repaint_after(std::time::Duration::from_millis(16)),
+            Some(Progress::Lost) => self.job = None,
+            None => {}
+        }
+        if self.images[0].is_some() && self.seen.go(ctx, 1.) >= 1. {
+            if let Some((old, _)) = self.images[1].take() {
+                ctx.remove_image(old);
+            }
+        }
+    }
+
+    /// Covers `area`. `brightness` is a part of 1, and there is less of it where text would be hard to read.
+    pub fn draw(&self, p: &mut Painter, area: Rect, brightness: f32) {
+        let shape = SHAPE.0 as f32 / SHAPE.1 as f32;
+        let whole = vec2(area.width().max(area.height() * shape), area.height().max(area.width() / shape));
+        let (w, h) = (area.width() / whole.x * 0.5, area.height() / whole.y * 0.5);
+        let uv = rect(0.5 - w, 0.5 - h, 2. * w, 2. * h);
+        let old = self.images[1].filter(|_| self.seen.now < 1.);
+        for (image, seen) in [(old, 1.), (self.images[0], self.seen.now)] {
+            if let Some((image, most)) = image {
+                let light = brightness.min(most);
+                p.image(area, 0., image, uv, Color::rgb(light, light, light).alpha(seen));
+            }
+        }
+    }
+
+    /// About the color behind the text.
+    pub fn color(&self, brightness: f32) -> Option<Color> {
+        let most = self.images[0]?.1.min(brightness);
+        self.mean.map(|mean| c(mix(RgbColor::new(0, 0, 0), mean, most)))
+    }
+
+    pub fn clear(&mut self, ctx: &mut Context) {
+        if self.source.is_some() {
+            for (image, _) in self.images.iter_mut().filter_map(Option::take) {
+                ctx.remove_image(image);
+            }
+            *self = Self::default();
+        }
+    }
+
+    pub fn forget(&mut self) {
+        *self = Self::default();
+    }
+
+    pub fn finish(&mut self) {
+        if let Some(job) = &mut self.job {
+            job.finish();
+        }
+    }
+}
+
+/// Blurs a picture, and finds how much of its light white text can stand on, and its mean color. `None` for a broken one.
+fn darkened(mut p: Picture, more: u32) -> Option<(Picture, f32, RgbColor)> {
+    let (w, h) = (p.width as usize, p.height as usize);
+    if p.rgba.len() != w * h * 4 || w == 0 || h == 0 {
+        return None;
+    }
+    blur(&mut p, more);
+    let (mut brightest, mut top, mut sum) = (RgbColor::new(0, 0, 0), 0, [0u64; 3]);
+    for pixel in p.rgba.as_chunks_mut::<4>().0 {
+        pixel[3] = 255;
+        let [r, g, b] = [pixel[0], pixel[1], pixel[2]];
+        let light = 21 * u32::from(r) + 72 * u32::from(g) + 7 * u32::from(b);
+        if light > top {
+            (top, brightest) = (light, RgbColor::new(r, g, b));
+        }
+        for (sum, one) in sum.iter_mut().zip([r, g, b]) {
+            *sum += u64::from(one);
+        }
+    }
+    let mean = sum.map(|sum| (sum / (w * h) as u64) as u8);
+    let black = RgbColor::new(0, 0, 0);
+    let fits = |part: &f32| contrast(RgbColor::new(255, 255, 255), mix(black, brightest, *part)) >= 4.5;
+    let most = (0..=40).rev().map(|n| n as f32 / 40.).find(fits).unwrap_or(0.);
+    Some((p, most, RgbColor::new(mean[0], mean[1], mean[2])))
 }
 
 fn cover(app: &App) -> Option<&ImageSet> {
@@ -928,6 +1050,30 @@ fn gradient(source: &Source) -> Picture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn white_text_can_be_read_on_every_picture_behind_the_song() {
+        let white = RgbColor::new(255, 255, 255);
+        let picture = |f: fn(usize) -> [u8; 3]| Picture {
+            width: 32,
+            height: 32,
+            rgba: (0..32 * 32).flat_map(|i| [f(i)[0], f(i)[1], f(i)[2], 0]).collect(),
+            color: None,
+        };
+        for (f, dimmed) in [
+            ((|_| [255; 3]) as fn(usize) -> [u8; 3], true),
+            (|_| [20, 30, 40], false),
+            (|i| if i == 500 { [255, 255, 0] } else { [0; 3] }, true),
+        ] {
+            let (p, most, mean) = darkened(picture(f), 0).unwrap();
+            assert_eq!(most < 1., dimmed, "{mean:?}");
+            for pixel in p.rgba.as_chunks::<4>().0 {
+                let seen = mix(RgbColor::new(0, 0, 0), RgbColor::new(pixel[0], pixel[1], pixel[2]), most);
+                assert!(contrast(white, seen) >= 4.5 && pixel[3] == 255, "{pixel:?}");
+            }
+        }
+        assert!(darkened(Picture { rgba: vec![0; 7], ..picture(|_| [0; 3]) }, 50).is_none(), "a broken one");
+    }
 
     #[test]
     fn the_least_blur_is_one_in_a_small_frame_too() {

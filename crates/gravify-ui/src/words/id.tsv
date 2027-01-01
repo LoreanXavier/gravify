@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Menampilk
 {0} of music in the queue	{0} musik di antrean
 Volume percentage	Persentase volume
 The volume as a number beside its slider.	Volume sebagai angka di samping penggesernya.
+Lyrics and full screen extras	Ekstra untuk lirik dan layar penuh
+Size of the lyrics	Ukuran lirik
+Smaller lyrics	Lirik lebih kecil
+Larger lyrics	Lirik lebih besar
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Opsi untuk lirik dan layar penuh. Setelah diaktifkan, tombol di samping sakelar membukanya.
+Options	Opsi
+Timing of this song	Waktu lirik lagu ini
+Show the lyrics later	Tampilkan lirik lebih lambat
+Show the lyrics earlier	Tampilkan lirik lebih awal
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Di atas 0, lirik muncul lebih awal. gravify mengingatnya untuk lagu ini.
+Back to the usual timing	Kembali ke waktu biasa
+Mode	Mode
+Synced	Tersinkron
+Karaoke	Karaoke
+One whole line at a time.	Satu baris penuh setiap kali.
+Each word lights up when it is sung, if the lyrics have word times.	Setiap kata menyala saat dinyanyikan, jika lirik memiliki waktu per kata.
+This song has no word times, so whole lines light up.	Lagu ini tidak memiliki waktu per kata, jadi seluruh baris menyala.
+Lyrics in full screen	Lirik di layar penuh
+As opened	Seperti saat dibuka
+Alignment	Perataan
+Left	Kiri
+Center	Tengah
+Right	Kanan
+Lyrics below the cover when the window is taller than wide	Lirik di bawah sampul saat jendela lebih tinggi daripada lebar
+These options don't change the classic lyrics.	Opsi ini tidak mengubah lirik klasik.
+Around the lyrics	Di sekitar lirik
+Player bar	Bilah pemutar
+Always	Selalu
+When the mouse moves	Saat mouse bergerak
+Never	Tidak pernah
+Buttons at the top	Tombol di atas
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape selalu keluar dari layar penuh. Halaman Ekstensi mengembalikan tombolnya.
+Name at the top left	Nama di kiri atas
+Album below the title	Album di bawah judul
+Name and release date	Nama dan tanggal rilis
+The date is there if gravify has loaded it already.	Tanggal muncul jika gravify sudah memuatnya.
+Short title	Judul singkat
+Short album name	Nama album singkat
+Short title of the next song	Judul singkat lagu berikutnya
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Menghilangkan tambahan seperti “(feat. …)” dan “- Remastered”.
+Clock	Jam
+Next song	Lagu berikutnya
+Near the end	Menjelang akhir
+Before the end	Sebelum akhir
+Show it later	Tampilkan lebih lambat
+Show it earlier	Tampilkan lebih awal
+Start	Mulai
+Open full screen when gravify starts	Buka layar penuh saat gravify dimulai
+Reset to defaults	Kembalikan ke bawaan
+The timing of your songs stays.	Waktu lirik lagu Anda tetap tersimpan.
+Behind the song	Di belakang lagu
+Colors of the cover	Warna sampul
+Cover	Sampul
+Picture of the artist	Gambar artis
+One color	Satu warna
+Songs without a wide picture of their artist show the colors of the cover.	Lagu tanpa gambar lebar artisnya menampilkan warna sampul.
+Less blur	Kurangi buram
+More blur	Tambah buram
+Darker	Lebih gelap
+Brighter	Lebih terang
+A bright picture is darkened so that the text stays readable.	Gambar yang terang digelapkan agar teks tetap terbaca.
+A light color is darkened so that the text stays readable.	Warna terang digelapkan agar teks tetap terbaca.
+Source	Sumber
+Source of the lyrics	Sumber lirik
+The lyrics that Spotify has. Nobody else is asked.	Lirik dari Spotify. Tidak ada pihak lain yang ditanya.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB menerima judul, artis, album, dan durasi lagu.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Selama ekstensi lirik dan layar penuh aktif, ekstensi itu yang memilih sumbernya.
+Cover beside the lyrics	Sampul di samping lirik
+Cover without lyrics	Sampul tanpa lirik
+Height of the cover	Ketinggian sampul
+Top	Atas
+Middle	Tengah
+Bottom	Bawah
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB ditanyai tentang lagu yang diputar dan lagu berikutnya, dan melihat alamat internetmu.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} tidak punya yang sebagus ini untuk lagu ini. Lirik ini dari Spotify.
 Full release date	Tanggal rilis lengkap
 The day an album came out instead of only the year.	Hari album dirilis, bukan hanya tahunnya.
 Copy song info	Salin info lagu

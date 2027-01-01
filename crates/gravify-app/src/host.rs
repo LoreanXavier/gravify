@@ -156,6 +156,9 @@ impl Host {
         ui.local.utc_offset = crate::platform::utc_offset();
         ui.read_own_pictures(gravify_runtime::own_picture::open);
         ui.local.extensions.root = Some(extensions);
+        if !program.shows_window() {
+            ui.local.cinema.starts_hidden();
+        }
         let native = Native::new(program, &runtime, shell, waker(&wake));
         Ok(Self {
             ui,

@@ -1,4 +1,5 @@
 //! Cinema keeps the player bar. The host owns the OS fullscreen request.
+use crate::extensions::stage;
 use crate::motion::{FLIGHT, FLIGHT_DIM};
 use crate::pages::lyrics::{self, Format};
 use crate::panel::{playing, song, VideoSource};
@@ -10,6 +11,7 @@ use crate::widgets::{self, Shape};
 use crate::words::{called, t};
 use crate::Icon;
 use gravify_model::UriKind;
+use gravify_state::builtin::{Album, Align, BuiltIn, Height, Seen, Shows};
 use gravify_state::{Action, PlayingKind, Query, RightPanel};
 use rust_glass::animation::Spring;
 use rust_glass::context::Cursor;
@@ -49,6 +51,12 @@ pub struct Cinema {
     /// Its own cover, and what was painted for it.
     cover: Option<(Rect, Span)>,
     rise: Option<Rise>,
+    /// What the options say about lyrics, as long as it fills the screen.
+    wanted: Option<Shows>,
+    /// What it showed before the options changed that, and what they made of it.
+    instead: Option<(Mode, Mode)>,
+    /// A song was there, or gravify began without its window. From then on it does not open by itself.
+    started: bool,
 }
 
 /// The way between the small cover and the whole view.
@@ -176,6 +184,16 @@ impl Cinema {
             (self.was, self.rise) = (false, None);
         }
     }
+    /// gravify began in the tray. Whoever opens the window later wants to see the window.
+    pub fn starts_hidden(&mut self) {
+        self.started = true;
+    }
+    /// The first song is there.
+    fn start(&mut self, open: bool) {
+        if !std::mem::replace(&mut self.started, true) && open && !self.active {
+            self.switch();
+        }
+    }
     fn switch(&mut self) {
         if self.fullscreen {
             self.active = self.return_inline;
@@ -197,6 +215,29 @@ impl Cinema {
         // What it shows stays until it is gone.
         self.active = false;
         self.zoom = false;
+    }
+    /// Shows or hides the lyrics as the options want it when the full screen opens. The buttons still change it. The
+    /// view in the window goes on with what it had.
+    fn follow(&mut self, wanted: Shows) {
+        if !self.active {
+            (self.wanted, self.instead) = (None, None);
+            return;
+        }
+        let wanted = self.fullscreen.then_some(wanted);
+        if std::mem::replace(&mut self.wanted, wanted) == wanted {
+            return;
+        }
+        if let Some((before, _)) = self.instead.take().filter(|(_, made)| *made == self.mode) {
+            self.mode = before;
+        }
+        let mode = match wanted {
+            Some(Shows::On) => Mode::Lyrics,
+            Some(Shows::Off) if self.mode == Mode::Lyrics => Mode::Artwork,
+            _ => return,
+        };
+        if mode != self.mode {
+            self.instead = Some((std::mem::replace(&mut self.mode, mode), mode));
+        }
     }
     pub fn active(&self) -> bool {
         self.active
@@ -256,6 +297,12 @@ fn rise(ctx: &mut Context, v: &mut View, areas: &Areas, active: bool) {
 pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let areas = Areas::of(ctx.screen.size(), v.app);
     let ours = !v.app.settings.classic_lyrics;
+    let wanted = v.app.stage().map_or(Shows::AsOpened, |s| s.lyrics);
+    if v.app.player.playing.is_some() {
+        let open = v.app.stage().is_some_and(|s| s.start);
+        v.local.cinema.start(open);
+    }
+    v.local.cinema.follow(wanted);
     let mode = shown(v);
     let active = v.local.cinema.active();
     let flat = has_room(v);
@@ -272,7 +319,8 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     if !active && v.local.cinema.growth.open.value <= 0. {
         return;
     }
-    let above = v.local.menu.is_some() || v.app.dialog.is_some() || v.local.key_tempo.is_open();
+    let above =
+        v.local.menu.is_some() || v.app.dialog.is_some() || v.local.key_tempo.is_open() || v.local.stage.is_open();
     let escape = active && !above && ctx.input.take_key(Key::Escape);
     if escape && !std::mem::take(&mut v.local.cinema.zoom) {
         v.local.cinema.leave();
@@ -284,7 +332,10 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     };
     let gap = v.app.panels.gap() as f32;
     let top = if full { gap } else { areas.main.min.y };
-    let a = rect(gap, top, right - gap, areas.main.max.y - top);
+    // Without the player its room belongs to the song too.
+    let end =
+        if stage::full(v).is_some_and(|s| s.player == Seen::Never) { ctx.screen.max.y - gap } else { areas.main.max.y };
+    let a = rect(gap, top, right - gap, end - top);
     // The song fills the screen up to its edges. What is around it stands on it, see `shell::draw`.
     let whole = if v.local.cinema.fills() { ctx.screen } else { a };
     let id = Id::new("cinema");
@@ -338,7 +389,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
         ui.opacity = opacity;
         if beside > 0. {
             place::stage(ui, v, a, (beside * open).clamp(0., 1.), away || beside < 1.);
-            let cover = Layout::of(a).cover;
+            let cover = Layout::of(a, place::form(v, a)).cover;
             if active && !away && place::pressed(ui, v, "lyrics-cover-button", cover, "Show artwork") {
                 v.local.cinema.mode = Mode::Artwork;
             }
@@ -348,6 +399,19 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
         lyrics::page_on(ui, v, Format::Cinema, whole);
     } else {
         artwork(ui, v, a, Some(whole), false);
+    }
+    if !flat || beside <= 0. {
+        // The stage has a place of its own for it.
+        let cover = v.local.cinema.cover.as_ref().map(|c| c.0);
+        let cover = cover.filter(|c| c.min.y < a.min.y + 128.);
+        let free = cover.map_or(a.max.x, |c| c.min.x);
+        let mut place = rect(a.min.x + 24., a.min.y + 64., (free - a.min.x - 48.).min(360.), 56.);
+        // The options can put the cover there. Then it is beside it.
+        if let Some(cover) = cover.filter(|c| place.width() < 200. && c.center().x < a.center().x) {
+            let x = cover.max.x + 24.;
+            place = rect(x, cover.min.y, (a.max.x - 24. - x).min(360.), 56.);
+        }
+        stage::next(ui, v, place, true);
     }
     header(ui, v, a, whole, full);
     if let (Some(rise), Some(part)) = (rise, part) {
@@ -370,7 +434,7 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     let growth = &v.local.cinema.growth;
     if let Some(home) = growth.home.filter(|_| ours && away && growth.cover.value > 0.) {
         let way = growth.cover.value;
-        let last = middle(ctx, a).lerp(&Layout::of(a).cover, beside);
+        let last = middle(ctx, v, a).lerp(&Layout::of(a, place::form(v, a)).cover, beside);
         let small = crate::shell::player::cover_corner(v);
         let corner = small + (COVER_RADIUS - small) * way * (1. - beside * 0.5);
         place::flight(ctx, v, home.lerp(&last, way), corner, last);
@@ -380,11 +444,30 @@ pub(crate) fn draw(ctx: &mut Context, v: &mut View) {
     }
 }
 
+/// How high the names below a cover that is alone are. The bar at the bottom says what plays, unless it is hidden.
+fn names_below(v: &View) -> Option<f32> {
+    let stage = stage::full(v).filter(|s| s.player != Seen::Always)?;
+    Some(if stage.album == Album::Off { 64. } else { 90. })
+}
+
 /// Where the cover stands when it is alone.
-fn middle(ctx: &Context, a: Rect) -> Rect {
+fn middle(ctx: &Context, v: &View, a: Rect) -> Rect {
     let height = ctx.screen.height();
     let size = (height * 0.58).min(a.width() - 48.).max(1.);
-    Rect::from_center_size(vec2(a.center().x, a.min.y + height * 0.5 - 18.), Vec2::splat(size))
+    let usual = Rect::from_center_size(vec2(a.center().x, a.min.y + height * 0.5 - 18.), Vec2::splat(size));
+    let Some(stage) = stage::full(v) else { return usual };
+    let pad = (a.width() * 0.06).clamp(24., 96.);
+    let x = match stage.cover_alone {
+        Align::Left => a.min.x + pad,
+        Align::Center => usual.min.x,
+        Align::Right => a.max.x - pad - size,
+    };
+    let y = match stage.cover_height {
+        Height::Top => usual.min.y.min(a.min.y + 88.),
+        Height::Middle => usual.min.y,
+        Height::Bottom => usual.min.y.max(a.max.y - 32. - names_below(v).map_or(0., |names| names + 20.) - size),
+    };
+    rect(x, y, size, size)
 }
 
 fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
@@ -399,37 +482,39 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
     if lyrics || photo {
         // Our room has no black in it.
         let shade = if lyrics && !theme::is_original() && has_room(v) { place::shade(v) } else { *FRAME };
+        let before = ui.opacity;
+        ui.opacity *= v.local.stage.top();
         for (start, end, from, to) in
             [(0., 24., 0.85, 0.7), (24., 64., 0.7, 0.28), (64., 96., 0.28, 0.06), (96., 120., 0.06, 0.)]
         {
             let r = rect(whole.min.x, whole.min.y + start, whole.width(), end - start);
             ui.painter().gradient(r, 0.0, shade.alpha(from), shade.alpha(to), vec2(0., 1.));
         }
+        ui.opacity = before;
     }
-    let kt_right = end - 252.0;
-    let kt_w = crate::key_tempo::cinema_pill(ui, v, kt_right, y, (kt_right - a.min.x - 120.0).max(0.0));
-    let left = if kt_w > 0.0 { kt_right - kt_w } else { end - 226.0 };
-    if let Some(c) = v.app.player.context.as_ref().filter(|_| left > a.min.x + 84.0) {
-        let at = a.min + vec2(24., 23.);
-        let size = widgets::link(
-            ui,
-            v,
-            "cinema-context",
-            at,
-            called(&c.uri, &c.name),
-            Text::BodyBold,
-            DARK.text,
-            left - at.x - 32.,
-            &c.uri,
-        );
-        v.mark(ui, "cinema-context", Rect::from_min_size(at, size));
+    let shown = v.local.stage.shown;
+    let clock = stage::clock(ui, v, a.min + vec2(24., 23.));
+    let modes = p.kind == PlayingKind::Audio && p.item.uri().kind() == UriKind::Track;
+    // One more button for the options of the extras, in front of the others.
+    let options = v.app.has(BuiltIn::StageExtras);
+    let kt_right = end - 252.0 - if options { 40. } else { 0. };
+    let kt_w = stage::faded(ui, shown.buttons, |ui| {
+        crate::key_tempo::cinema_pill(ui, v, kt_right, y, (kt_right - a.min.x - 120.0).max(0.0))
+    });
+    let left = if kt_w > 0.0 { kt_right - kt_w } else { kt_right + 26. };
+    if let Some(c) = v.app.player.context.as_ref().filter(|_| left > a.min.x + 84.0 + clock) {
+        let at = a.min + vec2(24. + clock, 23.);
+        let (name, width) = (called(&c.uri, &c.name), left - at.x - 32.);
+        stage::faded(ui, shown.context, |ui| {
+            let size = widgets::link(ui, v, "cinema-context", at, name, Text::BodyBold, DARK.text, width, &c.uri);
+            v.mark(ui, "cinema-context", Rect::from_min_size(at, size));
+        });
     }
     let quiet = if lyrics || photo {
         DARK.text
     } else {
         p.item.as_track().map_or(DARK.subdued, |t| theme::lyric_colors(v.app, t).2)
     };
-    let modes = p.kind == PlayingKind::Audio && p.item.uri().kind() == UriKind::Track;
     let choices = [
         (Mode::Artwork, "cinema-artwork", [Icon::Album, Icon::AlbumFilled], "Show artwork"),
         (Mode::Canvas, "cinema-canvas", [Icon::Canvas, Icon::CanvasFilled], "Show Canvas"),
@@ -443,6 +528,7 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
             v.act(Action::Want(Query::Artist(artist.uri.clone())));
         }
     }
+    let hidden = stage::fade_in(ui, shown.buttons);
     let mut button = |mark: &str, offset: f32, icon: Icon, label: &'static str, on: bool, enabled: bool| {
         let center = vec2(end + offset, y);
         let area = Rect::from_center_size(center, Vec2::splat(32.0));
@@ -465,16 +551,16 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         ui.focus_ring(id, area, 16.);
         v.tip(ui, &r, t(label));
         v.mark(ui, mark, area);
-        r.clicked && enabled
+        (r.clicked && enabled, r)
     };
     let mut mode = None;
     for (n, (m, mark, [icon, filled], label, enabled)) in choices.into_iter().enumerate().filter(|_| modes) {
         let on = m == selected;
-        if button(mark, -226.0 + n as f32 * 40., if on { filled } else { icon }, label, on, enabled || on) {
+        if button(mark, -226.0 + n as f32 * 40., if on { filled } else { icon }, label, on, enabled || on).0 {
             mode = Some(m);
         }
     }
-    let more = button("more-button", -40., Icon::More, "More options", false, true);
+    let more = button("more-button", -40., Icon::More, "More options", false, true).0;
     let toggle = button(
         "cinema-fullscreen",
         0.,
@@ -482,15 +568,24 @@ fn header(ui: &mut Ui, v: &mut View, a: Rect, whole: Rect, full: bool) {
         if full { "Exit full screen" } else { "Enter Full screen" },
         false,
         true,
-    );
-    let close = !full && button("cinema-close", 40., Icon::Collapse, "Minimize Now Playing view", false, true);
+    )
+    .0;
+    let close = !full && button("cinema-close", 40., Icon::Collapse, "Minimize Now Playing view", false, true).0;
+    let options = options.then(|| {
+        let at = if modes { -266. } else { -80. };
+        button("cinema-options", at, Icon::Settings, "Options", false, true)
+    });
     if modes {
         let line = rect(end - 74., y - 12., 2., 24.);
         ui.painter().fill(line, 1., crate::theme::HAIR.alpha(if photo { 0.3 } else { 0.1 }));
         v.mark(ui, "cinema-divider", line);
     }
+    hidden.back(ui);
     if more {
         playing::menu(ui, v, &s);
+    }
+    if let Some((clicked, r)) = options {
+        v.local.stage.button(&r, clicked, crate::extensions::stage::Place::Player, ui.ctx.time);
     }
     if let Some(m) = mode {
         v.local.cinema.mode = m;
@@ -553,12 +648,17 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
     let related = v.app.store.now_playing.view(s.uri).ready().map(|n| n.related_videos.as_slice()).unwrap_or_default();
     ScrollArea::new().id("cinema-artwork-scroll").show(ui, |ui| {
         let top = ui.next_pos().y;
-        let cover = middle(ui.ctx, a).translate(vec2(0., top - a.min.y));
+        let cover = middle(ui.ctx, v, a).translate(vec2(0., top - a.min.y));
         if !away {
             let mark = ui.ctx.paint_mark();
             widgets::picture(ui, v, cover, s.images, s.uri.kind(), Shape::Square(COVER_RADIUS));
             v.local.cinema.cover = Some((cover, ui.ctx.painted_since(&mark)));
             v.mark(ui, "cinema-cover", cover);
+        }
+        let names = names_below(v).filter(|_| whole.is_none());
+        let names = names.map(|height| rect(cover.min.x, cover.max.y + 20., cover.width(), height));
+        if let Some(names) = names {
+            place::names(ui, v, names, cover.width() > 280., true);
         }
         let id = ui.make_id("cover");
         ui.focusable(id);
@@ -569,10 +669,13 @@ fn artwork(ui: &mut Ui, v: &mut View, a: Rect, whole: Option<Rect>, away: bool) 
         if r.clicked {
             v.local.cinema.zoom = true;
         }
-        let mut bottom = cover.max.y + 16.;
+        let mut bottom = names.map_or(cover.max.y, |n| n.max.y) + 16.;
         if !related.is_empty() {
             let x = (a.center().x - 580.).max(a.min.x + 40.);
-            let y = top + height - 168.;
+            let y = (top + height - 168.).max(names.map_or(0., |n| n.max.y + 12.));
+            let lowered = stage::full(v).is_some_and(|s| s.cover_height == Height::Bottom);
+            // A part of the title at the edge would look like a mistake.
+            let y = if lowered { y.max(top + a.height() + 8.) } else { y };
             let title = "Related music videos";
             v.write(ui, vec2(x, y), t(title), Text::TitleSmall, DARK.text);
             let area = rect(x - 6., y + 45., a.max.x - x + 6., 223.);
@@ -613,5 +716,24 @@ fn enlarged(ctx: &mut Context, v: &mut View) {
     v.mark(ui, "close-artwork", close);
     if r.clicked || backdrop.clicked {
         v.local.cinema.zoom = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_opens_by_itself_once_and_not_from_the_tray() {
+        for (open, hidden) in [(true, false), (false, false), (true, true)] {
+            let mut cinema = Cinema::default();
+            if hidden {
+                cinema.starts_hidden();
+            }
+            cinema.start(open);
+            assert_eq!(cinema.active(), open && !hidden, "{open} {hidden}");
+            cinema.start(true);
+            assert_eq!(cinema.active(), open && !hidden, "only with the first song");
+        }
     }
 }

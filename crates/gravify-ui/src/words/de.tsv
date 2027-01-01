@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Zeigt üb
 {0} of music in the queue	{0} Musik in der Warteschlange
 Volume percentage	Lautstärke in Prozent
 The volume as a number beside its slider.	Die Lautstärke als Zahl neben dem Regler.
+Lyrics and full screen extras	Extras für Songtexte und Vollbild
+Size of the lyrics	Größe der Songtexte
+Smaller lyrics	Songtexte kleiner
+Larger lyrics	Songtexte größer
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Optionen für Songtexte und Vollbild. Wenn das hier an ist, öffnet sie der Knopf neben dem Schalter.
+Options	Optionen
+Timing of this song	Timing dieses Songs
+Show the lyrics later	Songtext später zeigen
+Show the lyrics earlier	Songtext früher zeigen
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Über 0 kommt der Songtext früher. gravify merkt es sich für diesen Song.
+Back to the usual timing	Zurück zum normalen Timing
+Mode	Modus
+Synced	Synchron
+Karaoke	Karaoke
+One whole line at a time.	Immer eine ganze Zeile auf einmal.
+Each word lights up when it is sung, if the lyrics have word times.	Jedes Wort leuchtet auf, wenn es gesungen wird, falls der Songtext Wortzeiten hat.
+This song has no word times, so whole lines light up.	Dieser Song hat keine Wortzeiten, daher leuchten ganze Zeilen auf.
+Lyrics in full screen	Songtext im Vollbild
+As opened	Wie geöffnet
+Alignment	Ausrichtung
+Left	Links
+Center	Mitte
+Right	Rechts
+Lyrics below the cover when the window is taller than wide	Songtext unter dem Cover, wenn das Fenster höher als breit ist
+These options don't change the classic lyrics.	Diese Optionen ändern die klassischen Songtexte nicht.
+Around the lyrics	Rund um den Songtext
+Player bar	Playerleiste
+Always	Immer
+When the mouse moves	Bei Mausbewegung
+Never	Nie
+Buttons at the top	Knöpfe oben
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape beendet das Vollbild immer. Die Seite „Erweiterungen“ holt die Knöpfe zurück.
+Name at the top left	Name oben links
+Album below the title	Album unter dem Titel
+Name and release date	Name und Datum
+The date is there if gravify has loaded it already.	Das Datum ist da, wenn gravify es schon geladen hat.
+Short title	Kurzer Titel
+Short album name	Kurzer Albumname
+Short title of the next song	Kurzer Titel des nächsten Songs
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Lässt Zusätze wie „(feat. …)“ und „- Remastered“ weg.
+Clock	Uhr
+Next song	Nächster Song
+Near the end	Kurz vor Schluss
+Before the end	Vor dem Ende
+Show it later	Später zeigen
+Show it earlier	Früher zeigen
+Start	Start
+Open full screen when gravify starts	Vollbild öffnen, wenn gravify startet
+Reset to defaults	Auf Standard zurücksetzen
+The timing of your songs stays.	Das Timing deiner Songs bleibt.
+Behind the song	Hinter dem Song
+Colors of the cover	Farben des Covers
+Cover	Cover
+Picture of the artist	Bild des Künstlers
+One color	Eine Farbe
+Songs without a wide picture of their artist show the colors of the cover.	Songs ohne breites Bild des Künstlers zeigen die Farben des Covers.
+Less blur	Weniger unscharf
+More blur	Mehr unscharf
+Darker	Dunkler
+Brighter	Heller
+A bright picture is darkened so that the text stays readable.	Ein helles Bild wird abgedunkelt, damit der Text lesbar bleibt.
+A light color is darkened so that the text stays readable.	Eine helle Farbe wird abgedunkelt, damit der Text lesbar bleibt.
+Source	Quelle
+Source of the lyrics	Quelle des Songtexts
+The lyrics that Spotify has. Nobody else is asked.	Der Songtext von Spotify. Niemand sonst wird gefragt.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB erhält Titel, Künstler, Album und Länge des Songs.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Solange die Erweiterung für Songtexte und Vollbild an ist, wählt sie die Quelle.
+Cover beside the lyrics	Cover neben dem Songtext
+Cover without lyrics	Cover ohne Songtext
+Height of the cover	Höhe des Covers
+Top	Oben
+Middle	Mitte
+Bottom	Unten
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB wird nach dem laufenden und dem nächsten Song gefragt und sieht deine Internetadresse.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} hat für diesen Song nichts gleich Gutes. Dieser Songtext ist von Spotify.
 Full release date	Ganzes Veröffentlichungsdatum
 The day an album came out instead of only the year.	Der Tag, an dem ein Album erschienen ist, statt nur das Jahr.
 Copy song info	Songinfos kopieren

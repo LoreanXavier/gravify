@@ -254,6 +254,7 @@ impl Interface {
                 shell::draw(ctx, &mut view);
                 fullscreen::draw(ctx, &mut view);
                 key_tempo::popup(ctx, &mut view);
+                extensions::stage::popup(ctx, &mut view);
             }
             if let Some(input) = input {
                 ctx.input = input;
@@ -452,6 +453,7 @@ impl Interface {
     pub fn finish_jobs(&mut self) {
         self.local.music.finish_jobs();
         self.local.look.backdrop.finish();
+        self.local.stage.room.finish();
         self.local.overlay.finish_jobs();
     }
 
@@ -509,6 +511,7 @@ impl Interface {
     pub fn forget_pictures(&mut self) {
         self.pictures.forget_all();
         self.local.look.forget();
+        self.local.stage.room.forget();
     }
 
     /// The pictures of Home, the library and of pages that were fetched in advance go to the disk before anybody sees

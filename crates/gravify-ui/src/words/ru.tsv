@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Пока�
 {0} of music in the queue	Музыки в очереди: {0}
 Volume percentage	Громкость в процентах
 The volume as a number beside its slider.	Громкость числом рядом с регулятором.
+Lyrics and full screen extras	Дополнения для текстов и полного экрана
+Size of the lyrics	Размер текста песни
+Smaller lyrics	Уменьшить текст
+Larger lyrics	Увеличить текст
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Параметры текстов песен и полноэкранного режима. После включения их открывает кнопка рядом с переключателем.
+Options	Параметры
+Timing of this song	Синхронизация трека
+Show the lyrics later	Показывать текст позже
+Show the lyrics earlier	Показывать текст раньше
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Если больше 0, текст появляется раньше. gravify запоминает это для трека.
+Back to the usual timing	Вернуть обычную синхронизацию
+Mode	Режим
+Synced	По строкам
+Karaoke	Караоке
+One whole line at a time.	Строка целиком.
+Each word lights up when it is sung, if the lyrics have word times.	Каждое слово загорается, когда его поют, если в тексте есть время слов.
+This song has no word times, so whole lines light up.	У трека нет времени слов, поэтому загораются целые строки.
+Lyrics in full screen	Текст на полном экране
+As opened	Как открыто
+Alignment	Выравнивание
+Left	Слева
+Center	По центру
+Right	Справа
+Lyrics below the cover when the window is taller than wide	Текст под обложкой, если окно выше своей ширины
+These options don't change the classic lyrics.	Эти параметры не меняют классический вид текстов.
+Around the lyrics	Вокруг текста
+Player bar	Панель плеера
+Always	Всегда
+When the mouse moves	При движении мыши
+Never	Никогда
+Buttons at the top	Кнопки вверху
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape всегда закрывает полный экран. Вернуть кнопки можно на странице расширений.
+Name at the top left	Название вверху слева
+Album below the title	Альбом под названием
+Name and release date	Название и дата выхода
+The date is there if gravify has loaded it already.	Дата видна, если gravify её уже загрузил.
+Short title	Короткое название
+Short album name	Короткое название альбома
+Short title of the next song	Короткое название следующего трека
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Убирает дополнения вроде «(feat. …)» и «- Remastered».
+Clock	Часы
+Next song	Следующий трек
+Near the end	Ближе к концу
+Before the end	До конца
+Show it later	Показывать позже
+Show it earlier	Показывать раньше
+Start	Запуск
+Open full screen when gravify starts	Открывать полный экран при запуске gravify
+Reset to defaults	Сбросить настройки
+The timing of your songs stays.	Синхронизация ваших треков сохранится.
+Behind the song	За треком
+Colors of the cover	Цвета обложки
+Cover	Обложка
+Picture of the artist	Фото исполнителя
+One color	Один цвет
+Songs without a wide picture of their artist show the colors of the cover.	Если широкого фото исполнителя нет, видны цвета обложки.
+Less blur	Меньше размытия
+More blur	Больше размытия
+Darker	Темнее
+Brighter	Светлее
+A bright picture is darkened so that the text stays readable.	Светлое изображение затемняется, чтобы текст читался.
+A light color is darkened so that the text stays readable.	Светлый цвет затемняется, чтобы текст читался.
+Source	Источник
+Source of the lyrics	Источник текста
+The lyrics that Spotify has. Nobody else is asked.	Текст от Spotify. Больше никто не запрашивается.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB получает название, исполнителя, альбом и длину трека.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Пока включено расширение для текстов и полного экрана, источник выбирается в нём.
+Cover beside the lyrics	Обложка рядом с текстом
+Cover without lyrics	Обложка без текста
+Height of the cover	Положение обложки по высоте
+Top	Сверху
+Middle	Посередине
+Bottom	Снизу
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB получает запрос о текущей и следующей песне и видит ваш интернет-адрес.
+{0} has nothing as good for this song. These lyrics are from Spotify.	У {0} нет ничего столь же хорошего для этой песни. Этот текст из Spotify.
 Full release date	Полная дата выхода
 The day an album came out instead of only the year.	День выхода альбома, а не только год.
 Copy song info	Копирование сведений о треке

@@ -359,7 +359,7 @@ macro_rules! singles {
 
 const BLACK: RgbColor = RgbColor::new(0, 0, 0);
 
-fn c(c: RgbColor) -> Color {
+pub(crate) fn c(c: RgbColor) -> Color {
     rgb(c.to_u32())
 }
 

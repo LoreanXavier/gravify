@@ -697,7 +697,7 @@ fn lyric_card(ui: &mut Ui, v: &mut View, track: &Track, state: &mut CardState) {
     let ours = !v.app.settings.classic_lyrics;
     let height = if !state.expanded {
         if ours {
-            singing::Host::CLOSED
+            singing::Host::closed(v.app.lyrics_scale())
         } else {
             177.
         }
@@ -740,7 +740,7 @@ fn lyric_card(ui: &mut Ui, v: &mut View, track: &Track, state: &mut CardState) {
     }
     let format = if state.expanded { Format::Card } else { Format::Preview };
     // The official card keeps room for its button below the lines. Ours has the button over them, as long as it is shown.
-    let rest = if state.expanded && !ours { 112. } else { 54. };
+    let rest = if state.expanded && !ours { 112. } else { singing::Host::AROUND };
     let body =
         rect(at.x, at.y + 38., a.width() - 32., a.height() - rest - if state.expanded && ours { 16. } else { 0. });
     if ours {

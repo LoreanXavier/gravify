@@ -265,7 +265,13 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
 - On the card in the panel the first line stands at the top and the last one, with who provided the lyrics, at the bottom.
   In between the open card keeps the sung line 40 % down. The closed card is 216 px high and has the sung line at its top,
   so that the next one is always seen before the card fades out. At the end of the song the fade is gone.
-- The size follows the width and the height of the place. Lines are laid out only when they can be seen.
+- The size follows the width and the height of the place. The extension *Lyrics and full screen extras* makes it 70 % to 150 % of that. The closed card is higher then by the square of it, because larger lines need more rows too. Smaller lyrics leave its height alone. Lines are laid out only when they can be seen.
+- The same extension keeps an offset for each song: −10 s to 10 s in steps of 0.1 s, added to the position of the player and cut at the ends of the song. Lines, words, pauses and scrolling follow that place, in the classic lyrics too. A click on a line goes to its time minus the offset, so that this line is the sung one.
+- With the extension on, its mode decides whether words light up one by one: Karaoke uses the times that the lyrics have and never makes some up, Synced lights whole lines. A song without word times says so for 6 s, and again under the pointer. The choice stays. While it is off words light up wherever their times are known.
+- Its options for full screen leave the view in the window alone. Left means right for Arabic and Hebrew. The lyrics go below the cover only while the view is taller than wide and the cover has at least 160 points.
+- What comes with the mouse stays for 3 s after it moved, and as long as the pointer is on it or something that it opened is there. The bar keeps its place meanwhile. If it never comes, the song gets its place, and the view with only the cover shows title and artists below it. What is hidden takes no input.
+- The cover stands left or right of the lines, and left, in the middle or right without them, each at the top, in the middle or at the bottom. Below the buttons and above the edge it always has its whole room. While the lyrics are below it, it stays in the middle.
+- A picture behind the lines is cut, blurred and measured on a thread of its own, the last one stays until then. It is drawn at most as bright as white text needs it on its brightest point (4.5 : 1). A color of its own is darkened in the same way. The artist mode, Canvas and videos keep their own ground.
 - A line without word times lights up as a whole. With word times the light runs from left to right, or from right to left, through each syllable until the next one begins. If neither its end nor a next syllable is known, it lights up at once. Nothing is estimated from the number of letters.
 - A syllable whose end is known and that lasts at least 0.8 s is held: its letters rise one after the other and settle.
 - Lines that begin together, or overlap by at least 150 ms by their known ends, are voices of one part. The others are smaller below the first.
@@ -287,4 +293,10 @@ The recorded snapshot has 16 answers with 883 lines. None has word times, none h
 
 Otherwise the lyrics of Spotify stay. The name of the source stands below the last line.
 
-**Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records, sizes and an offset in the settings.
+**A chosen source.** With *Lyrics and full screen extras* on, *Word by word* rests and the user chooses between Spotify alone and LRCLIB. Then lyrics of LRCLIB with equally good times come before those of Spotify too, also when Spotify could not be reached. They never replace better times with worse ones, and the rules about the length and the lines hold as above. Those of Spotify are shown as soon as they are there and stay until LRCLIB has answered, which can take up to 8 s.
+
+`Retry-After` is obeyed. Without it LRCLIB is left alone for a minute after 429 and 503, and for an hour after 401 and 403.
+
+When LRCLIB has nothing as good the view says that these are from Spotify. While LRCLIB is chosen, the name of whoever gave the lyrics is in the corner. In full screen it comes and goes with the player bar.
+
+**Not built.** Kana above kanji (needs a dictionary of some 10 MiB), estimated word times, moving lines by a vote of several records.

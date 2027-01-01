@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Toont bov
 {0} of music in the queue	{0} muziek in de wachtrij
 Volume percentage	Volume in procenten
 The volume as a number beside its slider.	Het volume als getal naast de schuifregelaar.
+Lyrics and full screen extras	Extra's voor songteksten en volledig scherm
+Size of the lyrics	Grootte van songteksten
+Smaller lyrics	Kleinere songtekst
+Larger lyrics	Grotere songtekst
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Opties voor songteksten en volledig scherm. Als dit aan staat, opent de knop naast de schakelaar ze.
+Options	Opties
+Timing of this song	Timing van dit nummer
+Show the lyrics later	Songtekst later tonen
+Show the lyrics earlier	Songtekst eerder tonen
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Boven 0 komt de songtekst eerder. gravify onthoudt het voor dit nummer.
+Back to the usual timing	Terug naar de normale timing
+Mode	Modus
+Synced	Gesynchroniseerd
+Karaoke	Karaoke
+One whole line at a time.	Telkens één hele regel.
+Each word lights up when it is sung, if the lyrics have word times.	Elk woord licht op als het wordt gezongen, als de songtekst woordtijden heeft.
+This song has no word times, so whole lines light up.	Dit nummer heeft geen woordtijden, dus lichten hele regels op.
+Lyrics in full screen	Songtekst op volledig scherm
+As opened	Zoals geopend
+Alignment	Uitlijning
+Left	Links
+Center	Midden
+Right	Rechts
+Lyrics below the cover when the window is taller than wide	Songtekst onder de cover als het venster hoger dan breed is
+These options don't change the classic lyrics.	Deze opties veranderen de klassieke songteksten niet.
+Around the lyrics	Rond de songtekst
+Player bar	Spelerbalk
+Always	Altijd
+When the mouse moves	Als de muis beweegt
+Never	Nooit
+Buttons at the top	Knoppen bovenaan
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape sluit altijd het volledige scherm. De pagina Extensies haalt de knoppen terug.
+Name at the top left	Naam linksboven
+Album below the title	Album onder de titel
+Name and release date	Naam en releasedatum
+The date is there if gravify has loaded it already.	De datum staat er als gravify die al heeft geladen.
+Short title	Korte titel
+Short album name	Korte albumnaam
+Short title of the next song	Korte titel van het volgende nummer
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Laat toevoegingen als “(feat. …)” en “- Remastered” weg.
+Clock	Klok
+Next song	Volgend nummer
+Near the end	Tegen het einde
+Before the end	Voor het einde
+Show it later	Later tonen
+Show it earlier	Eerder tonen
+Start	Start
+Open full screen when gravify starts	Volledig scherm openen als gravify start
+Reset to defaults	Standaard herstellen
+The timing of your songs stays.	De timing van je nummers blijft.
+Behind the song	Achter het nummer
+Colors of the cover	Kleuren van de cover
+Cover	Cover
+Picture of the artist	Foto van de artiest
+One color	Eén kleur
+Songs without a wide picture of their artist show the colors of the cover.	Nummers zonder brede foto van de artiest tonen de kleuren van de cover.
+Less blur	Minder vervaging
+More blur	Meer vervaging
+Darker	Donkerder
+Brighter	Lichter
+A bright picture is darkened so that the text stays readable.	Een lichte foto wordt donkerder zodat de tekst leesbaar blijft.
+A light color is darkened so that the text stays readable.	Een lichte kleur wordt donkerder zodat de tekst leesbaar blijft.
+Source	Bron
+Source of the lyrics	Bron van de songtekst
+The lyrics that Spotify has. Nobody else is asked.	De songtekst van Spotify. Niemand anders wordt gevraagd.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB krijgt de titel, artiest, het album en de lengte van het nummer.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Zolang de extensie voor songteksten en volledig scherm aan staat, kiest die de bron.
+Cover beside the lyrics	Cover naast de songtekst
+Cover without lyrics	Cover zonder songtekst
+Height of the cover	Hoogte van de cover
+Top	Boven
+Middle	Midden
+Bottom	Onder
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB wordt gevraagd naar het nummer dat speelt en het volgende, en ziet je internetadres.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} heeft niets dat even goed is voor dit nummer. Deze songtekst komt van Spotify.
 Full release date	Volledige releasedatum
 The day an album came out instead of only the year.	De dag waarop een album uitkwam in plaats van alleen het jaar.
 Copy song info	Nummerinfo kopiëren

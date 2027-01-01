@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Hiện �
 {0} of music in the queue	{0} nhạc trong danh sách chờ
 Volume percentage	Phần trăm âm lượng
 The volume as a number beside its slider.	Âm lượng bằng số bên cạnh thanh trượt.
+Lyrics and full screen extras	Tiện ích thêm cho lời bài hát và toàn màn hình
+Size of the lyrics	Cỡ chữ lời bài hát
+Smaller lyrics	Lời bài hát nhỏ hơn
+Larger lyrics	Lời bài hát lớn hơn
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Tùy chọn cho lời bài hát và toàn màn hình. Khi bật, nút bên cạnh công tắc sẽ mở chúng.
+Options	Tùy chọn
+Timing of this song	Thời điểm của bài này
+Show the lyrics later	Hiện lời muộn hơn
+Show the lyrics earlier	Hiện lời sớm hơn
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Trên 0, lời xuất hiện sớm hơn. gravify ghi nhớ điều này cho bài hát.
+Back to the usual timing	Trở về thời điểm thường
+Mode	Chế độ
+Synced	Đồng bộ
+Karaoke	Karaoke
+One whole line at a time.	Mỗi lần cả một dòng.
+Each word lights up when it is sung, if the lyrics have word times.	Mỗi từ sáng lên khi được hát, nếu lời có thời gian theo từ.
+This song has no word times, so whole lines light up.	Bài này không có thời gian theo từ nên cả dòng sáng lên.
+Lyrics in full screen	Lời trong toàn màn hình
+As opened	Như khi mở
+Alignment	Căn lề
+Left	Trái
+Center	Giữa
+Right	Phải
+Lyrics below the cover when the window is taller than wide	Lời dưới ảnh bìa khi cửa sổ cao hơn rộng
+These options don't change the classic lyrics.	Các tùy chọn này không thay đổi lời kiểu cổ điển.
+Around the lyrics	Xung quanh lời
+Player bar	Thanh trình phát
+Always	Luôn luôn
+When the mouse moves	Khi di chuyển chuột
+Never	Không bao giờ
+Buttons at the top	Các nút ở trên
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape luôn thoát toàn màn hình. Trang Tiện ích sẽ đưa các nút trở lại.
+Name at the top left	Tên ở góc trên bên trái
+Album below the title	Album dưới tên bài
+Name and release date	Tên và ngày phát hành
+The date is there if gravify has loaded it already.	Ngày hiện ra nếu gravify đã tải nó.
+Short title	Tên bài ngắn
+Short album name	Tên album ngắn
+Short title of the next song	Tên ngắn của bài tiếp theo
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Bỏ các phần thêm như “(feat. …)” và “- Remastered”.
+Clock	Đồng hồ
+Next song	Bài tiếp theo
+Near the end	Gần cuối bài
+Before the end	Trước khi hết
+Show it later	Hiện muộn hơn
+Show it earlier	Hiện sớm hơn
+Start	Khởi động
+Open full screen when gravify starts	Mở toàn màn hình khi gravify khởi động
+Reset to defaults	Đặt lại mặc định
+The timing of your songs stays.	Thời điểm của các bài hát vẫn được giữ.
+Behind the song	Phía sau bài hát
+Colors of the cover	Màu của ảnh bìa
+Cover	Ảnh bìa
+Picture of the artist	Ảnh nghệ sĩ
+One color	Một màu
+Songs without a wide picture of their artist show the colors of the cover.	Bài hát không có ảnh rộng của nghệ sĩ sẽ hiện màu của ảnh bìa.
+Less blur	Giảm làm mờ
+More blur	Tăng làm mờ
+Darker	Tối hơn
+Brighter	Sáng hơn
+A bright picture is darkened so that the text stays readable.	Ảnh sáng được làm tối để chữ vẫn dễ đọc.
+A light color is darkened so that the text stays readable.	Màu sáng được làm tối để chữ vẫn dễ đọc.
+Source	Nguồn
+Source of the lyrics	Nguồn lời bài hát
+The lyrics that Spotify has. Nobody else is asked.	Lời bài hát của Spotify. Không hỏi nơi nào khác.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB nhận tên, nghệ sĩ, album và độ dài của bài hát.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Khi tiện ích lời bài hát và toàn màn hình đang bật, nguồn được chọn ở đó.
+Cover beside the lyrics	Ảnh bìa cạnh lời bài hát
+Cover without lyrics	Ảnh bìa khi không có lời
+Height of the cover	Vị trí dọc của ảnh bìa
+Top	Trên
+Middle	Giữa
+Bottom	Dưới
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB được hỏi về bài hát đang phát và bài tiếp theo, và thấy địa chỉ internet của bạn.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} không có lời nào tốt bằng cho bài hát này. Lời này là từ Spotify.
 Full release date	Ngày phát hành đầy đủ
 The day an album came out instead of only the year.	Ngày album ra mắt thay vì chỉ có năm.
 Copy song info	Sao chép thông tin bài hát

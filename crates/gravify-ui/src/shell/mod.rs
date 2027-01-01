@@ -135,6 +135,7 @@ impl Areas {
 
 pub fn draw(ctx: &mut Context, v: &mut View) {
     let areas = Areas::of(ctx.screen.size(), v.app);
+    crate::extensions::stage::watch(ctx, v, areas.player_panel.unwrap_or(areas.player));
     let screen = ctx.screen;
     let gap = v.app.panels.gap() as f32;
     v.local.look.backdrop.window(&mut ctx.background(), screen, *FRAME);
@@ -245,21 +246,27 @@ pub fn draw(ctx: &mut Context, v: &mut View) {
     {
         // On the colors of a cover text is white, in a light scheme too. The miniplayer does the same.
         let _player = enter(if fills { Region::Media } else { Region::Player });
+        let shown = v.local.stage.shown.player;
         region_in(ctx, order, "player", areas.player, |ui| {
+            let hidden = crate::extensions::stage::fade_in(ui, shown);
             // In the layer of the player: one of its own could come to lie above it.
             let corner = player::corner(v);
             let one = areas.player_panel.as_ref().map(std::slice::from_ref);
             let grounds = areas.player_cards.as_ref().map(|c| &c[..]).or(one).unwrap_or_default();
-            if fills {
-                glass(ui, grounds, areas.player, corner, crate::fullscreen::has_room(v));
-            } else {
+            if fills && shown > 0. {
+                let plain = crate::fullscreen::has_room(v) && !crate::singing::place::has_picture(v);
+                glass(ui, grounds, areas.player, corner, plain);
+            } else if !fills {
                 grounds.iter().filter(|g| g.is_positive()).for_each(|g| panel_ground(ui, v, *g, corner));
             }
             v.local.tips_over = Some(areas.player_panel.unwrap_or(areas.player).min.y);
             player::draw(ui, v, areas.player, areas.player_cards);
             v.local.tips_over = None;
+            hidden.back(ui);
         });
-        player::connect(ctx, v, order, areas.player);
+        if shown > 0. {
+            player::connect(ctx, v, order, areas.player);
+        }
     }
     menu::draw(ctx, v, keys);
     crate::panel::edit_transition::popup(ctx, v);

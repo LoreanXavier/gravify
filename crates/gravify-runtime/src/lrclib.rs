@@ -17,11 +17,15 @@ const SAME_LENGTH_MS: u64 = 2000;
 const SAME_LINE_MS: u64 = 1500;
 /// How long it is left alone when it does not say how long.
 const PAUSE: u64 = 60;
+/// The same after it has refused to answer. The next song would be refused too.
+const REFUSED: u64 = 60 * 60;
 
 #[derive(Default)]
 pub(crate) struct Lrclib {
     /// The user wants it.
     pub on: AtomicBool,
+    /// It was chosen as the source. Then its lyrics come before those of Spotify when their times are as good.
+    pub first: AtomicBool,
     /// Seconds since 1970 until which it wants no more requests.
     rest: AtomicU64,
     #[cfg(test)]
@@ -41,13 +45,20 @@ fn now() -> u64 {
 }
 
 impl Lrclib {
-    /// Its lyrics when they say more about the times than `known` does. Whatever goes wrong here changes nothing.
+    /// Its lyrics when they say more about the times than `known` does, or as much if it was chosen. Whatever goes wrong
+    /// here changes nothing.
     pub async fn better(&self, track: &Track, known: Option<&Lyrics>) -> Option<Lyrics> {
-        let has_words = known.is_some_and(|l| l.sync_type == LyricsSyncType::SyllableSynced);
+        let first = self.first.load(Relaxed);
+        let has_words = !first && known.is_some_and(|l| l.sync_type == LyricsSyncType::SyllableSynced);
         if !self.on.load(Relaxed) || has_words || now() < self.rest.load(Relaxed) {
             return None;
         }
-        choose(self.ask(track).await?, track.duration_ms, known)
+        choose(self.ask(track).await?, track.duration_ms, known, first)
+    }
+
+    #[cfg(test)]
+    pub fn at(&self, address: String) {
+        self.address.set(address).unwrap();
     }
 
     fn address(&self) -> &str {
@@ -72,9 +83,14 @@ impl Lrclib {
             ("duration", &seconds),
         ];
         let mut answer = client.get(self.address()).query(&query).send().await.ok()?;
-        if matches!(answer.status().as_u16(), 429 | 503) {
+        let pause = match answer.status().as_u16() {
+            429 | 503 => Some(PAUSE),
+            401 | 403 => Some(REFUSED),
+            _ => None,
+        };
+        if let Some(pause) = pause {
             let after = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
-            self.rest.store(now().saturating_add(after.unwrap_or(PAUSE)), Relaxed);
+            self.rest.store(now().saturating_add(after.unwrap_or(pause)), Relaxed);
         }
         if answer.status() != 200 {
             return None;
@@ -90,7 +106,8 @@ impl Lrclib {
     }
 }
 
-fn choose(record: Record, duration_ms: u64, known: Option<&Lyrics>) -> Option<Lyrics> {
+/// `first`: it was chosen, so it may say as much as `known`. It never replaces better times with worse ones.
+fn choose(record: Record, duration_ms: u64, known: Option<&Lyrics>, first: bool) -> Option<Lyrics> {
     let length = (record.duration * 1000.) as u64;
     if length.abs_diff(duration_ms) > SAME_LENGTH_MS {
         return None;
@@ -101,7 +118,8 @@ fn choose(record: Record, duration_ms: u64, known: Option<&Lyrics>) -> Option<Ly
         None => (read_lrc(record.synced_lyrics.as_deref()?), LyricsSyncType::LineSynced),
     };
     let rank = |t: LyricsSyncType| t as u8;
-    if lines.is_empty() || known.is_some_and(|k| !k.lines.is_empty() && rank(k.sync_type) >= rank(sync_type)) {
+    let least = known.filter(|k| !k.lines.is_empty()).map_or(0, |k| rank(k.sync_type) + u8::from(!first));
+    if lines.is_empty() || rank(sync_type) < least {
         return None;
     }
     if let Some(known) = known.filter(|k| k.sync_type != LyricsSyncType::Unsynced) {
@@ -316,7 +334,7 @@ lines:
     fn a_record_is_used_only_when_it_is_the_same_recording_and_says_more() {
         use LyricsSyncType::*;
         let lrc = "[00:01.00]one\n[00:09.00]two\n[00:12.00]three";
-        let pick = |r: Record, k: Option<&Lyrics>| choose(r, 60_000, k).map(|l| l.sync_type);
+        let pick = |r: Record, k: Option<&Lyrics>| choose(r, 60_000, k, false).map(|l| l.sync_type);
         assert_eq!(pick(record(60., lrc, FILE), None), Some(SyllableSynced));
         assert_eq!(pick(record(61.9, lrc, ""), None), Some(LineSynced));
         assert_eq!(pick(record(63., lrc, FILE), None), None, "another recording");
@@ -328,11 +346,63 @@ lines:
             None,
             "other times"
         );
-        let found = choose(record(60., lrc, FILE), 60_000, Some(&known(LineSynced, &[1000]))).unwrap();
+        let found = choose(record(60., lrc, FILE), 60_000, Some(&known(LineSynced, &[1000])), false).unwrap();
         assert_eq!(
             (found.provider.as_deref(), found.language.as_deref(), found.is_rtl),
             (Some("LRCLIB"), Some("en"), false)
         );
+    }
+
+    #[test]
+    fn the_chosen_source_may_say_as_much_but_never_less() {
+        use LyricsSyncType::*;
+        let lrc = "[00:01.00]one\n[00:09.00]two\n[00:12.00]three";
+        let pick = |r: Record, k: &Lyrics| choose(r, 60_000, Some(k), true).map(|l| l.sync_type);
+        assert_eq!(pick(record(60., lrc, ""), &known(LineSynced, &[1000, 9000])), Some(LineSynced));
+        assert_eq!(pick(record(60., lrc, FILE), &known(SyllableSynced, &[1000, 9000])), Some(SyllableSynced));
+        assert_eq!(pick(record(60., lrc, ""), &known(SyllableSynced, &[1000, 9000])), None, "words became lines");
+        assert_eq!(pick(record(60., lrc, ""), &known(LineSynced, &[30_000, 40_000])), None, "other times");
+        assert_eq!(pick(record(70., lrc, ""), &known(Unsynced, &[0])), None, "another recording");
+    }
+
+    /// Answers every request with `head` and counts them.
+    fn refusing(head: &'static str) -> (Lrclib, std::sync::Arc<AtomicU64>) {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let source = Lrclib::default();
+        source.address.set(format!("http://{}/get", server.local_addr().unwrap())).unwrap();
+        source.on.store(true, Relaxed);
+        let asked = std::sync::Arc::new(AtomicU64::new(0));
+        let count = asked.clone();
+        std::thread::spawn(move || {
+            for to in server.incoming() {
+                let mut to = to.unwrap();
+                count.fetch_add(1, Relaxed);
+                let _ = to.read(&mut [0; 4096]);
+                let _ = write!(to, "HTTP/1.1 {head}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+            }
+        });
+        (source, asked)
+    }
+
+    #[test]
+    fn a_source_that_refuses_is_not_asked_again_for_every_song() {
+        let run = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        for (head, least, asks) in [
+            ("403 Forbidden", REFUSED, 1),
+            ("401 Unauthorized", REFUSED, 1),
+            ("403 Forbidden\r\nretry-after: 7200", 7200, 1),
+            ("429 Too Many Requests", PAUSE, 1),
+            ("404 Not Found", 0, 3),
+        ] {
+            let (source, asked) = refusing(head);
+            for _ in 0..3 {
+                assert!(run.block_on(source.better(&Track::default(), None)).is_none());
+            }
+            assert_eq!(asked.load(Relaxed), asks, "{head}");
+            let rest = source.rest.load(Relaxed).saturating_sub(now());
+            assert!(rest <= least && rest + 30 >= least, "{head}: {rest}");
+        }
     }
 
     #[test]

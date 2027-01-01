@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	キュー
 {0} of music in the queue	キューに{0}の音楽
 Volume percentage	音量のパーセント表示
 The volume as a number beside its slider.	音量をスライダーの横に数字で表示します。
+Lyrics and full screen extras	歌詞と全画面の追加機能
+Size of the lyrics	歌詞の大きさ
+Smaller lyrics	歌詞を小さく
+Larger lyrics	歌詞を大きく
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	歌詞と全画面表示のオプション。オンにすると、スイッチの横のボタンから開けます。
+Options	オプション
+Timing of this song	この曲のタイミング
+Show the lyrics later	歌詞を遅らせる
+Show the lyrics earlier	歌詞を早める
+Above 0 the lyrics come earlier. gravify remembers it for this song.	0より大きいと歌詞が早く表示されます。gravifyはこの曲の設定を記憶します。
+Back to the usual timing	通常のタイミングに戻す
+Mode	モード
+Synced	同期
+Karaoke	カラオケ
+One whole line at a time.	1行ずつ表示します。
+Each word lights up when it is sung, if the lyrics have word times.	歌詞に単語ごとの時間があれば、歌われた単語が光ります。
+This song has no word times, so whole lines light up.	この曲には単語ごとの時間がないため、行全体が光ります。
+Lyrics in full screen	全画面表示での歌詞
+As opened	開いたときのまま
+Alignment	配置
+Left	左
+Center	中央
+Right	右
+Lyrics below the cover when the window is taller than wide	ウィンドウが縦長のときは歌詞をカバーの下に表示
+These options don't change the classic lyrics.	これらのオプションはクラシック歌詞には影響しません。
+Around the lyrics	歌詞のまわり
+Player bar	プレイヤーバー
+Always	常に
+When the mouse moves	マウスを動かしたとき
+Never	表示しない
+Buttons at the top	上部のボタン
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escキーでいつでも全画面表示を終了できます。ボタンは拡張機能ページで元に戻せます。
+Name at the top left	左上の名前
+Album below the title	タイトルの下にアルバム
+Name and release date	名前とリリース日
+The date is there if gravify has loaded it already.	gravifyがすでに読み込んでいれば日付が表示されます。
+Short title	短いタイトル
+Short album name	短いアルバム名
+Short title of the next song	次の曲の短いタイトル
+Leaves out additions such as “(feat. …)” and “- Remastered”.	「(feat. …)」や「- Remastered」などの付記を省きます。
+Clock	時計
+Next song	次の曲
+Near the end	終わり近く
+Before the end	終わる前
+Show it later	遅く表示
+Show it earlier	早く表示
+Start	起動
+Open full screen when gravify starts	gravifyの起動時に全画面表示にする
+Reset to defaults	初期設定に戻す
+The timing of your songs stays.	曲ごとのタイミングは残ります。
+Behind the song	曲の背景
+Colors of the cover	カバーの色
+Cover	カバー
+Picture of the artist	アーティストの画像
+One color	単色
+Songs without a wide picture of their artist show the colors of the cover.	アーティストの横長の画像がない曲では、カバーの色が表示されます。
+Less blur	ぼかしを弱く
+More blur	ぼかしを強く
+Darker	暗く
+Brighter	明るく
+A bright picture is darkened so that the text stays readable.	明るい画像は、文字が読めるように暗くなります。
+A light color is darkened so that the text stays readable.	明るい色は、文字が読めるように暗くなります。
+Source	提供元
+Source of the lyrics	歌詞の提供元
+The lyrics that Spotify has. Nobody else is asked.	Spotifyの歌詞です。ほかには問い合わせません。
+LRCLIB receives the title, artist, album and length of the song.	LRCLIBには曲名、アーティスト、アルバム、長さが送られます。
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌詞と全画面表示の拡張機能がオンの間は、そちらで提供元を選びます。
+Cover beside the lyrics	歌詞の横のカバー
+Cover without lyrics	歌詞なしのカバー
+Height of the cover	カバーの上下位置
+Top	上
+Middle	中央
+Bottom	下
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB には再生中の曲と次の曲について問い合わせます。LRCLIB にはあなたのインターネットアドレスが見えます。
+{0} has nothing as good for this song. These lyrics are from Spotify.	この曲について {0} には同等の歌詞がありません。この歌詞は Spotify のものです。
 Full release date	リリース日をすべて表示
 The day an album came out instead of only the year.	アルバムの発売を、年だけでなく日付まで表示します。
 Copy song info	曲の情報をコピー

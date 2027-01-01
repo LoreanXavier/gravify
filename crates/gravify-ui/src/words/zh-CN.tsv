@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	在播放
 {0} of music in the queue	播放队列中有 {0}的音乐
 Volume percentage	音量百分比
 The volume as a number beside its slider.	在滑块旁以数字显示音量。
+Lyrics and full screen extras	歌词和全屏附加功能
+Size of the lyrics	歌词大小
+Smaller lyrics	缩小歌词
+Larger lyrics	放大歌词
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	歌词和全屏的选项。启用后，点击开关旁的按钮即可打开。
+Options	选项
+Timing of this song	这首歌的时间
+Show the lyrics later	延后显示歌词
+Show the lyrics earlier	提前显示歌词
+Above 0 the lyrics come earlier. gravify remembers it for this song.	大于 0 时歌词会提前出现。gravify 会为这首歌记住此设置。
+Back to the usual timing	恢复正常时间
+Mode	模式
+Synced	同步
+Karaoke	卡拉OK
+One whole line at a time.	每次整行显示。
+Each word lights up when it is sung, if the lyrics have word times.	如果歌词带有逐字时间，唱到的字会亮起。
+This song has no word times, so whole lines light up.	这首歌没有逐字时间，因此整行亮起。
+Lyrics in full screen	全屏时的歌词
+As opened	与打开时相同
+Alignment	对齐方式
+Left	左
+Center	居中
+Right	右
+Lyrics below the cover when the window is taller than wide	窗口高大于宽时，歌词显示在封面下方
+These options don't change the classic lyrics.	这些选项不会改变经典歌词。
+Around the lyrics	歌词周围
+Player bar	播放栏
+Always	始终
+When the mouse moves	移动鼠标时
+Never	从不
+Buttons at the top	顶部按钮
+Escape always leaves full screen. The Extensions page brings the buttons back.	按 Esc 键始终可以退出全屏。可在扩展页面恢复按钮。
+Name at the top left	左上角的名称
+Album below the title	标题下方的专辑
+Name and release date	名称和发行日期
+The date is there if gravify has loaded it already.	如果 gravify 已加载日期，就会显示。
+Short title	简短标题
+Short album name	简短专辑名
+Short title of the next song	下一首歌的简短标题
+Leaves out additions such as “(feat. …)” and “- Remastered”.	省略“(feat. …)”和“- Remastered”等附加内容。
+Clock	时钟
+Next song	下一首歌
+Near the end	接近结尾时
+Before the end	结束前
+Show it later	晚些显示
+Show it earlier	早些显示
+Start	启动
+Open full screen when gravify starts	gravify 启动时打开全屏
+Reset to defaults	恢复默认设置
+The timing of your songs stays.	歌曲的时间设置会保留。
+Behind the song	歌曲背后
+Colors of the cover	封面的颜色
+Cover	封面
+Picture of the artist	艺人图片
+One color	单一颜色
+Songs without a wide picture of their artist show the colors of the cover.	没有艺人宽幅图片的歌曲会显示封面的颜色。
+Less blur	减少模糊
+More blur	增加模糊
+Darker	更暗
+Brighter	更亮
+A bright picture is darkened so that the text stays readable.	明亮的图片会变暗，以便文字清晰可读。
+A light color is darkened so that the text stays readable.	浅色会变暗，以便文字清晰可读。
+Source	来源
+Source of the lyrics	歌词来源
+The lyrics that Spotify has. Nobody else is asked.	Spotify 提供的歌词。不会询问其他服务。
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB 会收到歌曲的标题、艺人、专辑和时长。
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	歌词和全屏扩展开启时，由它选择歌词来源。
+Cover beside the lyrics	歌词旁的封面
+Cover without lyrics	无歌词时的封面
+Height of the cover	封面的垂直位置
+Top	顶部
+Middle	中间
+Bottom	底部
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	会向 LRCLIB 查询正在播放的歌曲和下一首，它能看到你的互联网地址。
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} 没有这首歌同样好的歌词。此歌词来自 Spotify。
 Full release date	完整发行日期
 The day an album came out instead of only the year.	显示专辑发行的具体日期，而不只是年份。
 Copy song info	复制歌曲信息

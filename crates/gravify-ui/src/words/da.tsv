@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Viser øv
 {0} of music in the queue	{0} musik i køen
 Volume percentage	Lydstyrke i procent
 The volume as a number beside its slider.	Lydstyrken som tal ved siden af skyderen.
+Lyrics and full screen extras	Ekstra til sangtekster og fuld skærm
+Size of the lyrics	Sangteksternes størrelse
+Smaller lyrics	Mindre sangtekst
+Larger lyrics	Større sangtekst
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Indstillinger for sangtekster og fuld skærm. Når dette er slået til, åbner knappen ved siden af kontakten dem.
+Options	Valgmuligheder
+Timing of this song	Timing for denne sang
+Show the lyrics later	Vis teksten senere
+Show the lyrics earlier	Vis teksten tidligere
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Over 0 kommer teksten tidligere. gravify husker det for denne sang.
+Back to the usual timing	Tilbage til normal timing
+Mode	Tilstand
+Synced	Synkroniseret
+Karaoke	Karaoke
+One whole line at a time.	En hel linje ad gangen.
+Each word lights up when it is sung, if the lyrics have word times.	Hvert ord lyser op, når det synges, hvis teksten har ordtider.
+This song has no word times, so whole lines light up.	Denne sang har ingen ordtider, så hele linjer lyser op.
+Lyrics in full screen	Sangtekst i fuld skærm
+As opened	Som åbnet
+Alignment	Justering
+Left	Venstre
+Center	Midte
+Right	Højre
+Lyrics below the cover when the window is taller than wide	Sangtekst under coveret, når vinduet er højere end bredt
+These options don't change the classic lyrics.	Disse indstillinger ændrer ikke den klassiske visning.
+Around the lyrics	Omkring sangteksten
+Player bar	Afspillerlinje
+Always	Altid
+When the mouse moves	Når musen bevæges
+Never	Aldrig
+Buttons at the top	Knapper øverst
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape lukker altid fuld skærm. Siden Udvidelser henter knapperne tilbage.
+Name at the top left	Navn øverst til venstre
+Album below the title	Album under titlen
+Name and release date	Navn og udgivelsesdato
+The date is there if gravify has loaded it already.	Datoen vises, hvis gravify allerede har hentet den.
+Short title	Kort titel
+Short album name	Kort albumnavn
+Short title of the next song	Kort titel på næste sang
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Udelader tilføjelser som “(feat. …)” og “- Remastered”.
+Clock	Ur
+Next song	Næste sang
+Near the end	Nær slutningen
+Before the end	Før slutningen
+Show it later	Vis senere
+Show it earlier	Vis tidligere
+Start	Start
+Open full screen when gravify starts	Åbn fuld skærm, når gravify starter
+Reset to defaults	Nulstil til standard
+The timing of your songs stays.	Dine sanges timing bevares.
+Behind the song	Bag sangen
+Colors of the cover	Coverets farver
+Cover	Cover
+Picture of the artist	Billede af kunstneren
+One color	Én farve
+Songs without a wide picture of their artist show the colors of the cover.	Sange uden et bredt billede af kunstneren viser coverets farver.
+Less blur	Mindre sløring
+More blur	Mere sløring
+Darker	Mørkere
+Brighter	Lysere
+A bright picture is darkened so that the text stays readable.	Et lyst billede gøres mørkere, så teksten kan læses.
+A light color is darkened so that the text stays readable.	En lys farve gøres mørkere, så teksten kan læses.
+Source	Kilde
+Source of the lyrics	Kilde til sangteksten
+The lyrics that Spotify has. Nobody else is asked.	Teksten, som Spotify har. Ingen andre bliver spurgt.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB modtager sangens titel, kunstner, album og længde.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Udvidelsen til sangtekster og fuld skærm vælger kilden, mens den er slået til.
+Cover beside the lyrics	Cover ved siden af teksten
+Cover without lyrics	Cover uden tekst
+Height of the cover	Coverets højde
+Top	Øverst
+Middle	Midten
+Bottom	Nederst
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB bliver spurgt om sangen, der afspilles, og den næste, og ser din internetadresse.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} har ikke noget lige så godt til denne sang. Denne tekst er fra Spotify.
 Full release date	Hele udgivelsesdatoen
 The day an album came out instead of only the year.	Den dag, et album udkom, i stedet for kun året.
 Copy song info	Kopier sanginfo

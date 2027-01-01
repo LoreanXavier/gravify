@@ -10,8 +10,8 @@ use gravify_api::genres::Genre;
 use gravify_api::traits::Identity;
 use gravify_api::{ApiError, SpotifyClient};
 use gravify_model::{
-    Album, ArtistSaved, Audiobook, EntityCard, LibraryQuery, Page, PageCursor, PlaylistItemContent, SearchTab, Show,
-    Uri, UriKind,
+    Album, ArtistSaved, Audiobook, EntityCard, LibraryQuery, Lyrics, Page, PageCursor, PlaylistItemContent, SearchTab,
+    Show, Uri, UriKind,
 };
 use gravify_state::feeds::Collection;
 use gravify_state::music::Tag;
@@ -237,6 +237,13 @@ pub struct Memory {
 }
 
 impl Memory {
+    /// The settings were read or changed.
+    pub(crate) fn follow_lyrics(&self, settings: &gravify_state::Settings) {
+        let (source, first) = settings.asks_for_lyrics();
+        self.lrclib.on.store(source == gravify_state::builtin::Source::Lrclib, Relaxed);
+        self.lrclib.first.store(first, Relaxed);
+    }
+
     /// Another session begins.
     pub fn clear(&self) {
         self.destinations.clear();
@@ -283,6 +290,32 @@ impl Memory {
         pending.retain(|((source, ..), copy)| {
             copy.made.elapsed() < RETRY_LASTS && changed.as_ref().is_none_or(|uri| uri != source && *uri != copy.uri)
         });
+    }
+}
+
+/// The lyrics of a song. `early` gets those of Spotify as soon as they are there if another source was chosen, because
+/// that one can take seconds to answer.
+pub(crate) async fn lyrics(
+    client: &SpotifyClient,
+    uri: &Uri,
+    memory: &Memory,
+    early: impl Fn(Lyrics),
+) -> Result<Lyrics, ApiError> {
+    // The colors come from the cover, so the request names it. Without it they are the usual ones.
+    let track = client.decorate(std::slice::from_ref(uri)).await.unwrap_or_default().into_iter().next();
+    let track = track.as_ref().and_then(|i| i.as_track()).filter(|t| !t.incomplete);
+    let cover = track.and_then(|t| t.images.largest()).unwrap_or_default();
+    let known = client.lyrics_with_options(uri, cover, false, Some("all")).await;
+    let first = memory.lrclib.first.load(Relaxed);
+    if let (true, Ok(known)) = (first, &known) {
+        early(known.clone());
+    }
+    // Without an answer from Spotify nobody knows whether there is something better.
+    let missing = matches!(&known, Err(e) if failure_from_api(e) == Failure::NotFound);
+    let Some(track) = track.filter(|_| known.is_ok() || missing || first) else { return known };
+    match memory.lrclib.better(track, known.as_ref().ok()).await {
+        Some(found) => Ok(found),
+        None => known,
     }
 }
 
@@ -568,22 +601,7 @@ pub async fn fetch(
             spoken::mark(&reader.marked().await, [&mut episode]);
             Ok(Answer::Episode(Box::new(episode)))
         }
-        Query::Lyrics(uri) => {
-            // The colors come from the cover, so the request names it. Without it they are the usual ones.
-            let track = client.decorate(std::slice::from_ref(uri)).await.unwrap_or_default().into_iter().next();
-            let track = track.as_ref().and_then(|i| i.as_track()).filter(|t| !t.incomplete);
-            let cover = track.and_then(|t| t.images.largest()).unwrap_or_default();
-            let known = client.lyrics_with_options(uri, cover, false, Some("all")).await;
-            // Without an answer from Spotify nobody knows whether there is something better.
-            let missing = matches!(&known, Err(e) if failure_from_api(e) == Failure::NotFound);
-            match track.filter(|_| known.is_ok() || missing) {
-                Some(track) => match memory.lrclib.better(track, known.as_ref().ok()).await {
-                    Some(found) => Ok(Answer::Lyrics(found)),
-                    None => known.map(Answer::Lyrics),
-                },
-                None => known.map(Answer::Lyrics),
-            }
-        }
+        Query::Lyrics(uri) => lyrics(client, uri, memory, |_| ()).await.map(Answer::Lyrics),
         Query::Credits(uri) => client.track_credits(uri).await.map(Answer::Credits),
         Query::TrackDetails(uri) => client.track_metadata(uri).await.map(|found| Answer::TrackDetails(Box::new(found))),
         Query::Shades(url) => {
@@ -664,6 +682,73 @@ pub fn local_time_zone() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gravify_api::{Transport, TransportRequest, TransportResponse};
+    use std::io::{Read, Write};
+
+    /// Knows one song, whose lyrics have times for lines.
+    struct OneSong;
+
+    #[async_trait::async_trait]
+    impl Transport for OneSong {
+        async fn send(&self, request: TransportRequest) -> Result<TransportResponse, ApiError> {
+            let body = if request.url.contains("/color-lyrics/") {
+                serde_json::json!({ "lyrics": { "syncType": "LINE_SYNCED", "lines": [
+                    { "startTimeMs": "1000", "words": "Paper boats" }
+                ] } })
+            } else {
+                serde_json::json!({ "data": { "tracks": [{
+                    "__typename": "Track", "uri": "spotify:track:t1", "name": "Paper Boats",
+                    "artists": { "items": [{ "uri": "spotify:artist:a1", "profile": { "name": "Mira" } }] },
+                    "albumOfTrack": { "uri": "spotify:album:b1", "name": "Record" },
+                    "duration": { "totalMilliseconds": 60_000 }, "playability": { "playable": true }
+                }] } })
+            };
+            let body = serde_json::to_vec(&body).unwrap();
+            let content_type = Some("application/json".into());
+            Ok(TransportResponse { status: 200, content_type, headers: Vec::new(), body })
+        }
+    }
+
+    #[test]
+    fn the_lyrics_of_spotify_do_not_wait_for_the_chosen_source() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/get", server.local_addr().unwrap());
+        // It answers only after the lyrics of Spotify have been handed over.
+        let (shown, wait) = std::sync::mpsc::channel::<()>();
+        let slow = std::thread::spawn(move || {
+            for first in [true, false] {
+                let (mut to, _) = server.accept().unwrap();
+                let _ = to.read(&mut [0; 4096]).unwrap();
+                if first {
+                    wait.recv_timeout(Duration::from_secs(5)).expect("the lyrics of Spotify came too late");
+                }
+                let body = r#"{"duration":60,"syncedLyrics":"[00:01.00]Paper boats, by others"}"#;
+                write!(to, "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len())
+                    .unwrap();
+            }
+        });
+        let client = SpotifyClient::new(Arc::new(OneSong));
+        let memory = Memory::default();
+        memory.lrclib.at(address);
+        memory.lrclib.on.store(true, Relaxed);
+        let run = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        for first in [true, false] {
+            memory.lrclib.first.store(first, Relaxed);
+            let early = Mutex::new(Vec::new());
+            let found = run.block_on(lyrics(&client, &Uri::track("t1"), &memory, |l| {
+                early.lock().unwrap().push(l.lines[0].words.to_string());
+                let _ = shown.send(());
+            }));
+            let words = found.unwrap().lines[0].words.to_string();
+            let early = early.into_inner().unwrap();
+            if first {
+                assert_eq!((early, &*words), (vec!["Paper boats".to_owned()], "Paper boats, by others"));
+            } else {
+                assert_eq!((early.len(), &*words), (0, "Paper boats"), "without the extension all is as before");
+            }
+        }
+        slow.join().unwrap();
+    }
 
     #[test]
     fn a_refused_question_waits_for_minutes() {

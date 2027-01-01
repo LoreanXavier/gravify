@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Muestra e
 {0} of music in the queue	{0} de música en la cola
 Volume percentage	Porcentaje de volumen
 The volume as a number beside its slider.	El volumen en cifras junto a su control.
+Lyrics and full screen extras	Extras para letras y pantalla completa
+Size of the lyrics	Tamaño de las letras
+Smaller lyrics	Letras más pequeñas
+Larger lyrics	Letras más grandes
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Opciones para la letra y la pantalla completa. Cuando está activado, las abre el botón junto al interruptor.
+Options	Opciones
+Timing of this song	Sincronización de esta canción
+Show the lyrics later	Mostrar la letra más tarde
+Show the lyrics earlier	Mostrar la letra antes
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Por encima de 0, la letra aparece antes. gravify lo recuerda para esta canción.
+Back to the usual timing	Volver a la sincronización normal
+Mode	Modo
+Synced	Sincronizada
+Karaoke	Karaoke
+One whole line at a time.	Una línea entera cada vez.
+Each word lights up when it is sung, if the lyrics have word times.	Cada palabra se ilumina al cantarse, si la letra tiene tiempos por palabra.
+This song has no word times, so whole lines light up.	Esta canción no tiene tiempos por palabra, así que se iluminan líneas enteras.
+Lyrics in full screen	Letra en pantalla completa
+As opened	Como se abrió
+Alignment	Alineación
+Left	Izquierda
+Center	Centro
+Right	Derecha
+Lyrics below the cover when the window is taller than wide	Letra debajo de la portada si la ventana es más alta que ancha
+These options don't change the classic lyrics.	Estas opciones no cambian la letra clásica.
+Around the lyrics	Alrededor de la letra
+Player bar	Barra del reproductor
+Always	Siempre
+When the mouse moves	Al mover el ratón
+Never	Nunca
+Buttons at the top	Botones de arriba
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape siempre sale de la pantalla completa. La página Extensiones recupera los botones.
+Name at the top left	Nombre arriba a la izquierda
+Album below the title	Álbum debajo del título
+Name and release date	Nombre y fecha
+The date is there if gravify has loaded it already.	La fecha aparece si gravify ya la ha cargado.
+Short title	Título corto
+Short album name	Nombre corto del álbum
+Short title of the next song	Título corto de la siguiente canción
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Omite añadidos como «(feat. …)» y «- Remastered».
+Clock	Reloj
+Next song	Siguiente canción
+Near the end	Cerca del final
+Before the end	Antes del final
+Show it later	Mostrar más tarde
+Show it earlier	Mostrar antes
+Start	Inicio
+Open full screen when gravify starts	Abrir la pantalla completa al iniciar gravify
+Reset to defaults	Restablecer valores
+The timing of your songs stays.	La sincronización de tus canciones se conserva.
+Behind the song	Detrás de la canción
+Colors of the cover	Colores de la portada
+Cover	Portada
+Picture of the artist	Imagen del artista
+One color	Un color
+Songs without a wide picture of their artist show the colors of the cover.	Las canciones sin una imagen ancha del artista muestran los colores de la portada.
+Less blur	Menos desenfoque
+More blur	Más desenfoque
+Darker	Más oscuro
+Brighter	Más claro
+A bright picture is darkened so that the text stays readable.	Una imagen clara se oscurece para que el texto se pueda leer.
+A light color is darkened so that the text stays readable.	Un color claro se oscurece para que el texto se pueda leer.
+Source	Fuente
+Source of the lyrics	Fuente de la letra
+The lyrics that Spotify has. Nobody else is asked.	La letra que tiene Spotify. No se consulta a nadie más.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB recibe el título, el artista, el álbum y la duración de la canción.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Mientras la extensión de letras y pantalla completa está activada, ella elige la fuente.
+Cover beside the lyrics	Portada junto a la letra
+Cover without lyrics	Portada sin letra
+Height of the cover	Altura de la portada
+Top	Arriba
+Middle	En medio
+Bottom	Abajo
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	Se consulta a LRCLIB por la canción que suena y la siguiente, y ve tu dirección de internet.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} no tiene nada igual de bueno para esta canción. Esta letra es de Spotify.
 Full release date	Fecha de lanzamiento completa
 The day an album came out instead of only the year.	El día en que salió un álbum en lugar de solo el año.
 Copy song info	Copiar información de la canción

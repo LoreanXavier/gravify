@@ -145,6 +145,8 @@ Spotify can change its service at any time. Parts of gravify can then stop worki
 **Only if you switch it on**
 
 - **Lyrics word by word:** `lrclib.net` gets the title, artist, album and length of the song.
+- **Another source of lyrics** (*Lyrics and full screen extras* on the Extensions page). If you choose LRCLIB,
+  `lrclib.net` gets the title, artist, album and length of the song that plays and the next one.
 - **Translation on your PC:** the language is downloaded once from Mozilla's files at `storage.googleapis.com`. The lyrics
   stay on your PC.
 - **Translation by an online service:** `api.mymemory.translated.net`, `api-free.deepl.com`, `api.deepl.com` or the

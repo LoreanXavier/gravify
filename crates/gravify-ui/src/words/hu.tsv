@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	A váról
 {0} of music in the queue	Zene a várólistán: {0}
 Volume percentage	Hangerő százalékban
 The volume as a number beside its slider.	A hangerő számmal a csúszka mellett.
+Lyrics and full screen extras	Extrák a dalszöveghez és a teljes képernyőhöz
+Size of the lyrics	A dalszöveg mérete
+Smaller lyrics	Kisebb dalszöveg
+Larger lyrics	Nagyobb dalszöveg
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Beállítások a dalszöveghez és a teljes képernyőhöz. Bekapcsolás után a kapcsoló melletti gomb nyitja meg őket.
+Options	Beállítási lehetőségek
+Timing of this song	A dal időzítése
+Show the lyrics later	Dalszöveg később
+Show the lyrics earlier	Dalszöveg korábban
+Above 0 the lyrics come earlier. gravify remembers it for this song.	0 felett a dalszöveg korábban jelenik meg. A gravify megjegyzi ennél a dalnál.
+Back to the usual timing	Vissza az eredeti időzítéshez
+Mode	Mód
+Synced	Szinkronizált
+Karaoke	Karaoke
+One whole line at a time.	Egyszerre egy teljes sor.
+Each word lights up when it is sung, if the lyrics have word times.	Minden szó felragyog, amikor éneklik, ha a dalszövegnek vannak szóidői.
+This song has no word times, so whole lines light up.	Ennek a dalnak nincsenek szóidői, ezért egész sorok ragyognak fel.
+Lyrics in full screen	Dalszöveg teljes képernyőn
+As opened	Ahogy megnyílt
+Alignment	Igazítás
+Left	Balra
+Center	Középre
+Right	Jobbra
+Lyrics below the cover when the window is taller than wide	Dalszöveg a borító alatt, ha az ablak magasabb, mint széles
+These options don't change the classic lyrics.	Ezek a beállítások nem változtatják meg a klasszikus dalszöveget.
+Around the lyrics	A dalszöveg körül
+Player bar	Lejátszósáv
+Always	Mindig
+When the mouse moves	Az egér mozgásakor
+Never	Soha
+Buttons at the top	Gombok felül
+Escape always leaves full screen. The Extensions page brings the buttons back.	Az Escape mindig kilép a teljes képernyőből. A gombokat a Bővítmények oldal hozza vissza.
+Name at the top left	Név a bal felső sarokban
+Album below the title	Album a cím alatt
+Name and release date	Név és megjelenés
+The date is there if gravify has loaded it already.	A dátum akkor látszik, ha a gravify már betöltötte.
+Short title	Rövid cím
+Short album name	Rövid albumnév
+Short title of the next song	A következő dal rövid címe
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Elhagyja az olyan kiegészítéseket, mint a „(feat. …)” és a „- Remastered”.
+Clock	Óra
+Next song	Következő dal
+Near the end	A vége felé
+Before the end	A vége előtt
+Show it later	Később jelenjen meg
+Show it earlier	Korábban jelenjen meg
+Start	Indítás
+Open full screen when gravify starts	Teljes képernyő a gravify indításakor
+Reset to defaults	Alapértékek visszaállítása
+The timing of your songs stays.	A dalaid időzítése megmarad.
+Behind the song	A dal mögött
+Colors of the cover	A borító színei
+Cover	Borító
+Picture of the artist	Az előadó képe
+One color	Egy szín
+Songs without a wide picture of their artist show the colors of the cover.	Ha nincs széles kép az előadóról, a borító színei látszanak.
+Less blur	Kisebb elmosás
+More blur	Nagyobb elmosás
+Darker	Sötétebb
+Brighter	Világosabb
+A bright picture is darkened so that the text stays readable.	A világos kép sötétebb lesz, hogy a szöveg olvasható maradjon.
+A light color is darkened so that the text stays readable.	A világos szín sötétebb lesz, hogy a szöveg olvasható maradjon.
+Source	Forrás
+Source of the lyrics	A dalszöveg forrása
+The lyrics that Spotify has. Nobody else is asked.	A Spotify dalszövege. Senki mást nem kérdez a gravify.
+LRCLIB receives the title, artist, album and length of the song.	Az LRCLIB megkapja a dal címét, előadóját, albumát és hosszát.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	Amíg a dalszöveg és teljes képernyő bővítmény be van kapcsolva, az választja a forrást.
+Cover beside the lyrics	Borító a dalszöveg mellett
+Cover without lyrics	Borító dalszöveg nélkül
+Height of the cover	A borító magassága
+Top	Fent
+Middle	Középen
+Bottom	Lent
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	Az LRCLIB a most szóló és a következő dalról kap kérdést, és látja az internetcímedet.
+{0} has nothing as good for this song. These lyrics are from Spotify.	A(z) {0} nem tud ugyanilyen jót ehhez a dalhoz. Ez a szöveg a Spotifytól van.
 Full release date	Teljes megjelenési dátum
 The day an album came out instead of only the year.	Az album megjelenésének napja, nem csak az éve.
 Copy song info	Dal adatainak másolása

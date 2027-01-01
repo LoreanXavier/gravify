@@ -4,6 +4,7 @@ mod lines;
 pub(crate) mod place;
 pub(crate) mod score;
 
+use crate::extensions::stage;
 use crate::pages::translation;
 use crate::theme;
 use crate::view::View;
@@ -31,14 +32,21 @@ impl Host {
     const CLOSED_TOP: f32 = 12.;
     const CLOSED_END: f32 = 16.;
     /// High enough for a line of two rows and the one after it.
-    pub(crate) const CLOSED: f32 = 216.;
-    fn size(self, area: Vec2) -> f32 {
-        match self {
+    const CLOSED: f32 = 216.;
+    /// What of that is around the lines.
+    pub(crate) const AROUND: f32 = 54.;
+    /// How high a closed card is. Larger lines need more rows too.
+    pub(crate) fn closed(scale: f32) -> f32 {
+        Self::AROUND + ((Self::CLOSED - Self::AROUND) * scale.max(1.).powi(2)).round()
+    }
+    /// It follows the place. `scale` is what the user wants on top of that.
+    fn size(self, area: Vec2, scale: f32) -> f32 {
+        let size = match self {
             Host::Stage => (area.x * 0.055).min(area.y * 0.075).clamp(20., 60.),
             Host::Card { .. } => (area.x * 0.08).clamp(18., 26.),
             Host::Mini => (area.x * 0.07).min(area.y * 0.1).clamp(15., 26.),
-        }
-        .round()
+        };
+        (size * scale).round()
     }
     fn scrolls(self) -> bool {
         self != Host::Card { open: false }
@@ -85,15 +93,20 @@ pub(crate) fn page(ui: &mut Ui, v: &mut View, host: Host, colors: [Color; 2]) {
         }
         gravify_state::View::Ready(words) if !words.lines.is_empty() => {
             if words.lines.iter().all(|l| score::is_pause(&l.words)) {
-                return say(ui, v, "Instrumental", "lyrics-instrumental", ink);
-            }
-            // The button below stands on the lines, not after them.
-            ui.in_rect("lines", area, |ui| lines(ui, v, track, words, host, colors));
-            if host == Host::Stage {
-                translation::pill(ui, v, track, words);
+                say(ui, v, "Instrumental", "lyrics-instrumental", ink);
+            } else {
+                // The button below stands on the lines, not after them.
+                ui.in_rect("lines", area, |ui| lines(ui, v, track, words, host, colors));
+                if host == Host::Stage {
+                    translation::pill(ui, v, track, words);
+                }
             }
         }
         _ => say(ui, v, "Looks like we don't have the lyrics for this song.", "lyrics-unavailable", ink),
+    }
+    if host == Host::Stage {
+        // Without lyrics too: another source may have them.
+        stage::controls(ui, v, track, v.app.store.lyrics.view(&track.uri).ready());
     }
 }
 

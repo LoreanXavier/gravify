@@ -1566,6 +1566,81 @@ Shows at the top of the queue for how long the songs in it still play.	Visar öv
 {0} of music in the queue	{0} musik i kön
 Volume percentage	Volym i procent
 The volume as a number beside its slider.	Volymen som en siffra bredvid reglaget.
+Lyrics and full screen extras	Extra för låttexter och helskärm
+Size of the lyrics	Låttexternas storlek
+Smaller lyrics	Mindre låttext
+Larger lyrics	Större låttext
+Options for the lyrics and for full screen. Once this is on, the button beside the switch opens them.	Alternativ för låttexter och helskärm. När det här är på öppnar knappen bredvid reglaget dem.
+Options	Alternativ
+Timing of this song	Timing för den här låten
+Show the lyrics later	Visa låttexten senare
+Show the lyrics earlier	Visa låttexten tidigare
+Above 0 the lyrics come earlier. gravify remembers it for this song.	Över 0 kommer låttexten tidigare. gravify minns det för den här låten.
+Back to the usual timing	Tillbaka till vanlig timing
+Mode	Läge
+Synced	Synkad
+Karaoke	Karaoke
+One whole line at a time.	En hel rad i taget.
+Each word lights up when it is sung, if the lyrics have word times.	Varje ord lyser upp när det sjungs, om låttexten har ordtider.
+This song has no word times, so whole lines light up.	Den här låten har inga ordtider, så hela rader lyser upp.
+Lyrics in full screen	Låttext i helskärm
+As opened	Som öppnat
+Alignment	Justering
+Left	Vänster
+Center	Mitten
+Right	Höger
+Lyrics below the cover when the window is taller than wide	Låttext under omslaget när fönstret är högre än brett
+These options don't change the classic lyrics.	De här alternativen ändrar inte de klassiska låttexterna.
+Around the lyrics	Runt låttexten
+Player bar	Spelarfält
+Always	Alltid
+When the mouse moves	När musen rörs
+Never	Aldrig
+Buttons at the top	Knappar högst upp
+Escape always leaves full screen. The Extensions page brings the buttons back.	Escape lämnar alltid helskärm. Sidan Tillägg tar tillbaka knapparna.
+Name at the top left	Namn uppe till vänster
+Album below the title	Album under titeln
+Name and release date	Namn och utgivningsdag
+The date is there if gravify has loaded it already.	Datumet visas om gravify redan har hämtat det.
+Short title	Kort titel
+Short album name	Kort albumnamn
+Short title of the next song	Kort titel på nästa låt
+Leaves out additions such as “(feat. …)” and “- Remastered”.	Utelämnar tillägg som ”(feat. …)” och ”- Remastered”.
+Clock	Klocka
+Next song	Nästa låt
+Near the end	Mot slutet
+Before the end	Före slutet
+Show it later	Visa senare
+Show it earlier	Visa tidigare
+Start	Start
+Open full screen when gravify starts	Öppna helskärm när gravify startar
+Reset to defaults	Återställ standard
+The timing of your songs stays.	Timingen för dina låtar behålls.
+Behind the song	Bakom låten
+Colors of the cover	Omslagets färger
+Cover	Omslag
+Picture of the artist	Bild på artisten
+One color	En färg
+Songs without a wide picture of their artist show the colors of the cover.	Låtar utan en bred bild på artisten visar omslagets färger.
+Less blur	Mindre oskärpa
+More blur	Mer oskärpa
+Darker	Mörkare
+Brighter	Ljusare
+A bright picture is darkened so that the text stays readable.	En ljus bild görs mörkare så att texten går att läsa.
+A light color is darkened so that the text stays readable.	En ljus färg görs mörkare så att texten går att läsa.
+Source	Källa
+Source of the lyrics	Källa till låttexten
+The lyrics that Spotify has. Nobody else is asked.	Texten som Spotify har. Ingen annan tillfrågas.
+LRCLIB receives the title, artist, album and length of the song.	LRCLIB får låtens titel, artist, album och längd.
+“Lyrics and full screen extras” chooses the source of the lyrics while it is on.	När tillägget för låttexter och helskärm är på väljer det källan.
+Cover beside the lyrics	Omslag bredvid texten
+Cover without lyrics	Omslag utan text
+Height of the cover	Omslagets höjd
+Top	Överst
+Middle	Mitten
+Bottom	Nederst
+LRCLIB is asked for the song that plays and the next one, and it sees your internet address.	LRCLIB tillfrågas om låten som spelas och nästa låt, och ser din internetadress.
+{0} has nothing as good for this song. These lyrics are from Spotify.	{0} har inget lika bra för den här låten. Den här texten kommer från Spotify.
 Full release date	Fullständigt släppdatum
 The day an album came out instead of only the year.	Dagen ett album kom ut i stället för bara året.
 Copy song info	Kopiera låtinfo

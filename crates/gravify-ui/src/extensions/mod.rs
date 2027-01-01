@@ -7,6 +7,7 @@ pub(crate) mod numbers;
 mod page;
 mod palette;
 pub(crate) mod song;
+pub(crate) mod stage;
 use crate::{
     menus::Subject,
     widgets::{self, Entry},

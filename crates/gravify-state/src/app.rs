@@ -1266,8 +1266,11 @@ impl App {
                 }
                 self.online = online;
             }
-            Event::Seed(query, answer) => {
+            Event::Seed(query, mut answer) => {
                 if self.may_fetch() {
+                    if let Answer::Lyrics(l) = &mut answer {
+                        crate::translation::name_language(l);
+                    }
                     self.store.seed(&query, answer, now);
                 }
             }
@@ -1315,10 +1318,10 @@ impl App {
                     }
                     let mut answer = answer;
                     if let (Query::Lyrics(uri), Ok(Answer::Lyrics(l))) = (&query, &mut answer) {
-                        if crate::translation::language(l.language.as_deref().unwrap_or("")).is_empty() {
-                            l.language = Some(crate::translation::detect(l).into());
-                        }
-                        if self.translation.track.as_ref() == Some(uri) {
+                        crate::translation::name_language(l);
+                        // The same ones can have been there early, and somebody translates them already.
+                        let new = self.store.lyrics.view(uri).ready().is_none_or(|old| old != l);
+                        if new && self.translation.track.as_ref() == Some(uri) {
                             self.translation.cancel(&mut out);
                         }
                     }

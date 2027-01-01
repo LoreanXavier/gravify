@@ -2,6 +2,7 @@
 //! other languages with long words or letters of their own, nothing of ours may be cut or lie on something else.
 use gravify_lab::{Lab, Setup, Step, Target};
 use gravify_model::Uri;
+use gravify_state::builtin::{Background, Change as BuiltInChange, StageSet};
 use gravify_state::settings::{Language, Renewal};
 use gravify_state::{Action, Change, Dialog, RightPanel, Setting};
 use gravify_ui::words;
@@ -291,7 +292,28 @@ fn panels(language: Language) {
         lab.wait(250);
         english(&lab, "settings of the miniplayer", &mut out);
     }
+    stage_options(language, &mut out);
     assert!(out.is_empty(), "{out:#?}");
+}
+
+/// The panel with the options of the extras, over the big player.
+fn stage_options(language: Language, out: &mut BTreeSet<String>) {
+    let mut lab = lab(language, "/album/x", None, (1440, 900));
+    lab.built_in("stage-extras", true).unwrap();
+    lab.cinema_lyrics();
+    lab.step(&Step::Click(Target::Name("cinema-options".into()))).unwrap();
+    lab.wait(400);
+    let panel = lab.outcome().elements.iter().find(|e| e.name == "stage-options").expect("the panel is open").rect;
+    for turned in 0..18 {
+        // Each background has rows of its own.
+        let background = [Background::Solid, Background::Cover, Background::Artist][turned % 3];
+        lab.act(Action::Set(Setting::BuiltIn(BuiltInChange::Stage(StageSet::Background(background)))));
+        lab.wait(50);
+        english(&lab, "options of the extras", out);
+        lab.step(&Step::Hover(Target::At(panel[0] + 6., panel[1] + panel[3] / 2.))).unwrap();
+        lab.step(&Step::Wheel(2.)).unwrap();
+        lab.wait(250);
+    }
 }
 
 fn dialogs(language: Language) {

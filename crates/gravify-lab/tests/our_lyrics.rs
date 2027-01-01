@@ -1,7 +1,8 @@
 //! Our place for lyrics: how it opens, what it follows, and that it rests. All lyrics here are invented.
 use gravify_lab::{fake, Lab, Setup, Step, Target};
 use gravify_model::{ImageSet, LyricLine, LyricSyllable, Lyrics, LyricsSyncType, PlaylistItemContent, Uri};
-use gravify_state::{Answer, Device, Effect, Event, Failure, RightPanel};
+use gravify_state::builtin::{BuiltIn, Change, StageSet};
+use gravify_state::{Action, Answer, Device, Effect, Event, Failure, RightPanel, Setting};
 use rust_glass::input::{Event as Input, Key};
 
 fn name(s: &str) -> Target {
@@ -632,6 +633,113 @@ fn without_a_song_the_message_stands_in_the_middle() {
         assert!(!shown(&l, "lyrics-cover"));
         assert_eq!(at(&l, "lyrics-nothing"), at(&l, "lyrics-page"), "{width}x{height}");
     }
+}
+
+fn sized(l: &mut Lab, percent: u8, on: bool) {
+    l.act(Action::Set(Setting::BuiltIn(Change::Stage(StageSet::Size(percent)))));
+    l.built_in(BuiltIn::StageExtras.key(), on).unwrap();
+}
+const PLACES: [&str; 5] = ["stage", "full screen", "closed card", "open card", "miniplayer"];
+/// A place with lyrics, at the third line of [`every_four`].
+fn place(which: &str, percent: u8, on: bool) -> Lab {
+    let mut l = match which {
+        "miniplayer" => {
+            let mini = Setup { page: "/miniplayer/lyrics".into(), width: 300, height: 300, ..Default::default() };
+            Lab::new(&mini).unwrap()
+        }
+        "closed card" | "open card" => {
+            Lab::new(&Setup { right: Some(RightPanel::NowPlaying), height: 1200, ..Default::default() }).unwrap()
+        }
+        _ => lab(1440, 900),
+    };
+    sized(&mut l, percent, on);
+    // One row at every size, so that its height says how large the letters are.
+    give(&mut l, every_four(&["Oh"]));
+    play_at(&mut l, 10_500, false);
+    match which {
+        "stage" => click(&mut l, "lyrics-button"),
+        "full screen" => {
+            click(&mut l, "lyrics-button");
+            l.wait(900);
+            click(&mut l, "cinema-fullscreen");
+            // Away from the lyrics, whose controls come with the pointer.
+            l.step(&Step::Hover(Target::At(420., 895.))).unwrap();
+        }
+        "open card" => {
+            l.step(&Step::Hover(name("lyrics-npv-section"))).unwrap();
+            click(&mut l, "Show more");
+        }
+        _ => {}
+    }
+    l.wait(1500);
+    l
+}
+
+#[test]
+fn the_size_of_the_lyrics_counts_in_every_place() {
+    for which in PLACES {
+        let height = |percent| at(&place(which, percent, true), "lyrics-active-line").expect(which)[3];
+        let usual = height(100);
+        for percent in [70, 150] {
+            let (now, wanted) = (height(percent), usual * f32::from(percent) / 100.);
+            assert!((now - wanted).abs() <= 2., "{which} at {percent}: {now} instead of {wanted}");
+        }
+    }
+}
+
+#[test]
+fn while_the_extras_are_off_or_at_the_usual_size_every_place_looks_as_before() {
+    for which in PLACES {
+        // Only the button with the options is new. It stands where nothing was.
+        let button = at(&place(which, 100, true), "cinema-options").unwrap_or_default().map(|x| x as usize);
+        let look = |percent, on| {
+            let mut l = place(which, percent, on);
+            let (width, mut all) = (l.app().panels.window() as usize, l.pixels());
+            for y in button[1]..button[1] + button[3] {
+                all[(y * width + button[0]) * 4..(y * width + button[0] + button[2]) * 4].fill(0);
+            }
+            all
+        };
+        let before = look(100, false);
+        assert!(before == look(150, false), "{which}: a size that was chosen before it was switched off");
+        assert!(before == look(100, true), "{which}: the usual size");
+        assert!(before != look(150, true), "{which}: the pictures show no lyrics");
+    }
+}
+
+#[test]
+fn the_classic_lyrics_keep_their_size() {
+    let look = |on| {
+        let mut l = lab(1440, 900);
+        l.classic_lyrics();
+        sized(&mut l, 150, on);
+        open(&mut l, every_four(&BOATS), 42_500, false);
+        all(&l, "lyrics-line")
+    };
+    assert!(!look(false).is_empty());
+    assert_eq!(look(true), look(false));
+}
+
+/// Larger lines have more rows, and the next one would be below the edge.
+#[test]
+fn a_closed_card_shows_the_next_line_at_every_size() {
+    let mut l = Lab::new(&Setup { right: Some(RightPanel::NowPlaying), height: 1200, ..Default::default() }).unwrap();
+    give(&mut l, every_four(&BOATS));
+    let mut seen = Vec::new();
+    for percent in [100, 70, 80, 90, 110, 120, 130, 140, 150] {
+        sized(&mut l, percent, true);
+        // The last text is longer than the card at the usual size already.
+        for i in 0..5 {
+            play_at(&mut l, 26_500 + i * 4000, false);
+            l.wait(900);
+            let card = at(&l, "lyrics-npv-section").unwrap();
+            let sung = at(&l, "lyrics-active-line").unwrap();
+            let next = all(&l, "lyrics-line").into_iter().find(|a| a[1] > sung[1] + 1.).map_or(f32::MAX, |a| a[1]);
+            let room = card[1] + card[3] - 24. - next;
+            seen.push((percent, i, card[3], sung[3], room));
+        }
+    }
+    assert!(seen.iter().all(|(.., room)| *room > 20.), "{seen:#?}");
 }
 
 /// A line ends and the next one comes while the window is smaller than anything can stand in.
