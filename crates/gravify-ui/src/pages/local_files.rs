@@ -12,7 +12,7 @@ use rust_glass::prelude::*;
 
 pub fn draw(ui: &mut Ui, v: &mut View) {
     let title = t("Local Files");
-    let uri = Uri::parse("spotify:collection:local-files").expect("the address of a collection");
+    let uri = Uri::parse(gravify_model::uri::LOCAL_FILES_URI).expect("the address of a collection");
     let query = Query::Collection(Collection::Local, 0);
     let data = v.app.store.collections.view(&Collection::Local);
     v.mark(ui, "local-files-page", ui.available());

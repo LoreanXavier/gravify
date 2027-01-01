@@ -784,9 +784,12 @@ fn track_rows_music_pages_and_menus_walk() {
 fn extra_interaction_parity_walks() {
     // L51: clicking Local Files and Your Episodes in the sidebar opens those collections
     let mut lib = page("/home");
-    click(&mut lib, "library-item#7");
+    lib.act(Action::Set(gravify_state::Setting::Switch(gravify_state::settings::Switch::LocalFiles, true)));
+    lib.wait(600);
+    // Below the two that are pinned. The others stand one further down.
+    click(&mut lib, "library-item#2");
     assert_eq!(lib.app().page().route, Route::LocalFiles);
-    click(&mut lib, "library-item#8");
+    click(&mut lib, "library-item#9");
     assert_eq!(lib.app().page().route, Route::YourEpisodes);
 
     // M3: Enter and Space both carry out the active menu entry and close the menu

@@ -71,7 +71,7 @@ Tests of the page itself are in `crates/gravify-lab/tests/settings.rs`; "lab" be
 
 | Row | Promise | Before | Kept by | Proof | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| Local audio files | in the library, and they play | listed, but silent and without names while playing | `crates/gravify-runtime/src/local.rs:95`, `crates/gravify-engine/src/source.rs:102`, `borrowed/rustify-player/src/lib.rs:56` | runtime `local_files_follow_the_settings_and_ask_nobody`; engine `the_songs_of_this_pc_are_a_list_with_names_…`; rustify-audio `files_of_the_listener_play_…` (MP3, MP4, Ogg, FLAC); rustify-player `songs_of_this_pc_play_and_follow_others` | fixed |
+| Local audio files | in the library, and they play | listed, but silent and without names while playing; until 0.9.2 the library had no row for the list | `crates/gravify-runtime/src/local.rs:95`, `crates/gravify-engine/src/source.rs:102`, `borrowed/rustify-player/src/lib.rs:56` | runtime `local_files_follow_the_settings_and_ask_nobody`; engine `the_songs_of_this_pc_are_a_list_with_names_…`; rustify-audio `files_of_the_listener_play_…` (MP3, MP4, Ogg, FLAC); rustify-player `songs_of_this_pc_play_and_follow_others` | fixed |
 | Show songs from: add, switches | those folders | works | `crates/gravify-runtime/src/settings.rs:327` | the same runtime test; lab `i11_…` | works |
 | Import | opens the page | works | `crates/gravify-ui/src/pages/settings.rs:336` | lab `links_in_the_text_open_the_browser` | works |
 | Allow explicit content | songs are passed over | works | `crates/gravify-app/src/host.rs:348`, `crates/gravify-ui/src/widgets/tracks.rs:828` | engine `explicit_songs_are_passed_over_while_they_are_turned_off` and four more; lab `i12_…` | works |

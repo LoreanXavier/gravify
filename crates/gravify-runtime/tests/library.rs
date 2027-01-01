@@ -190,3 +190,34 @@ async fn move_into_folder_and_reorder_pins_without_toggling_membership() {
     assert!(restored.handle(Event::Changed(unpin, Ok(None)), 0.).contains(&Effect::SavePanels));
     assert_eq!(&*restored.panels.library.pin_order, &[anchor]);
 }
+
+/// The server knows nothing of them. Its later pages begin one row earlier, so that none is lost or there twice.
+#[tokio::test]
+async fn the_songs_on_this_pc_are_a_row_below_the_pinned_ones() {
+    let places = |view: LibraryView, answers| async move {
+        let (_dir, client) = fixture(answers);
+        let (mut rows, mut total) = (Vec::new(), 0);
+        for offset in [0, 50] {
+            let query = Query::Library(view.clone(), offset);
+            let answer = fetch::fetch(&client, &query, "UTC", &Default::default(), &Default::default()).await.unwrap();
+            let Answer::Library(list) = answer else { panic!() };
+            rows.extend(list.items.iter().map(|i| i.name.to_string()));
+            total = list.total_count;
+            if total <= 50 {
+                break;
+            }
+        }
+        (rows, total)
+    };
+    let expected = |total: usize| {
+        let mut all: Vec<_> = (0..total).map(|i| i.to_string()).collect();
+        all.insert(total.min(2), "Local Files".into());
+        (all, total as u64 + 1)
+    };
+    let view = LibraryView { order: LibrarySortOrder::Alphabetical, local: true, ..Default::default() };
+    let answers = vec![page(0, 49, 73, Value::Null), page(49, 50, 73, Value::Null)];
+    assert_eq!(places(view.clone(), answers).await, expected(73));
+    for few in [0, 1, 9, 49] {
+        assert_eq!(places(view.clone(), vec![page(0, 49, few, Value::Null)]).await, expected(few), "{few}");
+    }
+}

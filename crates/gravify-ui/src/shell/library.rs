@@ -226,7 +226,12 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
     let folder = sidebar.folder();
     let filters = saved.filters(folder.as_ref()).to_vec();
     let (order, reversed) = saved.sort(filters.first().copied());
+    let local = v.app.settings.show_local_files
+        && folder.is_none()
+        && matches!(filters[..], [] | [Filter::Playlists])
+        && t("Local Files").to_lowercase().contains(&sidebar.search.trim().to_lowercase());
     let key = LibraryView {
+        local,
         filters,
         order,
         reversed,

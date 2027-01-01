@@ -10,8 +10,8 @@ use gravify_api::genres::Genre;
 use gravify_api::traits::Identity;
 use gravify_api::{ApiError, SpotifyClient};
 use gravify_model::{
-    Album, ArtistSaved, Audiobook, EntityCard, LibraryQuery, Lyrics, Page, PageCursor, PlaylistItemContent, SearchTab,
-    Show, Uri, UriKind,
+    uri::LOCAL_FILES_URI, Album, ArtistSaved, Audiobook, EntityCard, LibraryItem, LibraryItemKind, LibraryPage,
+    LibraryQuery, Lyrics, Page, PageCursor, PlaylistItemContent, SearchTab, Show, Uri, UriKind,
 };
 use gravify_state::feeds::Collection;
 use gravify_state::music::Tag;
@@ -126,6 +126,25 @@ fn library_query(view: &LibraryView, page: PageCursor) -> LibraryQuery {
         expanded_folders: view.expanded.to_vec(),
         cursor: page,
     }
+}
+
+/// The songs on this PC are a row below the pinned ones. The server counts without it.
+fn add_local_files(page: &mut LibraryPage, here: bool) {
+    page.total_count += 1;
+    if !here {
+        return;
+    }
+    let rows = &page.items;
+    let pinned = rows.iter().take_while(|i| i.pinned || i.folder_depth > 0).count();
+    // A folder that goes on in the next page is not cut in two.
+    let at = if pinned == rows.len() && rows.last().is_some_and(|i| i.folder_depth > 0) { 0 } else { pinned };
+    let row = LibraryItem {
+        uri: Uri::parse(LOCAL_FILES_URI).expect("the address of a collection"),
+        kind: LibraryItemKind::Other,
+        name: "Local Files".into(),
+        ..LibraryItem::default()
+    };
+    page.items.insert(at, row);
 }
 
 async fn activity(client: &SpotifyClient) -> Result<Answer, ApiError> {
@@ -460,13 +479,19 @@ pub async fn fetch(
             Ok(Answer::Taste(client.excluded_from_taste(&me).await?.into_iter().collect()))
         }
         Query::Library(view, offset) => {
-            let query = library_query(view, cursor(*offset, limit));
+            // The row of this PC is in the first page. All rows of the server after that page stand one further down.
+            let own = usize::from(view.local);
+            let places = if *offset == 0 { cursor(0, limit - own) } else { cursor(offset - own, limit) };
+            let query = library_query(view, places);
             let mut page = client.ordered_library(&query, view.reversed, &view.pin_order).await?;
             if page.items.iter().any(|i| i.incomplete && i.uri.kind() == UriKind::Playlist) {
                 // Another service knows the playlists too, by name and owner. Without it the rows stay as they are.
                 if let Ok(me) = resolve_username(client, account).await {
                     memory.destinations.name(client, &me, &mut page.items).await;
                 }
+            }
+            if view.local {
+                add_local_files(&mut page, *offset == 0);
             }
             Ok(Answer::Library(page))
         }

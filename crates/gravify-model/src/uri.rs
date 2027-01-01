@@ -11,6 +11,9 @@ pub const LIKED_SONGS_URI: &str = "spotify:collection:tracks";
 /// Canonical URI for Your Episodes in Spotify's client model.
 pub const YOUR_EPISODES_URI: &str = "spotify:collection:your-episodes";
 
+/// The songs in the folders of the settings. Only this PC knows them.
+pub const LOCAL_FILES_URI: &str = "spotify:collection:local-files";
+
 /// Classification of a Spotify URI.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum UriKind {
@@ -266,6 +269,10 @@ impl Uri {
 
     pub fn is_your_episodes(&self) -> bool {
         self.as_str() == YOUR_EPISODES_URI || self.as_str().ends_with(":collection:your-episodes")
+    }
+
+    pub fn is_local_files(&self) -> bool {
+        self.as_str() == LOCAL_FILES_URI
     }
 
     pub fn is_playable_item(&self) -> bool {

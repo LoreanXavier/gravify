@@ -274,14 +274,6 @@ fn library_item(i: usize) -> LibraryItem {
                 ..Default::default()
             },
         ),
-        (7, _) => (
-            Other,
-            EntityCard {
-                uri: Uri::parse("spotify:collection:local-files").unwrap(),
-                title: "Local Files".into(),
-                ..Default::default()
-            },
-        ),
         (8, _) => (
             YourEpisodes,
             EntityCard {
@@ -434,6 +426,13 @@ fn library_level(
     if view.reversed && view.order == LibrarySortOrder::Recents {
         let start = items.partition_point(|i| i.pinned);
         items[start..].reverse();
+    }
+    if view.local && depth == 0 {
+        let at = items.partition_point(|i| i.pinned);
+        let uri = Uri::parse(gravify_model::uri::LOCAL_FILES_URI).unwrap();
+        let row =
+            LibraryItem { uri, kind: LibraryItemKind::Other, name: "Local Files".into(), ..LibraryItem::default() };
+        items.insert(at, row);
     }
     for mut item in items {
         item.folder_depth = depth;

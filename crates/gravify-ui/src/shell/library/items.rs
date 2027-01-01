@@ -499,7 +499,7 @@ pub(super) fn route(item: &Item) -> Option<Route> {
     match item.kind {
         Kind::LikedSongs => Some(Route::LikedSongs),
         Kind::YourEpisodes => Some(Route::YourEpisodes),
-        _ if item.uri.as_str() == "spotify:collection:local-files" => Some(Route::LocalFiles),
+        _ if item.uri.is_local_files() => Some(Route::LocalFiles),
         _ if item.uri.kind() == UriKind::Author => Some(Route::Author(item.uri.id().into())),
         _ => Route::of(&item.uri),
     }
@@ -515,6 +515,7 @@ fn kind(item: &Item) -> &'static str {
         Kind::Audiobook => "Audiobook",
         Kind::Episode => "Episode",
         Kind::Other if item.uri.kind() == UriKind::Author => "Author",
+        Kind::Other if item.uri.is_local_files() => "Playlist",
         Kind::Other => "",
     })
 }
@@ -533,6 +534,7 @@ fn shows_kind(item: &Item, filter: Option<Filter>, compact: bool) -> bool {
         Kind::Show => filter != Some(Filter::PodcastsAndShows),
         Kind::Audiobook => filter != Some(Filter::Audiobooks),
         Kind::Other if item.uri.kind() == UriKind::Author => filter != Some(Filter::Authors),
+        Kind::Other if item.uri.is_local_files() => filter != Some(Filter::Playlists),
         Kind::Episode | Kind::Other => true,
     }
 }
@@ -542,7 +544,11 @@ fn name(item: &Item) -> &str {
 }
 
 fn subtitle(app: &gravify_state::App, item: &Item, filter: Option<Filter>) -> String {
-    let songs = (item.kind == Kind::LikedSongs).then(|| app.store.liked_songs()).flatten();
+    let songs = match item.kind {
+        Kind::LikedSongs => app.store.liked_songs(),
+        Kind::Other if item.uri.is_local_files() => app.store.local_songs(),
+        _ => None,
+    };
     second_line(item, filter, songs.or(item.count))
 }
 

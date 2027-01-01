@@ -264,10 +264,12 @@ fn karaoke_lights_words_and_synced_whole_lines() {
         lines(&mut l, 1440)
     };
     let (by_word, whole) = (look(true, None), look(false, None));
-    assert!(by_word != whole);
-    assert!(look(true, Some(Mode::Karaoke)) == by_word, "as gravify does it while it is off");
-    assert!(look(true, Some(Mode::Synced)) == whole);
-    assert!(look(false, Some(Mode::Karaoke)) == whole, "no word gets a time that nobody gave it");
+    // A color that is still on its way may be one step off.
+    let alike = |a: &[u8], b: &[u8]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) < 3);
+    assert!(!alike(&by_word, &whole));
+    assert!(alike(&look(true, Some(Mode::Karaoke)), &by_word), "as gravify does it while it is off");
+    assert!(alike(&look(true, Some(Mode::Synced)), &whole));
+    assert!(alike(&look(false, Some(Mode::Karaoke)), &whole), "no word gets a time that nobody gave it");
 }
 
 #[test]

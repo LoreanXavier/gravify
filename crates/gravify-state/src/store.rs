@@ -239,6 +239,8 @@ pub struct LibraryView {
     pub text: Text,
     pub folder: Option<Uri>,
     pub expanded: crate::library::Expanded,
+    /// With the row of the songs on this PC, which the server does not know.
+    pub local: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1159,7 +1161,7 @@ impl Store {
                 if let Ok(found) = &mut part {
                     lacks = self.library_known.complete(&mut found.items);
                     self.release_kinds.put_on(&mut found.items);
-                    if lacks && found.items.is_empty() {
+                    if lacks && found.items.iter().all(|i| i.uri.is_local_files()) {
                         // An empty page would be the end of the list.
                         part = Err(Failure::Other);
                     }
@@ -1387,6 +1389,11 @@ impl Store {
     /// knows this number shows it instead.
     pub fn liked_songs(&self) -> Option<u64> {
         self.liked.view(&()).ready().map(|list| list.rows.len() as u64)
+    }
+
+    /// How many songs the page of Local Files has, once it was open.
+    pub fn local_songs(&self) -> Option<u64> {
+        self.collections.view(&crate::feeds::Collection::Local).ready().map(|list| list.rows.len() as u64)
     }
 
     /// Whether one of the own playlists has it.

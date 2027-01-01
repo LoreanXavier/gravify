@@ -36,6 +36,9 @@ struct SnapshotFile {
     /// The folders whose playlists are among the rows.
     #[serde(default)]
     library_expanded: Vec<Uri>,
+    /// The songs on this PC are one of the rows.
+    #[serde(default)]
+    library_local: bool,
     #[serde(default)]
     library: Option<LibraryPage>,
 }
@@ -80,6 +83,7 @@ impl StartupCache {
                 reversed: file.library_reversed,
                 pin_order: file.library_pin_order.clone().into(),
                 expanded: file.library_expanded.clone().into(),
+                local: file.library_local,
                 ..Default::default()
             };
             (view, page)
@@ -120,6 +124,7 @@ impl StartupCache {
             file.library_reversed = view.reversed;
             file.library_pin_order = view.pin_order.to_vec();
             file.library_expanded = view.expanded.to_vec();
+            file.library_local = view.local;
             // The page does not say what kind of release an album is. That was asked for on the side last time.
             let before = file.library.take().map(|page| page.items).unwrap_or_default();
             if odd > 0 {
@@ -222,6 +227,7 @@ fn new_file(account: String) -> SnapshotFile {
         library_reversed: false,
         library_pin_order: Vec::new(),
         library_expanded: Vec::new(),
+        library_local: false,
         library: None,
     }
 }
@@ -263,7 +269,8 @@ mod tests {
     fn what_was_shown_last_is_known_at_the_next_start_and_only_to_the_same_account() {
         let dir = tempfile::tempdir().unwrap();
         let start = || StartupCache::in_dir(dir.path());
-        let view = LibraryView { order: LibrarySortOrder::Alphabetical, reversed: true, ..Default::default() };
+        let order = LibrarySortOrder::Alphabetical;
+        let view = LibraryView { order, reversed: true, local: true, ..Default::default() };
         let items = vec![LibraryItem { name: "Mix".into(), ..Default::default() }];
         let page = LibraryPage { items, total_count: 1, ..Default::default() };
 

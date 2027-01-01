@@ -119,7 +119,7 @@ pub fn called<'a>(list: &gravify_model::Uri, name: &'a str) -> &'a str {
         t("Liked Songs")
     } else if list.is_your_episodes() {
         t("Your Episodes")
-    } else if list.as_str() == "spotify:collection:local-files" {
+    } else if list.is_local_files() {
         t("Local Files")
     } else {
         name

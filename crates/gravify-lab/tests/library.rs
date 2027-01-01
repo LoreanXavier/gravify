@@ -1,5 +1,6 @@
 use gravify_lab::{Lab, Setup, Step, Target};
 use gravify_model::{LibraryFilter as Filter, LibrarySortOrder as Sort, Uri};
+use gravify_state::settings::Switch;
 use gravify_state::{app::Dialog, library::Layout, Action, Change, Command, Effect, LeftState, Route, Setting};
 use gravify_ui::rust_glass::paint::Painted;
 
@@ -22,6 +23,12 @@ fn found(lab: &Lab, label: &str) -> bool {
 }
 fn bounds(lab: &Lab, label: &str) -> [f32; 4] {
     lab.outcome().elements.into_iter().find(|e| e.name == label).unwrap().rect
+}
+
+fn local_row(lab: &Lab) -> bool {
+    let grid = bounds(lab, "library-grid");
+    let inside = |m: &gravify_ui::rust_glass::paint::Mark| m.rect.max.x <= grid[0] + grid[2];
+    lab.painted().iter().any(|m| matches!(&m.what, Painted::Text(text) if &**text == "Local Files") && inside(m))
 }
 
 #[test]
@@ -387,8 +394,38 @@ fn l50_liked_songs_has_queue_and_local_files_has_no_menu() {
     let mut lab = Lab::new(&Setup::default()).unwrap();
     walk(&mut lab, &[Step::RightClick(name("library-item"))]);
     assert!(found(&lab, "menu-item: Add to queue"));
-    walk(&mut lab, &[key("Escape"), Step::RightClick(name("library-item#7"))]);
+    lab.act(Action::Set(Setting::Switch(Switch::LocalFiles, true)));
+    walk(&mut lab, &[key("Escape"), Step::Wait(600), Step::RightClick(name("library-item#2"))]);
     assert!(!found(&lab, "context-menu"));
+}
+
+#[test]
+fn the_songs_on_this_pc_are_a_row_of_the_library_while_the_setting_is_on() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    let set = |lab: &mut Lab, on| {
+        lab.act(Action::Set(Setting::Switch(Switch::LocalFiles, on)));
+        lab.wait(600);
+    };
+    assert!(!local_row(&lab));
+    set(&mut lab, true);
+    assert!(local_row(&lab));
+    walk(&mut lab, &[click("library-item#2"), Step::Wait(600)]);
+    assert_eq!(lab.app().page().route, Route::LocalFiles);
+    assert!(found(&lab, "local-files-page"));
+    lab.act(Action::Go(Route::Settings.into()));
+    lab.wait(600);
+
+    let filter = |lab: &mut Lab, filters: &[Filter]| {
+        lab.act(Action::Library(gravify_state::library::Choice::Filter(None, filters.to_vec())));
+        lab.wait(600);
+        local_row(lab)
+    };
+    assert!(filter(&mut lab, &[Filter::Playlists]));
+    assert!(!filter(&mut lab, &[Filter::Playlists, Filter::ByYou]));
+    assert!(!filter(&mut lab, &[Filter::Albums]));
+    assert!(filter(&mut lab, &[]));
+    set(&mut lab, false);
+    assert!(!local_row(&lab));
 }
 
 #[test]

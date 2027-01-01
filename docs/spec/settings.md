@@ -156,6 +156,9 @@ In V2, when connected to a remote Connect device, the *Volume Controls* section 
 ### 2.7 Your Library & Local Files
 1. **Use Compact Library Layout** (`id="settings.library.compact-mode"`): Toggles Your Library between default and compact list view.
 2. **Show Local Files** (`id="settings.showLocalFiles"`): Toggles local audio files visibility.
+   - In ours the row "Local Files" stands below the pinned items of Your Library while it is on, also without a folder, with no
+     filter and under "Playlists". The answer of the server (`libraryV3`) does not have this row: the official client puts it in
+     on the PC (`18163`). Where it puts it when another order is chosen is `unconfirmed`.
 3. **Show Songs From** (shown only when Show Local Files is on):
    - Fetches sources via `localFilesApi.getSources()` and subscribes to `SOURCES_UPDATE`.
    - Lists default OS sources (`Downloads`, `iTunes`, `My Music`, `Windows Music Library`) and custom folders, each with an enable/disable toggle.
