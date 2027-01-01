@@ -767,6 +767,53 @@ fn the_links_row_and_the_quality_reach_the_settings_and_old_values_are_mended() 
 }
 
 #[test]
+fn a_list_opens_where_it_stays() {
+    let quality = "desktop.settings.streamingQuality";
+    let mut l = page();
+    search(&mut l, "audio quality");
+    click(&mut l, quality);
+    click(&mut l, "menu-item: Very high");
+    click(&mut l, quality);
+    let early = rect(&l, "menu-item: Very high")[1] - rect(&l, quality)[1];
+    l.wait(600);
+    let late = rect(&l, "menu-item: Very high")[1] - rect(&l, quality)[1];
+    assert!((late - early).abs() <= 10., "{early} and then {late}");
+}
+
+#[test]
+fn lossless_is_offered_to_accounts_that_may_have_it() {
+    let account = |lossless| {
+        let found = gravify_model::AccountSettings {
+            allow_explicit: true,
+            explicit_locked: false,
+            autoplay: true,
+            share_activity: true,
+            all_followers: Some(true),
+            top_artists: true,
+            new_playlists_public: Some(true),
+            private_session_seconds: None,
+            jam: gravify_model::jam::Tier::None,
+            lossless,
+        };
+        Event::Answer(Query::AccountSettings, Ok(gravify_state::Answer::AccountSettings(found)))
+    };
+    let quality = "desktop.settings.streamingQuality";
+    let mut l = page();
+    search(&mut l, "audio quality");
+    click(&mut l, quality);
+    assert!(has(&l, "menu-item: Very high") && !has(&l, "menu-item: Lossless"));
+    click(&mut l, "menu-item: Very high");
+    l.event(account(true));
+    click(&mut l, quality);
+    click(&mut l, "menu-item: Lossless");
+    assert_eq!(l.app().settings.streaming_quality, AudioQuality::Lossless);
+    // The choice stays visible when the right to it is gone.
+    l.event(account(false));
+    click(&mut l, quality);
+    assert!(has(&l, "menu-item: Lossless"));
+}
+
+#[test]
 fn compact_library_and_friend_activity_change_the_window_at_once() {
     let mut l = page();
     let high = rect(&l, "library-item")[3];

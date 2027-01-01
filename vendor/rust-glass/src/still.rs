@@ -3,11 +3,14 @@
 
 use crate::context::Context;
 use crate::geometry::{Rect, Vec2, vec2};
+use crate::material::Corner;
 use crate::paint::{ImageId, LEANING, LINEAR, LayerList, MaskInst, RADIAL, SOFT_IMAGE, ShapeInst};
 
 const GLYPH: u32 = 1;
 const ARC: u32 = 4;
 const WAVES: u32 = 8;
+/// A clip that cuts nothing.
+const EVERYWHERE: [f32; 4] = [-1e6, -1e6, 1e6, 1e6];
 
 /// A move and a scale, in points: `p` goes to `p * scale + offset`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -106,6 +109,18 @@ pub struct Still {
 }
 
 impl Still {
+    /// Nothing was painted, or it was glass.
+    pub fn is_empty(&self) -> bool {
+        self.shapes.is_empty()
+    }
+
+    /// What does not fade is whole again where the edge of a list had cut it, and lies above the bar that had covered it
+    /// there. Its masks still count.
+    pub fn uncut(&mut self) {
+        self.shapes.iter_mut().filter(|s| s.2).for_each(|s| s.0.clip = EVERYWHERE);
+        self.shapes.sort_by_key(|s| s.2);
+    }
+
     /// Forgets all but the uppermost shapes. What was kept while something else was still leaving has that in it too, and
     /// would grow with every interruption.
     pub fn keep_last(&mut self, count: usize) {
@@ -178,6 +193,24 @@ impl Context {
                 }
             }
         }
+    }
+
+    /// The same as [`Still::uncut`] for what was painted in this frame.
+    pub fn uncut_painted(&mut self, span: &Span) {
+        for &(layer, from, to) in &span.layers {
+            for i in from..to {
+                if let Some(s) = self.paint.layers[layer].get_mut(i) {
+                    s.clip = EVERYWHERE;
+                }
+            }
+        }
+    }
+
+    /// Draws only this part of the frame, but all of the layer `but`, which hides the rest. What is copied from the frame
+    /// later is whole.
+    pub fn show_within(&mut self, area: Rect, but: usize) {
+        self.paint.within =
+            Some(([area.min.x, area.min.y, area.max.x, area.max.y].map(|v| v * self.pixels_per_point), but));
     }
 
     /// Moves, scales and fades everything a layer shows in this frame. For a layer that has its masks to itself.
@@ -309,6 +342,92 @@ impl Context {
             list.add(s, *image);
         }
     }
+
+    /// Paints it as it was, everywhere but in the circle that fills `hole`.
+    pub fn paint_around(&mut self, still: &Still, layer: usize, hole: Rect) {
+        let ppp = self.pixels_per_point;
+        if still.ppp != ppp {
+            return;
+        }
+        let round = Corner::Circular(hole.width() / 2.0);
+        let mask = self.painter(layer, hole).add_mask(hole, round, true, Default::default());
+        // To ask for the circle in each pixel of the window takes the graphics card longer than all the rest. So only what
+        // is near its edge has the masks with it.
+        let base = [self.paint.data.masks.len() as u32, (self.paint.data.masks.len() + still.masks.len()) as u32];
+        for (base, around) in base.into_iter().zip([0, mask]) {
+            let moved = |m: &MaskInst| MaskInst { parent: if m.parent == 0 { around } else { m.parent + base }, ..*m };
+            self.paint.data.masks.extend(still.masks.iter().map(moved));
+        }
+        let masked = |mask_of: u32, near: bool| match (mask_of, near) {
+            (0, near) => mask * u32::from(near),
+            (m, near) => m + base[usize::from(near)],
+        };
+        let grown = still.atlas as f32 / self.text.atlas_size as f32;
+        let lost = still.resets != self.text.resets;
+        let (mid, radius) = (hole.center() * ppp, hole.width() / 2.0 * ppp);
+        // The square around it, and the one in it, where nothing is to be seen.
+        let far = (radius + 1.0).ceil();
+        let square = |half: f32| [mid.x - half, mid.y - half, mid.x + half, mid.y + half];
+        let outer = square(far).map(f32::round);
+        let inner = square((radius * std::f32::consts::FRAC_1_SQRT_2 - 2.0).max(0.0)).map(f32::round);
+        let list = &mut self.paint.layers[layer];
+        for (s, image, _) in &still.shapes {
+            let mut s = *s;
+            if s.kind == GLYPH {
+                if lost {
+                    continue;
+                }
+                s.uv = s.uv.map(|v| v * grown);
+            }
+            let of = s.mask;
+            let whole = s.turn != 0.0 || s.kind == LEANING;
+            let e = s.soft * 2.5 + s.stroke + 1.0;
+            let seen = if whole {
+                s.clip
+            } else {
+                let [a, b, c, d] = s.rect;
+                overlap([a.min(c) - e, b.min(d) - e, a.max(c) + e, b.max(d) + e], s.clip)
+            };
+            if empty(seen) {
+                continue;
+            }
+            let near = overlap(seen, outer);
+            if empty(near) && !whole {
+                s.mask = masked(of, false);
+                list.add(s, *image);
+            } else if whole || (seen[2] - seen[0]) * (seen[3] - seen[1]) < SMALL {
+                if whole || around(seen, inner).next().is_some() {
+                    s.mask = masked(of, true);
+                    list.add(s, *image);
+                }
+            } else {
+                let far = around(seen, outer).map(|part| (part, false));
+                for (clip, near) in far.chain(around(near, inner).map(|part| (part, true))) {
+                    list.add(ShapeInst { clip, mask: masked(of, near), ..s }, *image);
+                }
+            }
+        }
+    }
+}
+
+/// In pixels of the screen. To cut a smaller shape into parts takes longer than to draw it.
+const SMALL: f32 = 100.0 * 100.0;
+
+fn overlap(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]
+}
+
+fn empty(a: [f32; 4]) -> bool {
+    a[0] >= a[2] || a[1] >= a[3]
+}
+
+/// What of `all` lies above, left, right and below of `hole`.
+fn around(all: [f32; 4], hole: [f32; 4]) -> impl Iterator<Item = [f32; 4]> {
+    let [a, b, c, d] = all;
+    let [e, f, g, h] = hole;
+    [[a, b, c, d.min(f)], [a, b.max(f), c.min(e), d.min(h)], [a.max(g), b.max(f), c, d.min(h)], [a, b.max(h), c, d]]
+        .into_iter()
+        .filter(|part| !empty(*part))
 }
 
 #[cfg(test)]
@@ -317,7 +436,6 @@ mod tests {
     use crate::color::Color;
     use crate::context::{Id, Order};
     use crate::geometry::rect;
-    use crate::material::Corner;
 
     fn frame(ctx: &mut Context, at: f64, f: impl FnOnce(&mut Context, usize)) {
         ctx.begin_frame(vec2(400., 300.), 2.0, at, &[]);
@@ -379,6 +497,81 @@ mod tests {
             assert_eq!((mask(0), mask(1), still.masks[1].parent, still.masks[0].parent), (2, 1, 1, 0));
             ctx.paint_still(&still, layer, 0, Place::HERE, 1., None, Some(rect(10., 10., 50., 50.)));
             assert_eq!(ctx.paint.layers[layer].len(), 1);
+        });
+    }
+
+    #[test]
+    fn around_a_circle_only_what_is_near_it_is_masked() {
+        let mut ctx = Context::new();
+        let area = rect(0., 0., 400., 300.);
+        frame(&mut ctx, 0., |ctx, layer| {
+            let mut p = ctx.painter(layer, area);
+            p.fill(area, 0., Color::WHITE);
+            p.fill(rect(0., 0., 50., 300.), 0., Color::WHITE);
+            // Wholly in it, partly in it, and one with a mask of its own beside it.
+            p.fill(rect(190., 140., 20., 20.), 0., Color::WHITE);
+            p.fill(rect(245., 140., 10., 10.), 0., Color::WHITE);
+            let own = p.add_mask(area, 3., false, Default::default());
+            p.with_mask(own, |p| p.fill(rect(380., 0., 10., 10.), 0., Color::WHITE));
+        });
+        frame(&mut ctx, 0.1, |ctx, layer| {
+            let still = ctx.last_frame(None);
+            ctx.paint_around(&still, layer, rect(150., 100., 100., 100.));
+            let list = &ctx.paint.layers[layer];
+            let all: Vec<_> = (0..list.len()).map(|i| *list.get(i).unwrap().0).collect();
+            let masks: Vec<_> = all.iter().map(|s| s.mask).collect();
+            assert_eq!(masks, [0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 2]);
+            // Together the parts are the window without the square in the circle, and none lies on another.
+            let size = |c: [f32; 4]| (c[2] - c[0]) * (c[3] - c[1]);
+            let half = (100. * std::f32::consts::FRAC_1_SQRT_2 - 2.).round();
+            assert_eq!(all[..8].iter().map(|s| size(s.clip)).sum::<f32>(), 800. * 600. - 4. * half * half);
+        });
+    }
+
+    #[test]
+    fn a_part_of_a_frame_is_drawn_and_all_of_it_is_kept() {
+        let mut ctx = Context::new();
+        let area = rect(0., 0., 400., 300.);
+        frame(&mut ctx, 0., |ctx, layer| {
+            let mut p = ctx.painter(layer, area);
+            p.fill(rect(0., 0., 10., 10.), 0., Color::WHITE);
+            p.fill(rect(100., 0., 50., 50.), 0., Color::WHITE);
+            p.clip = rect(200., 0., 50., 50.);
+            p.fill(area, 0., Color::WHITE);
+            let above = ctx.layer(Id::new("above"), Order::Tooltip);
+            ctx.painter(above, area).fill(area, 0., Color::WHITE);
+            ctx.show_within(rect(90., 0., 30., 30.), above);
+        });
+        let clips: Vec<_> = ctx.paint.data.shapes.iter().map(|s| s.clip).collect();
+        assert_eq!((clips.len(), clips[0][2..].to_vec()), (3, vec![240., 60.]), "what does not lie in it is left out");
+        assert_eq!(clips[2], [0., 0., 800., 600.]);
+        frame(&mut ctx, 0.1, |ctx, _| assert_eq!(ctx.last_frame(None).shapes.len(), 4));
+        assert_eq!(ctx.paint.data.shapes.len(), 0, "it is for one frame");
+        // Nothing is painted there any more, so there is nothing to keep room for.
+        frame(&mut ctx, 0.2, |_, _| {});
+        frame(&mut ctx, 0.3, |_, _| {});
+        assert!(ctx.paint.layers.iter().all(|l| l.shapes.capacity() == 0));
+    }
+
+    #[test]
+    fn what_a_list_has_cut_off_can_be_whole_again() {
+        let mut ctx = Context::new();
+        let (mut page, mut cover) = (Span::default(), Span::default());
+        frame(&mut ctx, 0., |ctx, layer| {
+            let mark = ctx.paint_mark();
+            ctx.painter(layer, rect(0., 50., 400., 250.)).fill(rect(0., 20., 10., 60.), 0., Color::WHITE);
+            let inner = ctx.paint_mark();
+            ctx.painter(layer, rect(0., 50., 400., 250.)).fill(rect(20., 20., 60., 60.), 0., Color::WHITE);
+            cover = ctx.painted_since(&inner);
+            ctx.painter(layer, rect(0., 50., 400., 250.)).fill(rect(0., 50., 400., 20.), 0., Color::BLACK);
+            page = ctx.painted_since(&mark);
+            let mut still = ctx.still(&page, Some(&cover));
+            still.uncut();
+            let clips: Vec<_> = still.shapes.iter().map(|s| s.0.clip).collect();
+            assert_eq!((clips[0][1], clips[1][1], clips[2]), (100., 100., EVERYWHERE), "it is the uppermost");
+            ctx.uncut_painted(&cover);
+            assert_eq!(ctx.paint.layers[layer].get(0).unwrap().0.clip[1], 100.);
+            assert_eq!(ctx.paint.layers[layer].get(1).unwrap().0.clip, EVERYWHERE);
         });
     }
 

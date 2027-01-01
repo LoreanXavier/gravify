@@ -134,3 +134,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  intel:
+    needs: build
+    if: inputs.system == 'all' || inputs.system == 'macos'
+    uses: ./.github/workflows/intel-mac.yml

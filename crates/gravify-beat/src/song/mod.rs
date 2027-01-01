@@ -22,6 +22,8 @@ pub struct Song {
     pub bpm: Option<f64>,
     /// The root, 0 for C to 11 for B, and whether it is minor. `None` when it is not clear.
     pub key: Option<(u8, bool)>,
+    /// The key that it may be in when `key` is not clear. One of four is wrong.
+    pub key_guess: Option<(u8, bool)>,
     /// How loud the deep, the middle and the high tones are, [`BANDS_A_SECOND`] times.
     pub bands: Vec<[u8; 3]>,
 }
@@ -111,7 +113,8 @@ impl Listener {
     }
 
     pub fn finish(self) -> Song {
-        Song { bpm: self.pulse.bpm(), key: self.tones.key(), bands: self.waves.bands }
+        let [key, key_guess] = self.tones.key();
+        Song { bpm: self.pulse.bpm(), key, key_guess, bands: self.waves.bands }
     }
 }
 

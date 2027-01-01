@@ -141,3 +141,38 @@ fn a_local_song_has_its_line() {
     lab.wait(1_000);
     assert!(asked(&lab, &Query::Shape(song())) >= 1);
 }
+
+fn texts(lab: &Lab) -> Vec<String> {
+    let text = |m: &rust_glass::paint::Mark| match &m.what {
+        rust_glass::paint::Painted::Text(text) => Some(text.to_string()),
+        _ => None,
+    };
+    lab.painted().iter().filter_map(text).collect()
+}
+
+/// Few keys are clear to somebody who only listens. The others are shown with a sign, and the tooltip says why.
+#[test]
+fn a_key_that_is_not_clear_is_shown_as_an_estimate() {
+    let mut lab = page("/");
+    lab.built_in(BuiltIn::KeyTempo.key(), true).unwrap();
+    play(&mut lab);
+    lab.wait(1_000);
+    let known = lab.app().store.audio.get(&song()).unwrap().clone();
+    let (key, estimated) = known.shown_key().unwrap();
+    assert!(estimated && known.key.is_none());
+    let key = gravify_model::key_tempo::PitchKey::from_musical(key).unwrap();
+    let says = |lab: &Lab, text: &str| texts(lab).iter().any(|t| t.contains(text));
+    assert!(says(&lab, &format!("~{}", key.short_name())), "{:?}", texts(&lab));
+    lab.step(&Hover(mark("key-tempo-button"))).unwrap();
+    lab.wait(600);
+    assert!(says(&lab, "Estimated key: "), "{:?}", texts(&lab));
+    lab.step(&Click(mark("key-tempo-button"))).unwrap();
+    lab.wait(400);
+    assert!(says(&lab, "An estimate, may be wrong") && says(&lab, "~"), "{:?}", texts(&lab));
+    // A song of the service has the key that the service tells.
+    let sure = gravify_model::TrackAudioInfo { key: known.key_guess.clone(), key_guess: None, ..(*known).clone() };
+    let answer = gravify_state::Answer::TrackAudio(vec![(song(), sure)]);
+    lab.event(Event::Answer(Query::TrackAudio([song()].into()), Ok(answer)));
+    lab.wait(300);
+    assert!(says(&lab, "As recorded") && !says(&lab, "~"), "{:?}", texts(&lab));
+}

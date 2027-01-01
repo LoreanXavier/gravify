@@ -169,6 +169,9 @@ impl Native {
         let (status_item, url_handler) = if crate::places::aside(0, 0).is_some() {
             (None, None)
         } else if let Some(mtm) = MainThreadMarker::new() {
+            // The connection to the window server comes with it. Without one, an Intel Mac ends the program at the
+            // first thing in the menu bar.
+            objc2_app_kit::NSApplication::sharedApplication(mtm);
             let item = tray::StatusBarItem::new(mtm, ask.clone(), &init_icon);
             let handler = UrlHandler::register(ask.clone());
             launch::apply_dock_icon(mtm, &init_icon);

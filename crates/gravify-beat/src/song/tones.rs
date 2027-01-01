@@ -17,6 +17,8 @@ const TONAL: f32 = 0.5;
 /// The part of all belief that a key needs. A wrong key is worse than none: at this limit 87 % are right, and more belief
 /// does not help.
 const SURE: f32 = 0.85;
+/// From here on it is worth a guess that says so. Between the two 75 % are right.
+const LIKELY: f32 = 0.55;
 
 pub(super) struct Tones {
     rate: f64,
@@ -134,9 +136,14 @@ impl Tones {
         self.parts.iter().map(one).collect()
     }
 
-    /// The one key of the song, or the one that it is in for most of the time. `None` when another one fits about as well.
-    pub fn key(&self) -> Option<(u8, bool)> {
-        self.likeliest().filter(|(_, belief)| *belief > SURE).map(|(key, _)| key)
+    /// The one key of the song, or the one that it is in for most of the time, and beside it the one that it may be in
+    /// when that is not clear. Never both.
+    pub fn key(&self) -> [Option<(u8, bool)>; 2] {
+        match self.likeliest() {
+            Some((key, belief)) if belief > SURE => [Some(key), None],
+            Some((key, belief)) if belief > LIKELY => [None, Some(key)],
+            _ => [None, None],
+        }
     }
 
     /// The key that fits best, and how much belief it has, up to 1. `None` for what is no music.

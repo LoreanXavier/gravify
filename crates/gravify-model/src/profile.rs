@@ -108,6 +108,8 @@ pub struct AccountSettings {
     pub private_session_seconds: Option<u64>,
     /// Whether the account may start a Jam, or only join one.
     pub jam: crate::jam::Tier,
+    /// The account may hear songs without loss.
+    pub lossless: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

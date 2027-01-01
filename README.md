@@ -106,8 +106,8 @@ The files are not signed, so Windows may warn before the first start.
 
 For x86-64 PCs. The files are built on Ubuntu 22.04 and need a system that is as new or newer.
 
-- `gravify-0.9.0-x86_64.AppImage` is one file: make it executable and start it.
-- `gravify-0.9.0-x86_64-linux.tar.gz` has an `install.sh`, which puts gravify into `~/.local` and the menu of your
+- `gravify-0.9.1-x86_64.AppImage` is one file: make it executable and start it.
+- `gravify-0.9.1-x86_64-linux.tar.gz` has an `install.sh`, which puts gravify into `~/.local` and the menu of your
   desktop.
 
 gravify stores your sign-in encrypted. The key for it is in the keyring of the desktop, such as GNOME Keyring or KWallet.
@@ -115,7 +115,7 @@ Without a keyring you sign in again at each start.
 
 ### macOS
 
-macOS 12 or newer, Intel and Apple silicon. Open `gravify-0.9.0-universal-macos.dmg` and drag gravify into Applications.
+macOS 12 or newer, Intel and Apple silicon. Open `gravify-0.9.1-universal-macos.dmg` and drag gravify into Applications.
 
 gravify is not signed by Apple, so macOS blocks the first start. Allow it under System Settings > Privacy & Security with
 "Open Anyway". Your sign-in is stored encrypted, with the key in the Keychain.

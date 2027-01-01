@@ -3,9 +3,10 @@
 
 mod apply;
 pub(crate) mod backdrop;
+mod circle;
 mod slot;
 
-pub(crate) use apply::Engine;
+pub(crate) use apply::{Engine, Window};
 use gravify_model::RgbColor;
 use gravify_state::theme::{contrast, is_dark, mix, readable, Ground};
 use rust_glass::prelude::*;

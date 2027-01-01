@@ -1,0 +1,54 @@
+name: Intel Mac
+
+# The universal program is built on a Mac with Apple silicon. This starts it on one with an Intel processor.
+# By hand it takes the files of a release. "Release builds" gives it what was just built.
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to try, for example v0.9.0 or nightly"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Start on an Intel Mac
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        if: inputs.tag == ''
+        with:
+          name: gravify-macos
+          path: dist
+
+      - name: Load the release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" --pattern '*.dmg' --dir dist
+
+      - name: Start
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" dist/*.dmg
+          cp -R "$RUNNER_TEMP/image/gravify.app" "$RUNNER_TEMP"
+          hdiutil detach "$RUNNER_TEMP/image"
+          python3 tools/start-check.py "$RUNNER_TEMP/gravify.app/Contents/MacOS/gravify" started intel
+
+      - name: Keep the picture of the start
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: started-intel
+          path: started/
+          if-no-files-found: ignore
+          retention-days: 7

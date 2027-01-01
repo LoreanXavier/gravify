@@ -228,6 +228,37 @@ pub fn look() -> Result<(), String> {
     Ok(())
 }
 
+/// One theme takes the place of another, on Home and on the page of the themes.
+pub fn themes() -> Result<(), String> {
+    println!("kind,case,ui_ms,encode_ms,wall_ms,rgba_bytes,upload_ms,gpu_ms");
+    for (page, label) in [("/", "theme-home"), ("/themes", "theme-page")] {
+        let setup = Setup { width: 2560, height: 1440, showcase: true, page: page.into(), ..Default::default() };
+        let mut lab = Lab::new(&setup)?;
+        lab.wait(800);
+        lab.screen.ui.marks = None;
+        lab.host.set_full_redraw(false);
+        // Not on a theme: it would be tried on, and a second circle would begin.
+        frame(&mut lab, "", &[Event::PointerMoved(vec2(1200., 90.))], None);
+        for name in ["ember/", "gravify/Night", "dribbblish/White", "nord/"].into_iter().cycle().take(24) {
+            let (theme, scheme) = name.split_once('/').unwrap_or((name, ""));
+            let choice = gravify_state::theme::Intent::Choose { theme: theme.into(), scheme: scheme.into() };
+            let choice = Action::Set(gravify_state::Setting::Theme(choice));
+            let asked = lab.screen.ui.app.act(choice, lab.host.ctx.time);
+            lab.screen.asked.extend(asked);
+            for i in 0..120 {
+                // Only while it moves, with the frame that begins it apart.
+                let label = if i == 0 { format!("{label}-first") } else { label.to_owned() };
+                frame(&mut lab, if i < 60 { &label } else { "" }, &[], None);
+                if i == 24 {
+                    lab.screen.ui.finish_jobs();
+                }
+            }
+        }
+        rest(&mut lab, page)?;
+    }
+    Ok(())
+}
+
 /// Nothing is drawn while nothing happens.
 fn rest(lab: &mut Lab, page: &str) -> Result<(), String> {
     lab.wait(3000);

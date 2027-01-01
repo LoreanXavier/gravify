@@ -1188,6 +1188,7 @@ Automatic	Otomatis
 Low	Rendah
 High	Tinggi
 Very high	Sangat tinggi
+Lossless	Lossless
 Auto-adjust quality	Sesuaikan kualitas otomatis
 Recommended setting: On	Pengaturan yang disarankan: Aktif
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Kami menyesuaikan kualitas audio saat internetmu lambat. Kalau dinonaktifkan, pemutaran bisa terputus-putus.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Transisi
 Filters	Filter
 Rounder and calmer, with the player in line with the panels.	Lebih bulat dan lebih tenang, dengan pemutar sejajar dengan panel.
+Remove {0} songs from this playlist?	Hapus {0} lagu dari playlist ini?
+Remove {0} songs from your Liked Songs?	Hapus {0} lagu dari Lagu yang Disukai?
+Quit gravify	Keluar dari gravify
+Estimated key: {0}	Perkiraan nada dasar: {0}
+An estimate, may be wrong	Perkiraan, bisa keliru

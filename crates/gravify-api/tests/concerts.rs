@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use gravify_api::concerts::{parse_concert, parse_feed, parse_genres, parse_places, NotInterested};
 use gravify_api::transport::{Transport, TransportRequest, TransportResponse};
 use gravify_api::{ApiError, SpotifyClient};
-use gravify_model::concerts::{Availability, EventCard, FeedFilter, Sale};
+use gravify_model::concerts::{Availability, EventCard, FeedFilter, Price, Sale};
 use gravify_model::{RgbColor, Uri};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -123,7 +123,7 @@ fn a_concert_is_read_with_everything_the_page_shows() {
 
     assert_eq!(c.offers.len(), 1, "an address that is not of the web is no offer");
     let offer = &c.offers[0];
-    assert_eq!((&*offer.provider, offer.price.as_deref()), ("Tickets", Some("€25.00")));
+    assert_eq!((&*offer.provider, &offer.price), ("Tickets", &Some(Price { amount: 25., currency: "EUR".into() })));
     assert_eq!((offer.availability, offer.sale, offer.event_page), (Availability::Available, Sale::General, false));
 
     assert_eq!(c.lineup.len(), 1, "an artist that is gone has no shelf");

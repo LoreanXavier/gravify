@@ -1188,6 +1188,7 @@ Automatic	Automatique
 Low	Faible
 High	Élevée
 Very high	Très élevée
+Lossless	Sans perte
 Auto-adjust quality	Ajuster la qualité automatiquement
 Recommended setting: On	Réglage recommandé : Activé
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Nous ajustons la qualité audio quand votre connexion est lente. Si vous désactivez cette option, l’écoute peut être interrompue.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Transition
 Filters	Filtres
 Rounder and calmer, with the player in line with the panels.	Plus rond et plus calme, avec le lecteur aligné sur les panneaux.
+Remove {0} songs from this playlist?	Retirer {0} titres de cette playlist ?
+Remove {0} songs from your Liked Songs?	Retirer {0} titres de vos Titres likés ?
+Quit gravify	Quitter gravify
+Estimated key: {0}	Tonalité estimée : {0}
+An estimate, may be wrong	Estimation, peut être fausse

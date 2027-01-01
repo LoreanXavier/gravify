@@ -276,6 +276,7 @@ fn shift_ctrl_middle_and_right_click_keep_row_identities() {
     key(&mut lab, "Escape");
     lab.step(&Step::RightClick(name("tracklist-row-title#2"))).unwrap();
     click(&mut lab, "menu-item: Remove from this playlist");
+    click(&mut lab, "Remove");
     assert!(lab.effects().iter().any(|e|matches!(e,Effect::Change(Change::RemoveFromPlaylist{uids,..}) if uids.len()==2 && uids[0].as_ref()=="0000000000000000" && uids[1].as_ref()=="0000000000000002")));
 }
 
@@ -301,6 +302,7 @@ fn a_range_over_passed_pages_is_whole_before_it_is_changed_or_dragged() {
     lab.wait(2000);
     lab.step(&Step::RightClick(name("tracklist-row-title#3"))).unwrap();
     click(&mut lab, "menu-item: Remove from this playlist");
+    click(&mut lab, "Remove");
     let removed = lab.effects().iter().find_map(|e| match e {
         Effect::Change(Change::RemoveFromPlaylist { uids, .. }) => Some(uids.clone()),
         _ => None,

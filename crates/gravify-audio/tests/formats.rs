@@ -80,6 +80,26 @@ fn flac() {
     check("flac", data("sweep.flac"), 1e-6);
 }
 
+/// Packets of full size, as loud songs and those with 24 bits have them. The one at the end is as long as it happens to be.
+#[test]
+fn flac_with_large_packets_goes_everywhere_up_to_its_end() {
+    for (bits, last) in [(16, 4096), (16, 2500), (24, 4096), (24, 2500), (24, 10)] {
+        let frames = 40 * 4096 + last;
+        let whole: Vec<i32> = (0..frames * 2).map(|i| (i as i32).wrapping_mul(7919) % 30_000).collect();
+        let mut d = open(common::flac(&whole, bits));
+        assert_eq!(d.total(), Some(frames as u64));
+        let scale = (1 << (bits - 1)) as f32;
+        let (near, far) = ((frames - 30_000..frames).step_by(501), (0..frames).step_by(9_973));
+        for at in near.chain(far) {
+            assert_eq!(d.seek(at as u64), Step::Done, "{bits} bits, {last} at the end: {at}");
+            let mut got = Vec::new();
+            assert_eq!(d.next(&mut got), Step::Done, "{bits} bits, {last} at the end: {at}");
+            let right = got.iter().zip(&whole[at * 2..]).all(|(a, b)| (a * scale - *b as f32).abs() < 0.5);
+            assert!(right, "{bits} bits, {last} at the end: {at}");
+        }
+    }
+}
+
 #[test]
 fn wave() {
     let samples: Vec<i16> = (0..FRAMES).flat_map(|i| sweep(i).map(|s| (s * 32767.0) as i16)).collect();

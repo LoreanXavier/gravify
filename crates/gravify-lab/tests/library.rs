@@ -323,6 +323,32 @@ fn a_folder_and_the_list_around_it_keep_their_own_place() {
 }
 
 #[test]
+fn an_arrow_leads_out_of_a_folder_in_the_narrow_sidebar() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    walk(&mut lab, &[click("Collapse Your Library")]);
+    let (plus, first) = (bounds(&lab, "Create"), bounds(&lab, "entity-image"));
+    let rows = lab.outcome().elements.iter().filter(|e| e.name == "library-item").count();
+    assert!(!found(&lab, "Back"));
+    walk(&mut lab, &[click("library-item#2"), Step::Wait(500)]);
+    assert_eq!(bounds(&lab, "Back")[1..], [plus[1], 32., 32.], "where the plus was");
+    assert_eq!(bounds(&lab, "Create")[1], plus[1] + 40.);
+    assert_eq!(bounds(&lab, "entity-image")[1], first[1] + 40.);
+    walk(&mut lab, &[click("Back"), Step::Wait(500)]);
+    assert!(!found(&lab, "Back"));
+    assert_eq!((bounds(&lab, "Create"), bounds(&lab, "entity-image")), (plus, first));
+    assert_eq!(lab.outcome().elements.iter().filter(|e| e.name == "library-item").count(), rows);
+}
+
+#[test]
+fn what_is_held_over_the_arrow_of_the_narrow_sidebar_leads_out_of_the_folder() {
+    let mut lab = Lab::new(&Setup::default()).unwrap();
+    walk(&mut lab, &[click("Collapse Your Library"), click("library-item#2"), Step::Wait(500)]);
+    walk(&mut lab, &[Step::Carry(name("library-item"), name("Back")), Step::Wait(600)]);
+    assert!(!found(&lab, "Back"));
+    assert_eq!(lab.app().panels.left_state(), LeftState::Collapsed, "the arrow is meant, not the sidebar");
+}
+
+#[test]
 fn escape_clears_the_search_and_then_gives_the_focus_to_its_button() {
     let mut lab = Lab::new(&Setup::default()).unwrap();
     let title = bounds(&lab, "Your Library")[0];

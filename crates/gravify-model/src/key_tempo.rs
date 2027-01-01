@@ -408,6 +408,8 @@ impl KeyTempoStore {
 pub struct BarReadout {
     pub key_text: String,
     pub tempo_text: String,
+    /// The key is only an estimate.
+    pub estimated: bool,
     pub key_moved: bool,
     pub tempo_moved: bool,
 }
@@ -415,7 +417,8 @@ pub struct BarReadout {
 impl BarReadout {
     pub fn format(setting: KeyTempoSetting, audio: Option<&TrackAudioInfo>) -> Self {
         let setting = setting.clamped();
-        let base_key = audio.and_then(|a| a.key.as_ref()).and_then(PitchKey::from_musical);
+        let shown = audio.and_then(TrackAudioInfo::shown_key);
+        let base_key = shown.and_then(|(key, _)| PitchKey::from_musical(key));
         let base_bpm = audio.and_then(|a| a.bpm).filter(|b| b.is_finite() && *b > 0.0);
 
         let key_text = match base_key {
@@ -432,6 +435,7 @@ impl BarReadout {
         Self {
             key_text,
             tempo_text,
+            estimated: base_key.is_some() && shown.is_some_and(|(_, estimated)| estimated),
             key_moved: setting.key_moved() || (setting.vinyl && setting.tempo_moved()),
             tempo_moved: setting.tempo_moved(),
         }
@@ -442,7 +446,7 @@ impl BarReadout {
     }
 
     pub fn combined(&self) -> String {
-        format!("{} · {}", self.key_text, self.tempo_text)
+        format!("{}{} · {}", if self.estimated { "~" } else { "" }, self.key_text, self.tempo_text)
     }
 }
 
@@ -624,6 +628,9 @@ mod tests {
         let r = BarReadout::format(KeyTempoSetting::NEUTRAL, Some(&audio));
         assert_eq!(r.combined(), "Am · 124");
         assert!(!r.any_moved());
+        let by_ear = TrackAudioInfo { key: None, key_guess: audio.key.clone(), ..audio.clone() };
+        let guess = BarReadout::format(KeyTempoSetting::NEUTRAL, Some(&by_ear.without_waveform()));
+        assert_eq!((guess.combined().as_str(), guess.estimated), ("~Am · 124", true));
 
         let moved =
             BarReadout::format(KeyTempoSetting { semitones: 2, cents: 0, tempo: 1.1, vinyl: false }, Some(&audio));

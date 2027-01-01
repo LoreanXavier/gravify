@@ -53,10 +53,11 @@ pub(crate) fn draw(ui: &mut Ui, v: &mut View, area: Rect, song: &Uri, name: &str
     };
     let of = |found: fn(&gravify_model::TrackMetadata) -> Option<String>| (details.and_then(found), waits);
     let bpm = audio.and_then(|a| a.display_bpm(None)).map(|bpm| put("{0} BPM", &bpm.to_string()));
-    let key = audio
-        .and_then(|a| a.key.as_ref())
-        .and_then(PitchKey::from_musical)
-        .map(|key| format!("{}  ·  {}", crate::key_tempo::key_name(key), key.camelot()));
+    let shown =
+        audio.and_then(|a| a.shown_key()).and_then(|(key, by_ear)| Some((PitchKey::from_musical(key)?, by_ear)));
+    let estimated = shown.is_some_and(|(_, estimated)| estimated);
+    let key = shown.map(|(key, _)| format!("{}  ·  {}", crate::key_tempo::key_name(key), key.camelot()));
+    let key = key.map(|key| crate::key_tempo::estimate(&key, estimated).into_owned());
     let mut rows = if local {
         // Its address says the rest, and nobody else knows more.
         let track = gravify_model::local::described(song.clone(), "");
@@ -98,7 +99,9 @@ pub(crate) fn draw(ui: &mut Ui, v: &mut View, area: Rect, song: &Uri, name: &str
         if let Some(value) = value {
             // Above the sign, where it hides nothing of the row above.
             let sign = Rect::from_center_size(vec2(row.max.x - 16., row.center().y), Vec2::splat(14.));
-            v.tip(ui, &Response { rect: sign, ..r }, t("Copy"));
+            let on_sign = !(estimated && *label == "Key") || ui.pointer_in(sign.expand(8.));
+            let tip = if on_sign { t("Copy") } else { t("An estimate, may be wrong") };
+            v.tip(ui, &Response { rect: sign, ..r }, tip);
             if r.clicked {
                 v.act(Action::CopyInfo(value.into()));
             }

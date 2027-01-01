@@ -1188,6 +1188,7 @@ Automatic	Automatisk
 Low	Lav
 High	Høj
 Very high	Meget høj
+Lossless	Tabsfri
 Auto-adjust quality	Tilpas kvaliteten automatisk
 Recommended setting: On	Anbefalet indstilling: Til
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Vi tilpasser lydkvaliteten, når din internetforbindelse er langsom. Hvis du slår det fra, kan der komme afbrydelser i afspilningen.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Overgang
 Filters	Filtre
 Rounder and calmer, with the player in line with the panels.	Rundere og roligere, med afspilleren på linje med panelerne.
+Remove {0} songs from this playlist?	Vil du fjerne {0} sange fra denne playliste?
+Remove {0} songs from your Liked Songs?	Vil du fjerne {0} sange fra dine Likede sange?
+Quit gravify	Slut gravify
+Estimated key: {0}	Anslået toneart: {0}
+An estimate, may be wrong	Et skøn, kan være forkert

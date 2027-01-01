@@ -3791,6 +3791,7 @@ dependencies = [
  "smithay-clipboard",
  "swash",
  "unicode-linebreak",
+ "unicode-normalization",
  "unicode-script",
  "unicode-segmentation",
  "wgpu",

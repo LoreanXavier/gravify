@@ -2,7 +2,7 @@
 //! names, ids, addresses or words of the account.
 //!
 //! `cargo run -p gravify-api --example live_check -- read`, or `genres`, `feeds`, `saved`, `open`, `settings`,
-//! `like`, `mix`, `wanted`, `write <picture>`
+//! `order`, `like`, `mix`, `wanted`, `write <picture>`
 
 use gravify_api::operations::*;
 use gravify_api::{
@@ -737,6 +737,26 @@ async fn invitation(
     Ok(())
 }
 
+/// The library in the order of the user, the way the sidebar asks for it.
+async fn order(client: &SpotifyClient) -> Outcome {
+    for (filters, limit) in
+        [(vec![LibraryFilter::Playlists], 50), (vec![LibraryFilter::Playlists, LibraryFilter::ByYou], 50)]
+    {
+        let query = LibraryQuery {
+            order: Some(LibrarySortOrder::Custom),
+            cursor: PageCursor::first(limit),
+            filters: filters.clone(),
+            ..Default::default()
+        };
+        match client.library(&query).await {
+            Ok(page) => println!("{} filters: {} of {}", filters.len(), page.items.len(), page.total_count),
+            Err(ApiError::GraphQl { messages, .. }) => println!("{} filters: {}", filters.len(), messages.join("; ")),
+            Err(e) => say("custom order", Err(e)),
+        }
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() {
     let dir = std::path::Path::new(&std::env::var("LOCALAPPDATA").unwrap()).join("GravifyLab/session-root/rustify");
@@ -756,14 +776,15 @@ async fn main() {
         Some("saved") => saved(&client, &me).await,
         Some("local") => local(&client, &keep, &me).await,
         Some("open") => open(&client).await,
-        Some("settings") => client.account_settings().await.map(|_| ()),
+        Some("settings") => client.account_settings().await.map(|s| println!("may have lossless: {}", s.lossless)),
+        Some("order") => order(&client).await,
         Some("mix") => mix(&client, &me).await,
         Some("wanted") => wanted(&client, &live, &me, &kept).await,
         Some("write") => {
             let picture = std::fs::read(std::env::args().nth(2).expect("a picture")).expect("a picture");
             write(&client, &live, &me, picture).await
         }
-        _ => panic!("read, genres, feeds, saved, local, open, settings, mix, wanted or write"),
+        _ => panic!("read, genres, feeds, saved, local, open, settings, order, mix, wanted or write"),
     };
     say("end", done.map(|_| "done".into()));
 }

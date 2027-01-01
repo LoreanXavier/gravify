@@ -1188,6 +1188,7 @@ Automatic	Автоматично
 Low	Низька
 High	Висока
 Very high	Дуже висока
+Lossless	Без втрат
 Auto-adjust quality	Автоналаштування якості
 Recommended setting: On	Радимо увімкнути
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Ми змінюємо якість звуку, коли інтернет повільний. Якщо вимкнути, музика може перериватися.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Перехід
 Filters	Фільтри
 Rounder and calmer, with the player in line with the panels.	Кругліше й спокійніше, програвач на одній лінії з панелями.
+Remove {0} songs from this playlist?	Вилучити {0} пісню з цього плейлиста?|Вилучити {0} пісні з цього плейлиста?|Вилучити {0} пісень з цього плейлиста?
+Remove {0} songs from your Liked Songs?	Вилучити {0} пісню з уподобаних пісень?|Вилучити {0} пісні з уподобаних пісень?|Вилучити {0} пісень з уподобаних пісень?
+Quit gravify	Завершити gravify
+Estimated key: {0}	Імовірна тональність: {0}
+An estimate, may be wrong	Оцінка, можлива помилка

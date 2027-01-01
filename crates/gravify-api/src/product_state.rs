@@ -15,6 +15,8 @@ const ACTIVITY: &str = "share-listening-activity";
 const AUDIENCE: &str = "publish-activity";
 const TOP_ARTISTS: &str = "public-toplist";
 const NEW_PLAYLISTS: &str = "publish-playlist";
+/// The best quality: 0 up to high, 1 very high, 2 lossless.
+const QUALITY: &str = "audio-quality";
 const JAM: &str = "social-session";
 const JAM_FREE: &str = "social-session-free-tier";
 const PRIVATE_SESSION: &str = "incognito_mode_timeout";
@@ -49,6 +51,7 @@ fn settings(values: &Values) -> AccountSettings {
         top_artists: get(TOP_ARTISTS).and_then(|v| v.parse::<i64>().ok()).is_some_and(|v| v & 1 != 0),
         new_playlists_public: on(NEW_PLAYLISTS),
         jam: Tier::product_state(get(JAM).unwrap_or_default(), get(JAM_FREE).unwrap_or_default()),
+        lossless: get(QUALITY) == Some("2"),
         private_session_seconds: get(PRIVATE_SESSION).and_then(|v| v.parse().ok()).filter(|s| *s > 0),
     }
 }

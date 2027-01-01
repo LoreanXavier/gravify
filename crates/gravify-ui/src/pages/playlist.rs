@@ -935,22 +935,32 @@ fn keys<'a>(ui: &mut Ui, v: &mut View, uri: &Uri, edit: Option<&Playlist>, get: 
         }
         return;
     }
-    if remove {
+    // Behind a question they stay selected: it can be answered with no.
+    if remove && songs.len() == 1 {
         sel.clear()
     }
-    if copy {
-        let text = songs
-            .iter()
-            .map(|s| format!("https://open.spotify.com/{}/{}", s.uri.kind().as_str(), s.uri.id()))
-            .collect::<Vec<_>>()
-            .join("\n");
+    let links = songs.iter().map(|s| format!("https://open.spotify.com/{}/{}", s.uri.kind().as_str(), s.uri.id()));
+    let mut links = copy.then(|| links.collect::<Vec<_>>().join("\n"));
+    let change = if remove && edit.is_some() {
+        let uids = songs.iter().filter_map(|s| s.uid.cloned()).collect();
+        Some(Change::RemoveFromPlaylist { playlist: uri.clone(), uids })
+    } else if remove && uri.is_liked_songs() {
+        Some(Change::Save { uris: songs.iter().map(|s| s.uri.clone()).collect(), to: false })
+    } else {
+        None
+    };
+    let remove = change.map(|change| match crate::menus::removing(change) {
+        Action::ShowDialog(Some(Dialog::Confirm(change))) if links.is_some() => {
+            let links = links.take().unwrap_or_default().into();
+            Action::ShowDialog(Some(Dialog::Cut { change, links }))
+        }
+        at_once => at_once,
+    });
+    if let Some(text) = links {
         v.act(Action::Copy { text, is_link: true });
     }
-    if remove && edit.is_some() {
-        let uids = songs.iter().filter_map(|s| s.uid.cloned()).collect();
-        v.act(Action::Do(Change::RemoveFromPlaylist { playlist: uri.clone(), uids }));
-    } else if remove && uri.is_liked_songs() {
-        v.act(Action::Do(Change::Save { uris: songs.iter().map(|s| s.uri.clone()).collect(), to: false }))
+    if let Some(remove) = remove {
+        v.act(remove);
     }
 }
 

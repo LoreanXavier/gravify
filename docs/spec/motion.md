@@ -31,7 +31,7 @@ Read from its page transition, for comparison. None of it is used here.
   belongs to. The nearest card, row or tile that leads to it counts, so it also works after scrolling. Without one the
   page gets a little smaller and fades.
 - A page that was scrolled until its cover is out of sight has none to give back. The card below keeps its own cover then,
-  in every frame.
+  in every frame. Of a cover that is half scrolled away the whole picture flies, and it stays below the bar at the top.
 - Going back on the way turns the page around where it is, with its speed.
 - A round picture of an artist opens as a circle. A tile of Browse floods the page with its color. A row or a link without
   a picture is the outline the page starts from. A page nobody clicked (a key, the menu) starts a little smaller.
@@ -50,6 +50,28 @@ Tried and left out, from strips of the same clicks:
   size from the start, so the two look loose.
 
 `flight.rs` has all of it. `View::leads_to` and `widgets::picture` report the places, so a new list needs no code for it.
+
+## Another theme
+
+Another theme opens as a circle from the pointer, or from the control that has the focus of the keyboard, in 400 ms. It
+starts and ends slowly. Around it stays what the last frame painted, kept as a list of shapes like a page that leaves, and
+the window below is drawn once, in the new theme. Only the inside of the circle is drawn of the one and only the outside of
+the other, and only shapes near its edge have it as a mask. Texts keep the font they had until the circle reaches them. A
+theme that is looked at by resting on its card opens the same way, and so does the way back.
+
+- A theme that comes while another one opens gets its own circle over it. A third one takes the place of the second within
+  its circle, so shapes do not pile up. There it stays when the circle is through.
+- A window that changes its size on the way has the new theme at once.
+- The first time a theme is light, every letter is drawn again in the ink for it. Each one is made when the circle comes
+  near it: all at once they would take longer than a frame may.
+- The accent of the playing cover, a change in the editor and a theme that asks for no motion do not open: the first two
+  go over in 280 ms, the last is there at once. "Reduce motion" does the same for all of them. The miniplayer goes over as a
+  whole.
+- The textures of the old theme (the light of a song, a picture) go when the circle is through.
+- At 2560×1440 such a frame takes the graphics card as long as one of the 280 ms fade that was there before, and about
+  0.3 ms longer while the circle is nearly as large as the window. `gravify-lab --theme-frames` measures it.
+
+`theme/circle.rs` has it.
 
 ## Scrolling
 

@@ -156,8 +156,11 @@ fn options(ui: &mut Ui, v: &mut View, row: &Row, mut area: Rect, draw: bool) -> 
                 (Quality::Normal, "Normal"),
                 (Quality::High, "High"),
                 (Quality::VeryHigh, "Very high"),
+                (Quality::Lossless, "Lossless"),
             ];
-            list!(QUALITIES, s.streaming_quality, Setting::Streaming)
+            // Without the right to it the service sends the files of "Very high". Whoever chose it before still sees it.
+            let lossless = v.app.settings_info.lossless || s.streaming_quality == Quality::Lossless;
+            list!(&QUALITIES[..QUALITIES.len() - usize::from(!lossless)], s.streaming_quality, Setting::Streaming)
         }
         Output => {
             let outputs = &v.app.settings_info.outputs;

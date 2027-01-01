@@ -111,6 +111,9 @@ Evidence: `63757`, `72609`, `64701`, `72782`, `2470`, `52016`, `43395`.
 Formats are fetched via `settingsApi.quality.getFormats()` (`staleTime: 600000 ms`, `gcTime: 3600000 ms`).
 1. **Streaming Quality** (`id="desktop.settings.streamingQuality"` / `id="desktop.settings.remoteStreamingQuality"`):
    - Available options filtered by `maxSupportedQuality`: **Automatic**, **Low** *(hidden on eligible remote devices)*, **Normal** *(hidden on eligible remote devices)*, **High**, **Very High** (`>= VERY_HIGH`), **Lossless** (`=== LOSSLESS`), and **Petrel** *(when enabled and supported)*.
+   - `maxSupportedQuality` is the value `audio-quality` of the product state: `0` standard, `1` very high, `2` lossless
+     (modules `18163`, `78509`, `26924`). gravify offers Lossless with `2`. It has no confirmation before it. `unconfirmed`:
+     no account with `2` was at hand, so neither the value nor a song without loss was seen in the running client.
    - **Remote Connect device behavior**:
      - Active when lossless/quality menu UI is enabled, connected to a remote device, and `remoteQuality.maxSupportedQuality !== AUTOMATIC`. Shows the remote device icon and name in green (`textBrightAccent`), plus a note if capped at Very High.
      - **V1**: Displays **both** the remote device dropdown AND the local *"This computer"* dropdown below it.

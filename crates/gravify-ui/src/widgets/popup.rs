@@ -107,16 +107,19 @@ impl Choices {
             ui.spacing = 0.;
             let noted = count > 0 && of(0).is_some_and(|first| first.note.is_some());
             if let (true, Some(row)) = (self.reveal, self.selected) {
-                let middle = if noted {
+                let (middle, all) = if noted {
                     let mut height = |i| match of(i).and_then(|e| e.note) {
                         Some(note) => note_of(ui, v, note, area.width()).size.y + NOTE_ROOM,
                         None => 32.,
                     };
-                    (0..row).map(&mut height).sum::<f32>() + height(row) * 0.5
+                    let above = (0..row).map(&mut height).sum::<f32>();
+                    (above + height(row) * 0.5, above + (row..count).map(&mut height).sum::<f32>())
                 } else {
-                    (row as f32 + 0.5) * 32.
+                    ((row as f32 + 0.5) * 32., count as f32 * 32.)
                 };
-                restore_scroll_offset(ui, "choices", vec2(0., (middle - area.height() * 0.5).max(0.)));
+                // Further than the end the list would slide back while somebody already clicks.
+                let most = (all - area.height()).max(0.);
+                restore_scroll_offset(ui, "choices", vec2(0., (middle - area.height() * 0.5).clamp(0., most)));
             }
             self.reveal = false;
             let mut rows = |ui: &mut Ui, range: std::ops::Range<usize>| {

@@ -922,6 +922,11 @@ impl Lab {
         self.screen.asked.extend(self.screen.ui.event(event, self.host.ctx.time));
     }
 
+    /// Somebody pulls at the window. The next frame has the new size.
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.host.resize(width, height);
+    }
+
     /// One frame of a 60th of a second.
     pub fn frame(&mut self, events: &[Event]) {
         self.frame_after(FRAME, events);
@@ -986,6 +991,11 @@ impl Lab {
     /// How many shapes the last frame was made of.
     pub fn shapes(&self) -> usize {
         self.host.ctx.painted_since(&Default::default()).len()
+    }
+
+    /// How many glyphs and icons were drawn so far.
+    pub fn glyphs(&self) -> usize {
+        self.host.ctx.text.cached_glyphs()
     }
 
     /// Every area on screen that can be scrolled: its id, its place and whether that goes sideways.

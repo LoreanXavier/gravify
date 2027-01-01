@@ -221,9 +221,12 @@ This is ours. Neither the official client nor Rustify does it, and nothing of it
   tempo that fits it best on the whole. Less than 70 % belief in one tempo means none: speech, noise, long tones.
 - **Key.** The tones that stand out are measured from 41 Hz to 2 kHz, five times a second. How far the song is from 440 Hz is
   known from all of them together, up to half a semitone. Each part of 5 seconds counts the same. For each of the 24 keys
-  36 weights say how much each step of its scale should be heard in the bass, in the middle and above. Less than 85 %
-  belief in one key means none, and so do fewer steady tones than any music has, such as in speech. A song that changes
-  its key has the one of most of its parts.
+  36 weights say how much each step of its scale should be heard in the bass, in the middle and above. With 85 % belief in
+  one key or more it counts as known. From 55 % on it is an estimate. Less means none, and so do fewer steady tones than any
+  music has, such as in speech. A song that changes its key has the one of most of its parts.
+- **An estimate** has a `~` in front wherever a key is shown: `~Am` in the button, `~8A` in the column. The tooltips say
+  "Estimated key", the window says "An estimate, may be wrong". It counts for the order by key. No transition is chosen by it:
+  for those a wrong key is worse than none. A key from the tags of a file is never an estimate.
 - **When.** The song that plays or is open goes first, and a transition asks for its two songs. A list that is put in order
   by tempo or key, or shows these columns, wants its songs one after the other. One file at a time, on a thread that lets
   everything else go first. Leaving the page or choosing another order ends it. Nobody listens to a folder that is only shown.
@@ -232,7 +235,8 @@ This is ours. Neither the official client nor Rustify does it, and nothing of it
   and its window says "Listening to the song". When nothing clear was heard, `—` stays.
 - **Kept** in `heard` in the local data folder: one file of about 30 KB for a song, named by a hash of its path, with the
   size and the date of the file. When one of them is another one, somebody listens again. 200 MB at most, the oldest go
-  first. Resetting gravify removes the folder. "Nothing clear" is kept too.
+  first. Resetting gravify removes the folder. "Nothing clear" is kept too. What a version before 0.9.1 has kept counts as
+  well. It has no estimates, so a song without a clear key is listened to once more, when somebody asks for its key.
 - **How often it is right.** The weights were learned from one half of two public collections, GiantSteps (electronic, 2
   minutes each) and GTZAN (ten kinds of music, 30 seconds each), and counted on the other half. "Right" for a tempo is
   within 4 %, as is usual for these notes. Many of them are rounded or tapped.
@@ -251,10 +255,11 @@ This is ours. Neither the official client nor Rustify does it, and nothing of it
   of one, where 4 % would be chance. Whole songs were not counted, because nobody has written down theirs. Keys are
   weakest in blues, jazz and hip-hop.
 
-  A wrong key is worse than none, so the limit is where the most shown keys are right, 87 % of both
-  collections together. Most songs have no key then.
-  With less belief more songs would have one and more would be wrong: at 75 % belief 28 % of the songs and 85 % right, at
-  55 % belief 56 % of the songs and 78 % right. Above 85 % it does not get better.
+  The table is about keys without a `~`. Their limit is where the most of them are right, 87 % of both collections together.
+  Most songs have no such key.
+  With less belief more songs have one and more are wrong: at 75 % belief 28 % of the songs and 85 % right, at 55 % belief
+  56 % of the songs and 78 % right. So of the estimates alone, between 55 % and 85 %, about 75 % are right. Above 85 % it does
+  not get better.
 - **Files that are not listened to:** those that gravify cannot play, and those that a cloud service would have to fetch
   first. Of a file longer than 3 hours only the first 3 count.
 

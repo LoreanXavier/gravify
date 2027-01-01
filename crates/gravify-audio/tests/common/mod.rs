@@ -204,3 +204,36 @@ pub fn encrypt(data: &[u8]) -> Vec<u8> {
 pub fn cache(dir: &tempfile::TempDir) -> Option<Cache> {
     Some(Cache::new(dir.path(), 1 << 30).unwrap())
 }
+
+/// A FLAC file that holds its samples, left and right by turns, as they are.
+pub fn flac(samples: &[i32], bits: u32) -> Vec<u8> {
+    const BLOCK: usize = 4096;
+    let crc = |bytes: &[u8], bits: u32, poly: u32| {
+        let top = 1 << (bits - 1);
+        bytes.iter().fold(0u32, |c, b| {
+            (0..8).fold(c ^ u32::from(*b) << (bits - 8), |c, _| if c & top > 0 { c << 1 ^ poly } else { c << 1 })
+                & ((1 << bits) - 1)
+        })
+    };
+    let mut out = b"fLaC\x80\0\0\x22".to_vec();
+    out.extend((BLOCK as u16).to_be_bytes().repeat(2));
+    out.extend([0; 6]);
+    let info = 44_100 << 44 | 1 << 41 | u64::from(bits - 1) << 36 | (samples.len() as u64 / 2);
+    out.extend(info.to_be_bytes());
+    out.extend([0; 16]);
+    for (n, block) in samples.chunks(BLOCK * 2).enumerate() {
+        let start = out.len();
+        out.extend([0xff, 0xf8, 0x79, if bits == 24 { 0x1c } else { 0x18 }]);
+        // The number of the packet, as UTF-8 writes one.
+        out.extend(char::from_u32(n as u32).unwrap().to_string().bytes());
+        out.extend((block.len() as u16 / 2 - 1).to_be_bytes());
+        out.push(crc(&out[start..], 8, 0x07) as u8);
+        for side in 0..2 {
+            out.push(2);
+            let side = block.iter().skip(side).step_by(2);
+            out.extend(side.flat_map(|s| s.to_be_bytes()[4 - bits as usize / 8..].to_vec()));
+        }
+        out.extend((crc(&out[start..], 16, 0x8005) as u16).to_be_bytes());
+    }
+    out
+}

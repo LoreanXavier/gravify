@@ -146,6 +146,9 @@ impl ThreeBandWaveform {
 pub struct TrackAudioInfo {
     pub bpm: Option<f64>,
     pub key: Option<MusicalKey>,
+    /// Without a `key`: what it may be. Good enough to look at, not to choose a transition by.
+    #[serde(default)]
+    pub key_guess: Option<MusicalKey>,
     pub waveform: Option<ThreeBandWaveform>,
     /// Of the waveform. It stays when the waveform itself is let go.
     #[serde(skip)]
@@ -165,8 +168,15 @@ impl TrackAudioInfo {
     }
 
     pub fn without_waveform(&self) -> Self {
-        let Self { bpm, key, outline, beats, .. } = self;
-        Self { bpm: *bpm, key: key.clone(), waveform: None, outline: outline.clone(), beats: beats.clone() }
+        let Self { bpm, key, key_guess, outline, beats, .. } = self;
+        let (key, key_guess) = (key.clone(), key_guess.clone());
+        Self { bpm: *bpm, key, key_guess, waveform: None, outline: outline.clone(), beats: beats.clone() }
+    }
+
+    /// The key for people to read, and whether it is only an estimate.
+    pub fn shown_key(&self) -> Option<(&MusicalKey, bool)> {
+        let sure = self.key.as_ref().map(|key| (key, false));
+        sure.or_else(|| self.key_guess.as_ref().map(|key| (key, true)))
     }
 
     pub fn set_bpm(&mut self, bpm: Option<f64>) {

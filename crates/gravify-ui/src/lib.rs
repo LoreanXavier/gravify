@@ -161,8 +161,8 @@ impl Interface {
         self.pictures.drawing(mini);
         // One supervisor belongs to the main window. A second one would run every script twice.
         let controls = if mini { Vec::new() } else { self.local.extensions.frame(ctx, &mut self.app) };
-        let plain = self.local.shell.window.high_contrast;
-        self.local.look.begin(ctx, &self.app, self.local.extensions.palette(), plain, &mut self.pictures);
+        let window = theme::Window { mini, plain: self.local.shell.window.high_contrast };
+        self.local.look.begin(ctx, &self.app, self.local.extensions.palette(), window, &mut self.pictures);
         self.local.video.wanted = None;
         self.local.video.animate_while_paused = false;
         self.local.feed_preview = None;
@@ -198,7 +198,7 @@ impl Interface {
         }
         if !mini {
             self.local.flight.begin(ctx, &self.app, turned.as_ref().map(|from| &from.route));
-            self.pictures.hold(self.local.flight.is_on());
+            self.pictures.hold(self.local.flight.is_on() || self.local.look.is_opening());
             autoscroll::begin(ctx, &mut self.local);
         } else {
             // It belongs to one window: the other one has other lists and no focus.
@@ -269,6 +269,14 @@ impl Interface {
             touch::settle(ctx);
             widgets::tooltip::draw(ctx, &mut view);
             autoscroll::finish(ctx, &mut view);
+            if let (Some(rect), Some(marks)) = (view.local.look.finish(ctx), &mut view.marks) {
+                marks.push(Mark {
+                    name: "theme-circle".into(),
+                    rect,
+                    visible: rect.intersect(ctx.screen),
+                    label: None,
+                });
+            }
         }
         let View { window, mut actions, marks, scroll, .. } = view;
         if !mini {
@@ -491,7 +499,7 @@ impl Interface {
     /// The window went to the tray, and the graphics card has been emptied.
     pub fn forget_pictures(&mut self) {
         self.pictures.forget_all();
-        self.local.look.backdrop.forget();
+        self.local.look.forget();
         self.local.stage.room.forget();
     }
 

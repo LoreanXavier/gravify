@@ -42,12 +42,14 @@ async fn the_settings_of_the_account_are_read_like_the_official_client_reads_the
         ("incognito_mode_timeout", Kind::Text("21600")),
         ("social-session", Kind::Bool(true)),
         ("social-session-free-tier", Kind::Bool(false)),
+        ("audio-quality", Kind::Text("2")),
         ("something-else", Kind::Text("x")),
     ])]);
     let s = client.account_settings().await.unwrap();
     assert!(!s.allow_explicit && s.explicit_locked && !s.autoplay && s.share_activity && s.top_artists);
     assert_eq!((s.all_followers, s.new_playlists_public), (Some(false), Some(true)));
     assert_eq!((s.private_session_seconds, s.jam), (Some(21600), Tier::Premium));
+    assert!(s.lossless);
     let asked = script.asked();
     assert_eq!(asked[0].method, HttpMethod::Get);
     assert_eq!(asked[0].url, format!("{SPCLIENT}/nebula/v1/configuration/attributes"));
@@ -62,6 +64,10 @@ async fn what_the_server_does_not_say_has_the_value_of_the_official_client() {
     assert!(s.allow_explicit && !s.explicit_locked && s.autoplay && !s.share_activity && !s.top_artists);
     assert_eq!((s.all_followers, s.new_playlists_public, s.private_session_seconds), (None, None, None));
     assert_eq!(s.jam, Tier::None);
+    assert!(!s.lossless);
+
+    let (client, _) = script([answer(&[("audio-quality", Kind::Text("1"))])]);
+    assert!(!client.account_settings().await.unwrap().lossless, "very high is the best it may have");
 
     let (client2, _) = script([answer(&[("publish-activity", Kind::Text("true"))])]);
     assert_eq!(client2.account_settings().await.unwrap().all_followers, Some(true));

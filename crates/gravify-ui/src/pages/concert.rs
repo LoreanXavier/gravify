@@ -416,7 +416,7 @@ fn state(c: &ConcertDetails, o: &TicketOffer, now: i64) -> Vec<(String, Text, Co
         }
     }
     if let Some(price) = &o.price {
-        lines.push((put("from {0}", price), Text::SmallBold, *GREEN));
+        lines.push((put("from {0}", &crate::words::price(price)), Text::SmallBold, *GREEN));
     }
     if !o.provider.is_empty() {
         lines.push((o.provider.to_string(), Text::Body, DARK.subdued));

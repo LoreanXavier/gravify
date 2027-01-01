@@ -1,6 +1,7 @@
 //! Brings the chosen theme on screen: at once, or over a moment when things may move.
 
 use super::backdrop::{Backdrop, Limits};
+use super::circle::Circle;
 use super::slot::{put, Looks};
 use super::Look;
 use crate::extensions::Palette;
@@ -9,15 +10,25 @@ use crate::pictures::Pictures;
 use gravify_model::RgbColor;
 use gravify_state::theme::{Backdrop as Kind, Colors, Font, PlayerBar, Resolved, Sidebar, Style, ORIGINAL};
 use gravify_state::App;
-use rust_glass::{Context, Id};
+use rust_glass::{Context, Id, Rect};
 
 /// What the looks were made from.
 #[derive(Clone, PartialEq)]
 struct Made {
+    /// The theme and its scheme.
+    name: [String; 2],
     colors: Colors,
     style: Style,
     accent: Option<RgbColor>,
     original: bool,
+}
+
+/// Which window is drawn.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Window {
+    pub mini: bool,
+    /// Windows asks for high contrast, which goes before any theme.
+    pub plain: bool,
 }
 
 pub(crate) struct Engine {
@@ -25,6 +36,11 @@ pub(crate) struct Engine {
     from: Looks,
     to: Looks,
     began: f64,
+    /// Another theme was chosen, and the main window has not begun to show it.
+    other: bool,
+    circle: Option<Circle>,
+    /// The present theme came in a circle, so the main window does not go over into it again when that is through.
+    opened: bool,
     limits: Option<Limits>,
     pub backdrop: Backdrop,
 }
@@ -36,6 +52,9 @@ impl Default for Engine {
             from: [Look::ORIGINAL; 6],
             to: [Look::ORIGINAL; 6],
             began: 0.,
+            other: false,
+            circle: None,
+            opened: false,
             limits: None,
             backdrop: Backdrop::default(),
         }
@@ -43,8 +62,8 @@ impl Default for Engine {
 }
 
 impl Engine {
-    /// `plain`: Windows asks for high contrast, which goes before any theme.
-    pub fn begin(&mut self, ctx: &mut Context, app: &App, palette: &Palette, plain: bool, pictures: &mut Pictures) {
+    pub fn begin(&mut self, ctx: &mut Context, app: &App, palette: &Palette, window: Window, pictures: &mut Pictures) {
+        let Window { mini, plain } = window;
         let (theme, scheme) = app.theme();
         let changed = palette.over(&scheme.colors);
         let original = plain || theme.id == ORIGINAL && changed.is_none();
@@ -54,31 +73,69 @@ impl Engine {
             m.original == original && m.accent == accent && m.colors == *colors && m.style == theme.style
         });
         if !same {
-            let made = Made { colors: colors.clone(), style: theme.style.clone(), accent, original };
+            let name = [theme.id.clone(), scheme.name.clone()];
+            let made = Made { name, colors: colors.clone(), style: theme.style.clone(), accent, original };
             let all = made.colors.resolve(made.accent);
             let looks = made.looks(&all);
             self.limits = (!original).then(|| Limits::new(&made.style, &all, made.colors.light));
             let still = self.made.is_none() || ctx.theme.reduce_motion || !made.style.animated;
-            self.from = if still { looks } else { self.at(ctx.time) };
+            self.from = match (still, self.opened) {
+                (true, _) => looks,
+                (_, true) => self.to,
+                _ => self.at(ctx.time),
+            };
             self.to = looks;
+            // A theme that is being edited, or a song that brings its own color, changes too often for that.
+            self.other =
+                !still && !plain && app.look.draft.is_none() && self.made.as_ref().is_some_and(|m| m.name != made.name);
+            self.opened = false;
             self.began = ctx.time;
             self.made = Some(made);
         }
+        // The miniplayer goes over into another theme as a whole.
+        if !mini {
+            if std::mem::take(&mut self.other) {
+                self.circle = Circle::new(ctx, self.circle.take());
+            }
+            self.opened |= self.circle.is_some();
+            self.circle = self.circle.take().filter(|c| c.goes_on(ctx));
+        }
+        // The letters of a page in another ink take as long as a whole frame. So they are made as the circle comes to them.
+        ctx.text.seen = self.circle.as_ref().filter(|_| !mini).map(|c| c.place(ctx));
         font(ctx, if plain { Font::Spotify } else { theme.style.font });
         if ctx.time < self.began + f64::from(THEME_MS) / 1000. && self.from != self.to {
             ctx.request_repaint();
         }
         match &self.limits {
             Some(limits) => self.backdrop.begin(ctx, pictures, app, &theme.style, limits),
-            None => self.backdrop.clear(ctx),
+            None => self.backdrop.clear(),
         }
-        let mut now = self.at(ctx.time);
+        if self.circle.is_none() && !self.other {
+            self.backdrop.let_go(ctx);
+        }
+        // The other theme is there at once, inside of the circle.
+        let mut now = if mini || !self.opened { self.at(ctx.time) } else { self.to };
         ctx.theme.dark = now[0].shape.dark;
         if theme.style.backdrop == Kind::Playing && !self.backdrop.is_on() {
             // Without a song everything is drawn as on solid panels, to the last pixel.
             now.iter_mut().for_each(|look| look.shape.clear = 0.);
         }
         put(&now);
+    }
+
+    pub fn is_opening(&self) -> bool {
+        self.circle.is_some()
+    }
+
+    /// After the last thing of a frame of the main window. Gives back where the circle is.
+    pub fn finish(&self, ctx: &mut Context) -> Option<Rect> {
+        self.circle.as_ref().map(|c| c.draw(ctx))
+    }
+
+    /// The window went to the tray, and the graphics card has been emptied.
+    pub fn forget(&mut self) {
+        self.circle = None;
+        self.backdrop.forget();
     }
 
     fn at(&self, now: f64) -> Looks {
@@ -204,7 +261,7 @@ mod tests {
     fn frame(engine: &mut Engine, app: &App, at: f64) -> bool {
         let mut ctx = Context::new();
         ctx.begin_frame(vec2(800., 600.), 1., at, &[]);
-        engine.begin(&mut ctx, app, &Palette::default(), false, &mut Pictures::default());
+        engine.begin(&mut ctx, app, &Palette::default(), Window::default(), &mut Pictures::default());
         ctx.theme.dark
     }
 

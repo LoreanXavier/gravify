@@ -116,7 +116,6 @@ struct VOut {
     @location(0) p: vec2f,
     @location(1) t: vec2f,
     @location(2) @interpolate(flat) i: u32,
-    @location(3) q: vec2f,   // where p is on the screen
 };
 
 @vertex
@@ -137,7 +136,16 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     var o: VOut;
     o.p = mix(lo, hi, c);
     o.t = mix(s.uv.xy, s.uv.zw, c);
-    o.q = o.p;
+    if (s.turn == 0.0 && s.kind != LEANING) {
+        // Pixels that a large shape has only outside of its clip cost time too.
+        let first = max(lo, min(s.clip.xy - 1.0, hi));
+        let last = min(hi, max(s.clip.zw + 1.0, first));
+        if (any(last - first < hi - lo - 64.0)) {
+            o.p = mix(first, last, c);
+            o.t = mix(s.uv.xy, s.uv.zw, (o.p - lo) / (hi - lo));
+        }
+    }
+    var q = o.p; // where p is on the screen
     if (s.turn != 0.0) {
         if (s.kind == IMAGE) {
             // Room for the soft edge, which no longer runs along the pixels.
@@ -148,9 +156,9 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
         let m = (s.rect.xy + s.rect.zw) * 0.5;
         let d = o.p - m;
         let r = vec2f(cos(s.turn), sin(s.turn));
-        o.q = m + vec2f(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x);
+        q = m + vec2f(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x);
     }
-    o.pos = to_ndc(o.q);
+    o.pos = to_ndc(q);
     if (s.kind == LEANING) {
         let e = c * 2.0 - 1.0;
         o.p += e;
@@ -164,8 +172,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
         let z = d.y * sin(s.color2.x) + back * cos(s.color2.x);
         let w = max(1.0 - z / max(s.color2.z, 1.0), 0.05);
         // With `w` the GPU spreads the picture as a plate in space needs.
-        o.q = m + vec2f(x, y) / w;
-        o.pos = vec4f(to_ndc(o.q).xy * w, 0.0, w);
+        q = m + vec2f(x, y) / w;
+        o.pos = vec4f(to_ndc(q).xy * w, 0.0, w);
     }
     o.i = ii;
     return o;
@@ -179,6 +187,13 @@ fn fs(in: VOut) -> @location(0) vec4f {
     var color = s.color;
     let center = (s.rect.xy + s.rect.zw) * 0.5;
     let half = (s.rect.zw - s.rect.xy) * 0.5;
+    // The middle of the pixel itself. What the corners give is a hair off, which decides it where an edge of
+    // the clip runs through the middle, and between those of a leaning one it is another place.
+    let q = in.pos.xy;
+    // Of two clips that touch, only the first one has the pixel whose middle lies on their edge.
+    if (any(q <= s.clip.xy) || any(q > s.clip.zw)) { return vec4f(0.0); }
+    let seen = mask_coverage(s.mask, q);
+    if (seen <= 0.0) { return vec4f(0.0); }
 
     if (s.kind == 11u || s.kind == 12u) {
         let unit = (p-s.rect.xy) / max(half*2.,vec2f(0.0001)) - s.uv.xy;
@@ -188,11 +203,11 @@ fn fs(in: VOut) -> @location(0) vec4f {
         let d = panel_distance(p-center, half, s.radius, s.power, s.corners).x;
         let a = vec4f(s.color.rgb*s.color.a, s.color.a);
         let b = vec4f(s.color2.rgb*s.color2.a, s.color2.a);
-        return mix(a,b,t) * edge_aa(d) * clip_coverage(s.clip, in.q) * mask_coverage(s.mask, in.q);
+        return mix(a,b,t) * edge_aa(d) * seen;
     }
     if (s.kind == WAVES) {
         let rgb = waves(in.t, s.color.r, s.color2, p);
-        return vec4f(rgb, 1.) * s.color.a * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+        return vec4f(rgb, 1.) * s.color.a * seen;
     }
     if (s.kind == NV12) {
         // The aligned Y plane is followed by interleaved CbCr at half resolution.
@@ -205,18 +220,18 @@ fn fs(in: VOut) -> @location(0) vec4f {
         let u = textureLoad(image, uv, 0).r - 128.0/255.0;
         let v = textureLoad(image, uv + vec2i(1,0), 0).r - 128.0/255.0;
         let rgb = clamp(vec3f(y + 1.5748*v, y - 0.187324*u - 0.468124*v, y + 1.8556*u), vec3f(0.), vec3f(1.));
-        return vec4f(rgb, 1.) * s.color.a * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+        return vec4f(rgb, 1.) * s.color.a * seen;
     }
     if (s.kind == HALF) {
         let t = textureSampleLevel(image, samp, in.t, 0.0);
-        return t * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+        return t * seen;
     }
     if (s.kind == SOFT_IMAGE) {
         let size = max(s.rect.zw - s.rect.xy, vec2f(1.0));
         let v = clamp((p.y - s.rect.y) / size.y, 0.0, 1.0);
         // Once the tint fade reaches 100%, skip texture sampling completely.
         if (s.color2.w >= 0.999 || (s.power < 1.0 && v >= 0.999)) {
-            let a = s.color.a * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+            let a = s.color.a * seen;
             return vec4f(s.color.rgb * a, a);
         }
         let bt = clamp((v - s.color2.z) / max(1.0 - s.color2.z, 0.001), 0.0, 1.0);
@@ -268,7 +283,7 @@ fn fs(in: VOut) -> @location(0) vec4f {
         if (s.color2.w > 0.0) {
             rgb = mix(rgb, s.color.rgb, s.color2.w);
         }
-        let a = t.a * s.color.a * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+        let a = t.a * s.color.a * seen;
         return vec4f(rgb * a, a);
     }
     if (s.kind == GLYPH) {
@@ -358,8 +373,6 @@ fn fs(in: VOut) -> @location(0) vec4f {
         }
     }
 
-    // Between the corners of a leaning one only its own place is known, and not that on the screen.
-    let q = select(in.q, in.pos.xy, s.kind == LEANING);
-    let a = color.a * cov * clip_coverage(s.clip, q) * mask_coverage(s.mask, q);
+    let a = color.a * cov * seen;
     return vec4f(color.rgb * a, a);
 }

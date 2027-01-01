@@ -21,6 +21,7 @@ use rust_glass::accessibility::Role;
 use rust_glass::context::Cursor;
 use rust_glass::input::Key;
 use rust_glass::prelude::*;
+use std::borrow::Cow;
 use std::sync::Arc;
 
 const POPUP_WIDTH: f32 = 316.0;
@@ -263,7 +264,7 @@ fn readout_of(setting: KeyTempoSetting, audio: Option<&TrackAudioInfo>) -> BarRe
 fn pill_width(ui: &mut Ui, v: &View, readout: &BarReadout) -> f32 {
     let key_style = if readout.key_moved { Text::MarginalBold } else { Text::Marginal };
     let tempo_style = if readout.tempo_moved { Text::MarginalBold } else { Text::Marginal };
-    let key_w = v.text(ui, &note(&readout.key_text), key_style).size.x;
+    let key_w = v.text(ui, &estimate(&note(&readout.key_text), readout.estimated), key_style).size.x;
     let sep_w = v.text(ui, " · ", Text::Marginal).size.x;
     let tempo_w = v.figures(ui, &readout.tempo_text, tempo_style).size.x;
     (key_w + sep_w + tempo_w + 18.0).max(58.0)
@@ -343,7 +344,7 @@ fn draw_pill(
     } else {
         let key_style = if readout.key_moved { Text::MarginalBold } else { Text::Marginal };
         let tempo_style = if readout.tempo_moved { Text::MarginalBold } else { Text::Marginal };
-        let key_layout = v.text(ui, &note(&readout.key_text), key_style);
+        let key_layout = v.text(ui, &estimate(&note(&readout.key_text), readout.estimated), key_style);
         let sep_layout = v.text(ui, " · ", Text::Marginal);
         let tempo_layout = v.figures(ui, &readout.tempo_text, tempo_style);
         let total_w = key_layout.size.x + sep_layout.size.x + tempo_layout.size.x;
@@ -372,9 +373,10 @@ fn draw_pill(
 
     let tip = if !v.app.player.plays_here() {
         t("Key & tempo (this computer only)").to_string()
-    } else if let Some(k) = audio.and_then(|a| a.key.as_ref()).and_then(PitchKey::from_musical) {
+    } else if let Some((k, estimated)) = shown_key(audio) {
         let moved_k = k.transposed(setting.semitones);
-        put("Key & tempo · {0}", &format!("{} ({})", key_name(moved_k), moved_k.camelot()))
+        let text = if estimated { "Estimated key: {0}" } else { "Key & tempo · {0}" };
+        put(text, &format!("{} ({})", key_name(moved_k), moved_k.camelot()))
     } else if listens.is_some() {
         t("Listening to the song for its key and tempo").to_string()
     } else {
@@ -388,6 +390,21 @@ fn draw_pill(
         // A click leaves the focus nowhere. From here Tab goes into the pop-up.
         ui.ctx.set_focus(Some(id));
         ui.ctx.request_repaint();
+    }
+}
+
+/// The key of a song, and whether it is only an estimate.
+fn shown_key(audio: Option<&TrackAudioInfo>) -> Option<(PitchKey, bool)> {
+    let (key, estimated) = audio?.shown_key()?;
+    Some((PitchKey::from_musical(key)?, estimated))
+}
+
+/// `key` with the sign of an estimate in front, when it is one.
+pub(crate) fn estimate(key: &str, estimated: bool) -> Cow<'_, str> {
+    if estimated {
+        format!("~{key}").into()
+    } else {
+        key.into()
     }
 }
 
@@ -407,7 +424,8 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
 
     let local_playback = v.app.player.plays_here();
     let audio = track_audio(v, &uri).cloned();
-    let base_key = audio.as_ref().and_then(|a| a.key.as_ref()).and_then(PitchKey::from_musical);
+    let (base_key, estimated) = shown_key(audio.as_deref()).unzip();
+    let estimated = estimated == Some(true);
     let base_bpm = audio.as_ref().and_then(|a| a.bpm).filter(|b| b.is_finite() && *b > 0.0);
 
     // Align default scope with the current track's stored state when switching songs.
@@ -473,7 +491,7 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
 
     // --- 1. Header: key title (standard + Camelot), recorded subtitle, Reset ---
     let moved_key = base_key.map(|k| k.transposed(current.semitones));
-    let title = moved_key.map_or_else(|| t("Key & tempo").to_string(), key_name);
+    let title = moved_key.map_or_else(|| t("Key & tempo").to_string(), |k| estimate(&key_name(k), estimated).into());
     let title_layout = v.text(&mut ui, &title, Text::BodyBold);
     ui.painter().text(vec2(x, y), &title_layout, DARK.text);
 
@@ -485,8 +503,8 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
         let chip_bg = if current.semitones == 0 {
             audio
                 .as_ref()
-                .and_then(|a| a.key.as_ref())
-                .and_then(|m| RgbColor::from_hex(&m.color))
+                .and_then(|a| a.shown_key())
+                .and_then(|(m, _)| RgbColor::from_hex(&m.color))
                 .map_or(TINTED.base, |c| {
                     Color::rgb(f32::from(c.r) / 255.0, f32::from(c.g) / 255.0, f32::from(c.b) / 255.0).alpha(0.28)
                 })
@@ -508,7 +526,10 @@ pub(crate) fn popup(ctx: &mut Context, v: &mut View) {
     }
 
     let subtitle = match base_key {
-        Some(k) if current.semitones != 0 => put("Recorded in {0}", &format!("{} ({})", key_name(k), k.camelot())),
+        Some(k) if current.semitones != 0 => {
+            put("Recorded in {0}", &format!("{} ({})", estimate(&key_name(k), estimated), k.camelot()))
+        }
+        Some(_) if estimated => t("An estimate, may be wrong").to_string(),
         Some(_) => t("As recorded").to_string(),
         None if listens(ui.ctx, v, &uri).is_some() => t("Listening to the song").to_string(),
         None => t("Key not known for this song").to_string(),

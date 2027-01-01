@@ -45,7 +45,7 @@ Three facts apply to many rows and are not repeated in each:
 | Devices | 13 | 0 | 0 | 0 | 0 |
 | Listening activity | 10 | 0 | 0 | 0 | 1 |
 | Jam | 6 | 0 | 0 | 0 | 0 |
-| Track rows | 38 | 7 | 0 | 0 | 2 |
+| Track rows | 36 | 7 | 2 | 0 | 2 |
 | Playlist and Liked Songs | 37 | 1 | 2 | 1 | 0 |
 | Album | 16 | 0 | 1 | 1 | 0 |
 | Artist | 25 | 0 | 1 | 0 | 1 |
@@ -64,7 +64,7 @@ Three facts apply to many rows and are not repeated in each:
 | Middle button scrolling | 6 | 0 | 0 | 0 | 2 |
 | Window, tray and taskbar | 10 | 1 | 1 | 0 | 1 |
 | Sign-in | 0 | 0 | 2 | 0 | 0 |
-| **All 629 rows** | 561 | 26 | 23 | 3 | 16 |
+| **All 629 rows** | 559 | 26 | 25 | 3 | 16 |
 
 ## Navigation bar
 
@@ -458,8 +458,8 @@ Playlist, Liked Songs, album, popular songs, and saved songs lists.
 | T32 Row | focused | Space | `49552` | Plays or pauses the player | Same | matches (walk: `t32_space_on_focused_row_toggles_player`) |
 | T33 List | any | Ctrl+A | `46904` ✓ | Selects all | Same | matches (walk: `liked_rows_use_library_mutations_and_support_select_all`) |
 | T34 Rows | selected | Ctrl+C | `46904` ✓ | Copies the links | Same | matches (walk: `liked_rows_use_library_mutations_and_support_select_all`) |
-| T35 Rows | selected, own | Ctrl+X | `46904` | Copies and removes | Same | matches (walk: `track_rows_music_pages_and_menus_walk`) |
-| T36 Rows | selected, own | Delete, Backspace | `46904` ✓ | Removes without asking | Same | matches (walk: `edit_a_playlist_by_row_uid`) |
+| T35 Rows | selected, own | Ctrl+X | `46904` | Copies and removes | The same, with the question of T36. The links are copied after a yes, so Cancel leaves the clipboard as it was | differs: by design (walk: `track_rows_music_pages_and_menus_walk`) |
+| T36 Rows | selected, own | Delete, Backspace | `46904` ✓ | Removes without asking | One song goes at once. More than one only after a question, because nothing brings them back | differs: by design (walk: `a_whole_playlist_goes_only_after_a_question`, `one_song_goes_at_once`) |
 | T37 Rows | selected, other people's | Delete | `46904` | Nothing | Same | matches (walk: to write) |
 | T38 Rows | selected | Escape | `46904` | `Escape` clearing tracklist selection is not documented with module in `docs/spec/track-row.md` | Clears the selection | official side unconfirmed (O3) |
 | T39 Selected rows | several | drag | `20708` ✓ | Drags all of them | Same | matches (walk: to write) |

@@ -91,6 +91,14 @@ pub enum Sale {
     Presale,
 }
 
+/// An amount of money. How it is written is a matter of the language.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Price {
+    pub amount: f64,
+    /// `EUR`
+    pub currency: Text,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TicketOffer {
     pub url: Text,
@@ -102,8 +110,8 @@ pub struct TicketOffer {
     pub event_page: bool,
     pub starts: Option<When>,
     pub ends: Option<When>,
-    /// With its currency, such as "€25.00".
-    pub price: Option<Text>,
+    /// Of the cheapest one.
+    pub price: Option<Price>,
 }
 
 /// Where a concert takes place. Fields the answer does not have are empty.

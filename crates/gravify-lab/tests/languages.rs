@@ -329,6 +329,8 @@ fn dialogs(language: Language) {
         Dialog::Confirm(Change::DeletePlaylist(list())),
         Dialog::Confirm(Change::LeavePlaylist(list())),
         Dialog::Confirm(Change::DeleteFolder(Uri::from_api("spotify:user:x:folder:1").unwrap())),
+        Dialog::Confirm(Change::RemoveFromPlaylist { playlist: list(), uids: ["1".into(), "2".into()].into() }),
+        Dialog::Confirm(Change::Save { uris: [Uri::track("x"), Uri::track("y")].into(), to: false }),
         Dialog::ConfirmClearQueue,
         Dialog::RestrictedDevice,
         Dialog::SavePreset,
@@ -538,6 +540,85 @@ fn every_letter_has_a_font_and_shared_characters_that_of_their_language() {
         }
     }
     words::speak(Language::English);
+}
+
+/// A letter that the font of the interface lacks brings its whole word along, and the marks of Chinese and Japanese look
+/// like the letters beside them.
+#[cfg(windows)]
+fn two_fonts_in_a_word(files: Vec<Vec<u8>>) {
+    use rust_glass::text::{TextStyle, Weight};
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+    enum Kind {
+        Latin,
+        Cyrillic,
+        Eastern,
+        Hangul,
+    }
+    let kind = |c: char| match c {
+        '\u{400}'..='\u{52f}' => Some(Kind::Cyrillic),
+        '\u{3000}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}' => Some(Kind::Eastern),
+        '\u{ac00}'..='\u{d7a3}' => Some(Kind::Hangul),
+        // Signs such as an arrow have a font of their own.
+        c if c.is_alphabetic() || ('\u{300}'..'\u{370}').contains(&c) => Some(Kind::Latin),
+        _ => None,
+    };
+    let mut wrong = BTreeSet::new();
+    let mut ctx = rust_glass::Context::new();
+    gravify_ui::theme::use_fonts(&mut ctx, files);
+    for &language in Language::ALL {
+        words::speak(language);
+        gravify_ui::theme::write_in(&mut ctx, language);
+        // Names of artists and songs have letters of every language.
+        let names = [
+            "Sơn Tùng M-TP",
+            "Đen Vâu",
+            "Mỹ Tâm",
+            "Dvořák",
+            "Łąki Łan",
+            "Ḥusayn",
+            "Beyoncé",
+            "Mỹ Tâm và Sơn Tùng",
+            "Dvor\u{30c}a\u{301}k",
+            "Thoa\u{323}t",
+            "My\u{303} Ta\u{302}m",
+        ];
+        for text in words::everything().chain(names).filter(|t| !t.is_ascii()) {
+            for style in [TextStyle::new(14.), TextStyle::new(32.).weight(Weight::Bold)] {
+                let layout = ctx.text.layout(text, &style);
+                let faces = ctx.text.faces(&layout);
+                let mut from = 0;
+                for word in text.split_inclusive(|c: char| c.is_whitespace() || c == '|') {
+                    let range = from..from + word.len();
+                    from += word.len();
+                    let mut used = BTreeSet::new();
+                    for face in faces.iter().filter(|f| range.contains(&f.start)) {
+                        let kind = text[face.start..].chars().next().and_then(kind);
+                        used.extend(kind.map(|kind| (kind, face.family.clone())));
+                    }
+                    let kinds: BTreeSet<_> = used.iter().map(|u| u.0).collect();
+                    if used.len() > kinds.len() {
+                        wrong.insert(format!("{} {}: {word:?} {used:?}", language.code(), style.size));
+                    }
+                }
+            }
+        }
+    }
+    words::speak(Language::English);
+    assert!(wrong.is_empty(), "{} words:\n{}", wrong.len(), wrong.into_iter().collect::<Vec<_>>().join("\n"));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_word_is_written_in_one_font() {
+    two_fonts_in_a_word(Vec::new());
+}
+
+#[cfg(windows)]
+#[test]
+fn a_word_is_written_in_one_font_with_those_of_the_service_too() {
+    if let Some(dir) = gravify_lab::fonts_dir() {
+        two_fonts_in_a_word(gravify_lab::load_fonts(&dir));
+    }
 }
 
 /// macOS, ARM and copies in a folder that cannot be written load no update by themselves.

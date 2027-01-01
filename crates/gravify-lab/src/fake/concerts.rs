@@ -150,7 +150,10 @@ fn offers(kind: &str) -> Vec<TicketOffer> {
             TicketOffer { event_page: true, ..offer("Gate Nine", Sale::Other, Unknown) },
         ],
         _ => vec![
-            TicketOffer { price: Some("€25.00".into()), ..offer("Ticket Hall", Sale::General, Available) },
+            TicketOffer {
+                price: Some(Price { amount: 25., currency: "EUR".into() }),
+                ..offer("Ticket Hall", Sale::General, Available)
+            },
             TicketOffer { starts: Some(when("2030-03-01", "10:00")), ..offer("Gate Nine", Sale::General, Available) },
             TicketOffer { ends: Some(when("2030-02-01", "10:00")), ..offer("Early Door", Sale::Presale, Available) },
         ],

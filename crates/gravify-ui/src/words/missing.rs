@@ -339,6 +339,21 @@ fn every_language_has_the_gaps_the_bold_parts_and_the_forms_of_the_english_texts
     assert_eq!(all.count(), files, "a file has a name that is not the code of a language");
 }
 
+/// The menu beside the clock of a Mac is not drawn by gravify, so no picture of the lab shows that a line is English.
+#[test]
+fn the_menu_of_a_mac_speaks_every_language() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gravify-app/src/platform/macos/tray.rs");
+    let source = std::fs::read_to_string(file).unwrap();
+    let texts: Vec<_> = source.split("add_item(\"").skip(1).map(|rest| rest.split('"').next().unwrap()).collect();
+    assert!(texts.contains(&"Quit gravify"));
+    for language in Language::ALL.iter().filter(|l| **l != Language::English) {
+        for text in &texts {
+            let own = table(*language).and_then(|t| t.get(text));
+            assert!(own.is_some_and(|own| own != text), "{} has no {text:?}", language.code());
+        }
+    }
+}
+
 #[test]
 fn a_broken_file_of_translations_is_noticed() {
     let several = BTreeSet::from(["{0} songs".to_owned()]);

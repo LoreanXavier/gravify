@@ -76,6 +76,13 @@ fn removed(lab: &Lab) -> Option<usize> {
     })
 }
 
+/// More than one song goes only after a question.
+fn sure(lab: &mut Lab) {
+    assert_eq!(removed(lab), None);
+    lab.wait(300);
+    lab.step(&Step::Click(name("Remove"))).unwrap();
+}
+
 fn told(lab: &Lab, message: &Message) -> usize {
     lab.app().toasts.shown().iter().filter(|t| t.text == *message).count()
 }
@@ -98,6 +105,7 @@ fn the_menu_opens_by_itself_at_its_row() {
         assert!((top - row).abs() < 40. || (top + height - row).abs() < 40., "{top}+{height}, the row is at {row}");
         lab.wait(300);
         lab.step(&Step::Click(name("menu-item: Remove from this playlist"))).unwrap();
+        sure(&mut lab);
         assert!(removed(&lab).unwrap() > 3000);
     }
 }
@@ -162,6 +170,7 @@ fn delete_says_that_songs_are_missing_and_never_removes_late() {
     come(&mut lab);
     assert_eq!((removed(&lab), missing(&lab)), (None, 0));
     lab.step(&Step::Key("Delete".into())).unwrap();
+    sure(&mut lab);
     assert!(removed(&lab).unwrap() > 3000);
 }
 

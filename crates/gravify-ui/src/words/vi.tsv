@@ -1188,6 +1188,7 @@ Automatic	Tự động
 Low	Thấp
 High	Cao
 Very high	Rất cao
+Lossless	Lossless
 Auto-adjust quality	Tự động điều chỉnh chất lượng
 Recommended setting: On	Cài đặt nên dùng: Bật
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Chúng tôi điều chỉnh chất lượng âm thanh khi mạng Internet chậm. Nếu tắt, việc nghe có thể bị gián đoạn.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Đoạn chuyển
 Filters	Bộ lọc
 Rounder and calmer, with the player in line with the panels.	Tròn hơn và dịu hơn, với trình phát thẳng hàng với các bảng.
+Remove {0} songs from this playlist?	Xóa {0} bài hát khỏi danh sách phát này?
+Remove {0} songs from your Liked Songs?	Xóa {0} bài hát khỏi Bài hát ưa thích?
+Quit gravify	Thoát gravify
+Estimated key: {0}	Tông ước tính: {0}
+An estimate, may be wrong	Ước tính, có thể sai

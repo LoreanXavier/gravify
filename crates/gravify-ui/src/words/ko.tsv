@@ -1188,6 +1188,7 @@ Automatic	자동
 Low	낮음
 High	높음
 Very high	매우 높음
+Lossless	무손실
 Auto-adjust quality	음질 자동 조절
 Recommended setting: On	권장 설정: 켜짐
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	인터넷 속도가 느릴 때 음질을 조절해요. 끄면 재생이 끊길 수 있어요.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	전환 효과
 Filters	필터
 Rounder and calmer, with the player in line with the panels.	더 둥글고 차분해요. 플레이어는 패널과 나란히 맞췄어요.
+Remove {0} songs from this playlist?	이 플레이리스트에서 {0}곡을 삭제할까요?
+Remove {0} songs from your Liked Songs?	좋아요 표시한 곡에서 {0}곡을 삭제할까요?
+Quit gravify	gravify 종료
+Estimated key: {0}	추정 조성: {0}
+An estimate, may be wrong	추정값이라 틀릴 수 있어요

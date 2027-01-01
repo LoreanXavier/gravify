@@ -114,42 +114,9 @@ fn color(v: &Value) -> Option<gravify_model::RgbColor> {
     Some(parse_dynamic_color_theme(v)?.higher_contrast?.background_base?.rgb())
 }
 
-/// As `Intl.NumberFormat` writes an amount in English.
-fn price(amount: f64, currency: &str) -> Option<Arc<str>> {
-    if !(amount > 0. && amount < 1e9) || currency.len() != 3 {
-        return None;
-    }
-    let sign = match currency {
-        "USD" => "$",
-        "EUR" => "€",
-        "GBP" => "£",
-        "JPY" => "¥",
-        "CNY" => "CN¥",
-        "KRW" => "₩",
-        "INR" => "₹",
-        "ILS" => "₪",
-        "VND" => "₫",
-        "PHP" => "₱",
-        "BRL" => "R$",
-        "CAD" => "CA$",
-        "AUD" => "A$",
-        "NZD" => "NZ$",
-        "MXN" => "MX$",
-        "HKD" => "HK$",
-        "TWD" => "NT$",
-        _ => "",
-    };
-    let cents = !matches!(currency, "JPY" | "KRW" | "VND" | "CLP" | "ISK" | "PYG" | "UGX" | "XAF" | "XOF" | "XPF");
-    let number = if cents { format!("{amount:.2}") } else { format!("{amount:.0}") };
-    let (whole, rest) = number.split_at(number.find('.').unwrap_or(number.len()));
-    let mut out = if sign.is_empty() { format!("{currency}\u{a0}") } else { sign.to_owned() };
-    for (i, digit) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    Some((out + rest).into())
+fn price(amount: f64, currency: &str) -> Option<Price> {
+    let known = amount > 0. && amount < 1e9 && currency.len() == 3 && currency.bytes().all(|b| b.is_ascii_uppercase());
+    known.then(|| Price { amount, currency: currency.into() })
 }
 
 fn offer(v: &Value) -> Option<TicketOffer> {
@@ -494,13 +461,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn prices_read_like_those_of_a_browser() {
-        let of = |amount, currency| price(amount, currency).as_deref().map(str::to_owned);
-        assert_eq!(of(25., "EUR").as_deref(), Some("€25.00"));
-        assert_eq!(of(1234.5, "USD").as_deref(), Some("$1,234.50"));
-        assert_eq!(of(12000., "JPY").as_deref(), Some("¥12,000"));
-        assert_eq!(of(400., "SEK").as_deref(), Some("SEK\u{a0}400.00"));
-        assert_eq!((of(0., "EUR"), of(5., "")), (None, None));
+    fn a_price_needs_an_amount_and_a_currency() {
+        assert_eq!(price(25., "EUR"), Some(Price { amount: 25., currency: "EUR".into() }));
+        assert_eq!(
+            (price(0., "EUR"), price(5., ""), price(5., "Euro"), price(f64::NAN, "EUR")),
+            (None, None, None, None)
+        );
     }
 
     #[test]

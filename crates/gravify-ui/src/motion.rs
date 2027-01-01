@@ -128,7 +128,9 @@ pub(crate) mod grave {
 pub const REST: f64 = 0.12;
 /// What had to be loaded appears under the header that was already there.
 pub const ARRIVE_MS: f32 = 220.;
-/// One theme goes over into another.
+/// Another theme opens as a circle from the pointer.
+pub const THEME_OPENS: (f32, Curve) = (400., Curve(0.33, 0., 0.4, 1.));
+/// The same theme with another color goes over into it.
 pub const THEME_MS: f32 = 280.;
 /// Seconds the pointer rests on a theme before the window shows it, and after it left before the own one is back.
 pub const THEME_REST: f64 = 0.3;

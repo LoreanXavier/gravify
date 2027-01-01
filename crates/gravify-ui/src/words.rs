@@ -15,9 +15,12 @@ use std::sync::{OnceLock, RwLock};
 mod manners;
 #[cfg(test)]
 mod missing;
+mod prices;
 #[cfg(test)]
 mod tests;
 mod turkish;
+
+pub use prices::price;
 
 /// By the English text. One without a translation is not in it.
 type Table = HashMap<&'static str, &'static str>;

@@ -1188,6 +1188,7 @@ Automatic	Automatisk
 Low	Låg
 High	Hög
 Very high	Mycket hög
+Lossless	Förlustfri
 Auto-adjust quality	Anpassa kvaliteten automatiskt
 Recommended setting: On	Rekommenderad inställning: På
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Vi anpassar ljudkvaliteten när internet är långsamt. Om du stänger av det kan ljudet hacka.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Övergång
 Filters	Filter
 Rounder and calmer, with the player in line with the panels.	Rundare och lugnare, med spelaren i linje med panelerna.
+Remove {0} songs from this playlist?	Vill du ta bort {0} låtar från spellistan?
+Remove {0} songs from your Liked Songs?	Vill du ta bort {0} låtar från dina Gillade låtar?
+Quit gravify	Avsluta gravify
+Estimated key: {0}	Uppskattad tonart: {0}
+An estimate, may be wrong	En uppskattning, kan vara fel

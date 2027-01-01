@@ -49,6 +49,9 @@ They follow the [CLDR](https://cldr.unicode.org), version 48, and are in
 hours, the first day of a week, the marks in numbers, short numbers such as "1.2M" and the forms for numbers. The names of
 notes are there too: B major is "H-Dur" in German.
 
+Prices of tickets are in [`prices.rs`](../crates/gravify-ui/src/words/prices.rs): the sign of a currency, and whether it
+stands before or after the amount.
+
 ## What the tests look at
 
 `cargo test -p gravify-ui words` finds a line without a tab, a text that is there twice, a gap that is missing, a wrong

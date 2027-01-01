@@ -236,9 +236,10 @@ impl LocalFiles {
         self.aside(uri, move |files, file, stop| {
             let mut audio = audio(file);
             if audio.bpm.is_none() || audio.key.is_none() {
-                let heard = files.hear(file, stop)?;
-                let key = heard.key.map(|(root, minor)| PitchKey::new(root as i8, minor).to_musical());
-                (audio.bpm, audio.key) = (audio.bpm.or(heard.bpm), audio.key.or(key));
+                let heard = files.hear(file, audio.key.is_none(), stop)?;
+                let named = |(root, minor)| PitchKey::new(root as i8, minor).to_musical();
+                (audio.bpm, audio.key) = (audio.bpm.or(heard.bpm), audio.key.or(heard.key.map(named)));
+                audio.key_guess = heard.key_guess.map(named).filter(|_| audio.key.is_none());
             }
             Some(audio)
         })
@@ -247,17 +248,17 @@ impl LocalFiles {
 
     /// How loud a song is from place to place.
     pub async fn waveform(self: &Arc<Self>, uri: &Uri) -> Option<ThreeBandWaveform> {
-        self.aside(uri, |files, file, stop| by_ear::waveform(&*files.hear(file, stop)?)).await
+        self.aside(uri, |files, file, stop| by_ear::waveform(&*files.hear(file, false, stop)?)).await
     }
 
-    fn hear(&self, file: &Found, stop: &AtomicBool) -> Option<Arc<gravify_beat::song::Song>> {
+    fn hear(&self, file: &Found, guess: bool, stop: &AtomicBool) -> Option<Arc<gravify_beat::song::Song>> {
         // One that cannot be played, or that would have to be downloaded first.
         let file = file.track.playable.then(|| by_ear::File {
             path: file.path.clone(),
             size: file.size,
             changed: file.changed,
         })?;
-        self.ear.hear(&file, stop)
+        self.ear.hear(&file, guess, stop)
     }
 
     /// Looks at the file of a song on another thread, until nobody waits for it any more.

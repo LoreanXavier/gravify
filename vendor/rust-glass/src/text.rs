@@ -14,6 +14,7 @@ use cosmic_text::{
     Align as CtAlign, Attrs, Buffer, CacheKey, CacheKeyFlags, Fallback, Family, FontSystem, Metrics,
     PlatformFallback, Shaping, SwashCache, SwashContent, Weight as CtWeight, Wrap, fontdb,
 };
+use unicode_normalization::UnicodeNormalization;
 use unicode_script::{Script, UnicodeScript};
 
 use crate::geometry::{Rect, Vec2, vec2};
@@ -43,6 +44,9 @@ fn is_rtl(c: char) -> bool {
 /// written in where one letter looks different in several.
 type Letters = (Script, &'static str);
 
+/// Installed families, the best first, each with its weights and the nearest one first.
+type Families = Rc<[(Rc<str>, Vec<(u16, fontdb::ID)>)]>;
+
 /// What draws a part of a text.
 #[derive(Clone, Debug, PartialEq)]
 enum Part {
@@ -68,6 +72,7 @@ fn han_language(text: &str, locale: &str) -> &'static str {
 fn parts(text: &str, locale: &str) -> Vec<(std::ops::Range<usize>, Part)> {
     let mut han = None;
     let belongs = |c: char| matches!(c as u32, 0x0590..=0x1FFF | 0x2E80..=0xFFEF) && c.script() == Script::Common;
+    let eastern = |c: char| (c as u32) >= 0x2E80 && belongs(c);
     let mut out: Vec<(std::ops::Range<usize>, Part)> = Vec::new();
     for (i, c) in text.char_indices() {
         let end = i + c.len_utf8();
@@ -85,6 +90,8 @@ fn parts(text: &str, locale: &str) -> Vec<(std::ops::Range<usize>, Part)> {
                 Script::Latin | Script::Unknown => Part::Own,
                 Script::Common | Script::Inherited => match out.last() {
                     Some((_, p @ Part::Other(_))) if c.script() == Script::Inherited || belongs(c) => p.clone(),
+                    // After a word in Latin letters, or alone.
+                    _ if eastern(c) => Part::Other((Script::Han, *han.get_or_insert_with(|| han_language(text, locale)))),
                     _ => Part::Own,
                 },
                 script => Part::Other((script, "")),
@@ -92,8 +99,11 @@ fn parts(text: &str, locale: &str) -> Vec<(std::ops::Range<usize>, Part)> {
         };
         match out.last_mut() {
             Some((range, p)) if *p == part => range.end = end,
+            // An opening bracket goes with what follows it.
+            Some((range, p)) if matches!(part, Part::Other(_)) && text[range.clone()].chars().all(belongs) => {
+                (range.end, *p) = (end, part);
+            }
             Some((range, Part::Own)) if matches!(part, Part::Other(_)) => {
-                // An opening bracket goes with what follows it.
                 let from = range.start + text[range.clone()].trim_end_matches(belongs).len();
                 if from == range.start {
                     out.pop();
@@ -103,6 +113,41 @@ fn parts(text: &str, locale: &str) -> Vec<(std::ops::Range<usize>, Part)> {
                 out.push((from..end, part));
             }
             _ => out.push((i..end, part)),
+        }
+    }
+    out
+}
+
+/// Cuts the words that have `missing` letters out of the parts that the font of the interface draws: two fonts within one
+/// word look like a mistake. A letter and a mark that is written after it count as the one letter that they make.
+fn whole_words(
+    text: &str,
+    parts: Vec<(std::ops::Range<usize>, Part)>,
+    missing: impl Fn(char) -> bool,
+) -> Vec<(std::ops::Range<usize>, Part)> {
+    let mut out = Vec::with_capacity(parts.len() + 2);
+    for (range, part) in parts {
+        if part != Part::Own {
+            out.push((range, part));
+            continue;
+        }
+        let mut from = range.start;
+        let inside = |c: char| c.is_alphabetic() || c.script() == Script::Inherited;
+        let mut at = range.start;
+        for piece in text[range.clone()].split_inclusive(|c| !inside(c)) {
+            let word = piece.trim_end_matches(|c| !inside(c));
+            // A mark on a sign that is no letter stays with the sign.
+            if word.starts_with(char::is_alphabetic) && word.nfc().any(&missing) {
+                if from < at {
+                    out.push((from..at, Part::Own));
+                }
+                from = at + word.len();
+                out.push((at..from, Part::Other((Script::Latin, ""))));
+            }
+            at += piece.len();
+        }
+        if from < range.end {
+            out.push((from..range.end, Part::Own));
         }
     }
     out
@@ -120,7 +165,7 @@ fn families((script, language): Letters, locale: &str) -> Vec<&'static str> {
         (Script::Hebrew, _) => &["Segoe UI", "Arial Hebrew", "Noto Sans Hebrew"],
         (Script::Thai, _) => &["Leelawadee UI", "Thonburi", "Noto Sans Thai"],
         (Script::Devanagari, _) => &["Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari"],
-        (Script::Greek, _) => &["Segoe UI", "Helvetica Neue", "Noto Sans", "Inter"],
+        (Script::Greek | Script::Latin, _) => &["Segoe UI", "Helvetica Neue", "Noto Sans", "Inter"],
         _ => &[],
     };
     let platform = PlatformFallback;
@@ -612,6 +657,9 @@ pub struct TextEngine {
     pub(crate) uploads: Vec<AtlasUpload>,
     /// Grayscale text only. Icons and color glyphs use their original pixels.
     pub glyph_coverage: Option<GlyphCoverage>,
+    /// The middle and the radius, in points, of the only part of the window that is seen for now. A glyph that is not in
+    /// the atlas and lies outside is left out until the circle comes near it.
+    pub seen: Option<(Vec2, f32)>,
     /// Family name of the interface font. Change it after
     /// [`TextEngine::add_font`] to use your own font.
     pub sans: String,
@@ -627,8 +675,8 @@ pub struct TextEngine {
     /// The interface font has every weight, as the system font of macOS does. Otherwise it is
     /// taken to have only a regular and a bold one.
     all_weights: bool,
-    /// Family and weight for letters that the interface font lacks, by the weight asked for.
-    others: HashMap<(Letters, u16, String), Option<(Rc<str>, u16)>>,
+    /// Families for letters that the interface font lacks, by the weight asked for and that font.
+    others: HashMap<(Letters, u16, String), Families>,
     // CSS face resolution and font metrics in em, independent of device scale.
     primary: HashMap<(String, u16), FaceMetrics>,
     frame: u64,
@@ -707,6 +755,7 @@ impl TextEngine {
             layouts: HashMap::new(),
             atlas: HashMap::new(),
             glyph_coverage: None,
+            seen: None,
             shelf: Shelf::new(ATLAS_SIZE),
             sprite_shelf: Shelf::new(SPRITE_ATLAS_SIZE),
             uploads: Vec::new(),
@@ -843,6 +892,11 @@ impl TextEngine {
         self.retention = keep.as_secs_f64();
     }
 
+    /// Number of glyphs and icons in the atlas.
+    pub fn cached_glyphs(&self) -> usize {
+        self.atlas.len()
+    }
+
     /// Number of laid out texts in the cache.
     pub fn cached_layouts(&self) -> usize {
         self.layouts.len()
@@ -917,38 +971,59 @@ impl TextEngine {
         l
     }
 
-    /// The font for letters such as `c` and the weight it has nearest to `weight`. Nothing where `own`, the
-    /// interface font, has them itself. cosmic-text only takes fonts of exactly the weight asked for, and any
-    /// font there is when the good ones do not have it.
-    fn font_for(&mut self, letters: Letters, c: char, own: &str, weight: u16) -> Option<(Rc<str>, u16)> {
+    /// The font that has all letters of a word in Latin ones, or the first of any others, and the weight it has nearest
+    /// to `weight`. Nothing where `own`, the interface font, has them itself. cosmic-text only takes fonts of exactly
+    /// the weight asked for, and any font there is when the good ones do not have it.
+    fn font_for(&mut self, letters: Letters, word: &str, own: &str, weight: u16) -> Option<(Rc<str>, u16)> {
         let key = (letters, weight, own.to_owned());
-        if let Some(known) = self.others.get(&key) {
-            return known.clone();
-        }
-        let names = families(letters, self.fonts.locale());
-        let found = std::iter::once(own).chain(names).find_map(|name| {
-            let of_family = |f: &&fontdb::FaceInfo| f.style == fontdb::Style::Normal && f.families.iter().any(|x| x.0 == name);
-            let mut faces: Vec<_> = self
-                .fonts
-                .db()
-                .faces()
-                .filter(of_family)
-                .map(|f| (f.stretch.to_number().abs_diff(5), f.weight.0.abs_diff(weight), f.weight.0, f.id))
+        let known = self.others.get(&key).cloned().unwrap_or_else(|| {
+            let names = families(letters, self.fonts.locale());
+            let all: Families = std::iter::once(own)
+                .chain(names)
+                .filter_map(|name| {
+                    let of_family = |f: &&fontdb::FaceInfo| {
+                        f.style == fontdb::Style::Normal && f.families.iter().any(|x| x.0 == name)
+                    };
+                    let mut faces: Vec<_> = self
+                        .fonts
+                        .db()
+                        .faces()
+                        .filter(of_family)
+                        .map(|f| (f.stretch.to_number().abs_diff(5), f.weight.0.abs_diff(weight), f.weight.0, f.id))
+                        .collect();
+                    faces.sort_unstable_by_key(|f| (f.0, f.1, f.2));
+                    let faces: Vec<_> = faces.into_iter().map(|f| (f.2, f.3)).collect();
+                    (!faces.is_empty()).then(|| (Rc::from(name), faces))
+                })
                 .collect();
-            faces.sort_unstable_by_key(|f| (f.0, f.1, f.2));
-            faces.into_iter().find_map(|(_, _, has, id)| {
-                let font = self.fonts.get_font(id, CtWeight(weight))?;
-                let font = font.as_swash();
-                if font.charmap().map(c) == 0 {
-                    return None;
-                }
-                let axis = font.variations().find(|v| v.tag() == u32::from_be_bytes(*b"wght"));
-                Some((name, axis.map_or(has, |v| weight.clamp(v.min_value() as u16, v.max_value() as u16))))
-            })
+            self.others.insert(key, all.clone());
+            all
         });
-        let found = found.filter(|(name, _)| *name != own).map(|(name, weight)| (name.into(), weight));
-        self.others.insert(key, found.clone());
-        found
+        let latin = letters.0 == Script::Latin;
+        let belongs = |c: &char| c.script() != Script::Common && (latin || c.script() != Script::Inherited);
+        let mut all: Vec<char> = if latin { word.nfc().filter(belongs).collect() } else { word.chars().filter(belongs).collect() };
+        if all.is_empty() {
+            all.extend(word.chars().find(|c| !c.is_whitespace()));
+        }
+        let first = &all[..all.len().min(1)];
+        let mut has = |letters: &[char]| {
+            known.iter().find_map(|(name, faces): &(Rc<str>, Vec<(u16, fontdb::ID)>)| {
+                faces.iter().find_map(|&(has, id)| {
+                    let font = self.fonts.get_font(id, CtWeight(weight))?;
+                    let font = font.as_swash();
+                    let map = font.charmap();
+                    if letters.iter().any(|c| map.map(*c) == 0) {
+                        return None;
+                    }
+                    let axis = font.variations().find(|v| v.tag() == u32::from_be_bytes(*b"wght"));
+                    Some((name.clone(), axis.map_or(has, |v| weight.clamp(v.min_value() as u16, v.max_value() as u16))))
+                })
+            })
+        };
+        // A word of Latin letters that no font has as a whole stays as it is. In a run of other letters, which can be a
+        // whole sentence, a rare one is no reason to write all of it in a worse font.
+        let found = if latin { has(&all) } else { has(first) };
+        found.filter(|(name, _)| **name != *own)
     }
 
     fn primary_face(&mut self, family: &str, requested: u16) -> Option<FaceMetrics> {
@@ -1059,19 +1134,29 @@ impl TextEngine {
         };
         let cyrillic = cyrillic.to_string();
         let plain = st.mono || text.chars().all(|c| (c as u32) < 0x0370);
-        let parts = if plain { Vec::new() } else { parts(text, self.fonts.locale()) };
+        // Only letters that no common font lacks are below this. A text gets here once, then its layout is kept.
+        let own = metrics.filter(|_| !st.mono && text.chars().any(|c| (c as u32) >= 0x0100));
+        let own = own.and_then(|face| self.fonts.get_font(face.id, CtWeight(weight)));
+        let missing = |c: char| {
+            (c as u32) >= 0x0100
+                && (c.script() == Script::Latin || ('\u{300}'..'\u{370}').contains(&c))
+                && own.as_ref().is_some_and(|f| f.as_swash().charmap().map(c) == 0)
+        };
+        let lacks = text.chars().any(missing);
+        let mut parts = if plain && !lacks { Vec::new() } else { parts(text, self.fonts.locale()) };
+        if lacks {
+            parts = whole_words(text, parts, missing);
+        }
         let parts: Vec<_> = parts
             .into_iter()
             .map(|(range, part)| {
                 let font = match part {
                     Part::Own => None,
                     Part::Cyrillic => (!cyrillic.is_empty()).then(|| (Rc::from(cyrillic.as_str()), weight)),
-                    Part::Other(letters) => {
-                        let first = text[range.clone()].chars().find(|c| !matches!(c.script(), Script::Common | Script::Inherited));
-                        first.and_then(|c| self.font_for(letters, c, &family, weight))
-                    }
+                    Part::Other(letters) => self.font_for(letters, &text[range.clone()], &family, weight),
                 };
-                (range, part == Part::Cyrillic, font)
+                let latin = matches!(part, Part::Other((Script::Latin, _)));
+                (range, part == Part::Cyrillic || latin, font)
             })
             .collect();
         let align = match st.align {
@@ -1093,11 +1178,11 @@ impl TextEngine {
             None => cosmic_text::Ellipsize::None,
         });
         if parts.iter().any(|p| p.2.is_some()) {
-            let spans = parts.iter().map(|(range, cyrillic, font)| {
+            let spans = parts.iter().map(|(range, tracked, font)| {
                 let attrs = match font {
                     // The tight tracking is made for Latin and Cyrillic. Arabic letters would run into another.
-                    Some((name, w)) if !cyrillic => Attrs::new().family(Family::Name(name)).weight(CtWeight(*w)),
-                    Some((name, _)) => attrs.clone().family(Family::Name(name)),
+                    Some((name, w)) if !tracked => Attrs::new().family(Family::Name(name)).weight(CtWeight(*w)),
+                    Some((name, w)) => attrs.clone().family(Family::Name(name)).weight(CtWeight(*w)),
                     None => attrs.clone(),
                 };
                 (&text[range.clone()], attrs)
@@ -1268,6 +1353,11 @@ impl TextEngine {
         let origin = vec2(x as f32, -up as f32);
         if let Some(e) = self.atlas.get(&k) {
             return e.map(|e| (e, origin));
+        }
+        // Room for the glyph itself, and for a card that rises a little after its text was painted.
+        let near = |(middle, radius): (Vec2, f32)| (pos - middle * self.ppp).length() < (radius + 48.0) * self.ppp + px * 2.0;
+        if !self.seen.is_none_or(near) {
+            return None;
         }
         let image = if g.width_axis {
             self.variable_image(key)
@@ -1488,6 +1578,31 @@ mod tests {
         assert_eq!(cut("Mix「東京」。 5", "ja"), [("Mix".into(), Part::Own), ("「東京」。".into(), han("ja")), (" 5".into(), Part::Own)]);
         assert_eq!(cut("ที่", "th"), [("ที่".into(), Part::Other((Script::Thai, "")))]);
         assert_eq!(cut("“a” – …", "en-US").len(), 1);
+    }
+
+    #[test]
+    fn a_word_that_the_font_lacks_a_letter_of_is_cut_out_as_a_whole() {
+        let cut = |s: &str| -> Vec<(String, bool)> {
+            let all = whole_words(s, parts(s, "en-US"), |c| "ưạ".contains(c));
+            all.into_iter().map(|(r, p)| (s[r].to_string(), p == Part::Own)).collect()
+        };
+        assert_eq!(cut("Bài hát ưa thích"), [("Bài hát ".into(), true), ("ưa".into(), false), (" thích".into(), true)]);
+        assert_eq!(cut("Thoạt"), [("Thoạt".into(), false)]);
+        assert_eq!(cut("(tạm) 5"), [("(".into(), true), ("tạm".into(), false), (") 5".into(), true)]);
+        assert_eq!(cut("Bài hát"), [("Bài hát".into(), true)]);
+        // As macOS writes the names of files.
+        assert_eq!(cut("mot ta\u{323}m"), [("mot ".into(), true), ("ta\u{323}m".into(), false)]);
+    }
+
+    #[test]
+    fn eastern_marks_after_latin_letters_are_no_part_of_them() {
+        let cut = |s: &str| -> Vec<(String, Part)> {
+            parts(s, "ja").into_iter().map(|(r, p)| (s[r].to_string(), p)).collect()
+        };
+        let han = Part::Other((Script::Han, "ja"));
+        assert_eq!(cut("BPM："), [("BPM".into(), Part::Own), ("：".into(), han.clone())]);
+        assert_eq!(cut("、"), [("、".into(), han)]);
+        assert_eq!(cut("A「서울」")[1], ("「서울」".into(), Part::Other((Script::Hangul, "ko"))));
     }
 
     /// Before, large titles in these scripts got any font that had the weight, sometimes two for one word.

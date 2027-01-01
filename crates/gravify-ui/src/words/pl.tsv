@@ -1188,6 +1188,7 @@ Automatic	Automatyczna
 Low	Niska
 High	Wysoka
 Very high	Bardzo wysoka
+Lossless	Bezstratna
 Auto-adjust quality	Dopasowuj jakość
 Recommended setting: On	Zalecane ustawienie: włączone
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Dopasowujemy jakość dźwięku, gdy internet jest wolny. Po wyłączeniu muzyka może się przerywać.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Przejście
 Filters	Filtry
 Rounder and calmer, with the player in line with the panels.	Bardziej okrągły i spokojny, z odtwarzaczem w jednej linii z panelami.
+Remove {0} songs from this playlist?	Usunąć {0} utwór z tej playlisty?|Usunąć {0} utwory z tej playlisty?|Usunąć {0} utworów z tej playlisty?
+Remove {0} songs from your Liked Songs?	Usunąć {0} utwór z polubionych utworów?|Usunąć {0} utwory z polubionych utworów?|Usunąć {0} utworów z polubionych utworów?
+Quit gravify	Zakończ gravify
+Estimated key: {0}	Szacowana tonacja: {0}
+An estimate, may be wrong	Szacunek, może być błędny

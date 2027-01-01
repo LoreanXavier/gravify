@@ -1188,6 +1188,7 @@ Automatic	Automatisch
 Low	Niedrig
 High	Hoch
 Very high	Sehr hoch
+Lossless	Verlustfrei
 Auto-adjust quality	Qualität automatisch anpassen
 Recommended setting: On	Empfohlen: An
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Bei langsamem Internet passen wir die Audioqualität an. Ohne diese Einstellung kann die Wiedergabe stocken.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Übergang
 Filters	Filter
 Rounder and calmer, with the player in line with the panels.	Runder und ruhiger, mit dem Player auf einer Linie mit den Panels.
+Remove {0} songs from this playlist?	{0} Songs aus dieser Playlist entfernen?
+Remove {0} songs from your Liked Songs?	{0} Songs aus deinen Lieblingssongs entfernen?
+Quit gravify	gravify beenden
+Estimated key: {0}	Geschätzte Tonart: {0}
+An estimate, may be wrong	Geschätzt, kann falsch sein

@@ -103,8 +103,9 @@ impl Made {
     fn is_in(&self, key: (u8, bool), what: &str) {
         let listener = self.listener();
         assert_eq!(listener.tones.likeliest().map(|(key, _)| key), Some(key), "{what}");
-        let shown = listener.finish().key;
-        assert!(shown.is_none() || shown == Some(key), "{what}: {shown:?}");
+        let song = listener.finish();
+        assert!(song.key.is_none() || song.key == Some(key), "{what}: {:?}", song.key);
+        assert!(song.key_guess.is_none() || song.key.is_none() && song.key_guess == Some(key), "{what}");
     }
 }
 
@@ -132,7 +133,9 @@ fn all_24_keys() {
         song.drums(0.0, 40.0, 110.0, 0.0);
         let listener = song.listener();
         let (guess, belief) = listener.tones.likeliest().expect("music");
-        let shown = listener.finish().key;
+        let Song { key: shown, key_guess, .. } = listener.finish();
+        // What is not clear is told as a guess, as long as it is more than one of many.
+        assert_eq!(key_guess, (shown.is_none() && belief > 0.55).then_some(guess), "{key:?} with {belief}");
         match key {
             (_, false) => assert_eq!(shown, Some(*key)),
             (root, true) => {

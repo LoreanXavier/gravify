@@ -1188,6 +1188,7 @@ Automatic	Automatisch
 Low	Laag
 High	Hoog
 Very high	Zeer hoog
+Lossless	Lossless
 Auto-adjust quality	Kwaliteit automatisch aanpassen
 Recommended setting: On	Aanbevolen instelling: Aan
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	We passen de geluidskwaliteit aan als je internet traag is. Als je dit uitzet, kan het geluid haperen.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Overgang
 Filters	Filters
 Rounder and calmer, with the player in line with the panels.	Ronder en rustiger, met de speler op één lijn met de panelen.
+Remove {0} songs from this playlist?	{0} nummers verwijderen uit deze playlist?
+Remove {0} songs from your Liked Songs?	{0} nummers verwijderen uit je Gelikete nummers?
+Quit gravify	gravify afsluiten
+Estimated key: {0}	Geschatte toonsoort: {0}
+An estimate, may be wrong	Een schatting, kan fout zijn

@@ -95,6 +95,11 @@ Evidence: `xpui-routes-your-library-x.css`, modules `7773`, `52016`.
 - The search button looks hovered while it has the focus (`91358` style sheet). No ring and no tooltip appear when
   `Escape` gave it the focus (captures `library/compact`, `library/grid-small`, `library/grid-large`). The same holds
   for the order button after its menu was closed (`library/list`), which does not light up.
+- **Custom order.** For `libraryV3` its name is `Custom Order`, as the server lists it in `availableSortOrders` with the
+  filter Playlists. Another name gives `LibraryInvalidSortOrderIdError` and no items (seen live). The same with
+  "By you" as a second filter. `unconfirmed`: that it is also taken inside a folder.
+- **Back in the collapsed sidebar** (module `7773`): inside a folder a "back" button of 32 px stands between the library
+  button and "Create", and everything below is 40 px lower (measured in a recording of the official client).
 - Collapsing the sidebar while a search returns 0 results clears the search text automatically.
 - **Typeahead Jump**: when `enableYLXTypeaheadSearch` (default `false`) and `canFetchAllItems` are enabled, typing alphanumeric characters directly while focus is in the sidebar (outside inputs/textareas) highlights and scrolls to the first matching cached item (up to `50,000` cached items), focuses its button, and displays a floating query indicator; buffer clears after **`1000 ms`** of inactivity (`Backspace` deletes the last character).
 

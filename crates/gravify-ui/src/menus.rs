@@ -114,6 +114,16 @@ fn radio(label: &'static str, seed: &Uri) -> Entry {
     plain(label, Action::Radio(seed.clone()))
 }
 
+/// Takes songs out of a list. A single one goes at once, more than one only after a question, because nothing brings
+/// them back.
+pub fn removing(change: Change) -> Action {
+    match &change {
+        Change::RemoveFromPlaylist { uids: songs, .. } if songs.len() > 1 => dialog(Dialog::Confirm(change)),
+        Change::Save { uris: songs, to: false } if songs.len() > 1 => dialog(Dialog::Confirm(change)),
+        _ => Action::Do(change),
+    }
+}
+
 fn dialog(d: Dialog) -> Action {
     Action::ShowDialog(Some(d))
 }
@@ -438,7 +448,7 @@ pub fn entries(app: &App, s: &Subject) -> Vec<Entry> {
         if !to && s.library {
             dialog(Dialog::Confirm(change))
         } else {
-            Action::Do(change)
+            removing(change)
         }
     };
     let library = || {
@@ -482,7 +492,7 @@ pub fn entries(app: &App, s: &Subject) -> Vec<Entry> {
             .map(|p| {
                 plain(
                     "Remove from this playlist",
-                    Action::Do(Change::RemoveFromPlaylist { playlist: p.clone(), uids: s.uids.clone() }),
+                    removing(Change::RemoveFromPlaylist { playlist: p.clone(), uids: s.uids.clone() }),
                 )
             })
     };

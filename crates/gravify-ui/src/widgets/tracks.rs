@@ -1051,7 +1051,7 @@ fn draw_row(
                 );
             }
             Column::Bpm => tracks_mix::draw_bpm_cell(ui, v, song, x, width, words, quiet),
-            Column::Key => tracks_mix::draw_key_cell(ui, v, song, x, width, middle, quiet, dim),
+            Column::Key => tracks_mix::draw_key_cell(ui, v, song, x, width, middle, quiet, dim, &r),
             Column::Waveform => {
                 tracks_mix::draw_waveform_cell(ui, v, list, id, row, x, width, song, transitions, current, playable);
             }

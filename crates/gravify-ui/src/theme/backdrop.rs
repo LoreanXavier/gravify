@@ -70,6 +70,8 @@ pub(crate) struct Backdrop {
     job: Option<Job<Picture>>,
     /// The present texture, and the one before it while they change places.
     images: [Option<ImageId>; 2],
+    /// Those that nothing draws any more, except what is left of the theme before. See [`Self::let_go`].
+    gone: Vec<ImageId>,
     /// Their colors above [`LOW`], where there is only one.
     tops: [Option<RgbColor>; 2],
     seen: Slow,
@@ -194,7 +196,7 @@ impl Backdrop {
         limits: &Limits,
     ) {
         let picture = match style.backdrop {
-            Kind::Plain => return self.clear(ctx),
+            Kind::Plain => return self.clear(),
             Kind::Playing => return self.follow(ctx, pictures, app, limits),
             Kind::Gradient => None,
             Kind::Cover => match cover(app).and_then(|images| images.pick(300)).filter(|url| !url.is_empty()) {
@@ -255,7 +257,7 @@ impl Backdrop {
             self.level.go(ctx, if on { 1. } else { 0. });
         }
         if !on && self.level.now <= 0. {
-            self.clear(ctx);
+            self.clear();
         }
         ctx.theme.reduce_motion = calm;
     }
@@ -286,7 +288,7 @@ impl Backdrop {
             Some(Progress::Done(p)) => {
                 self.job = None;
                 if let Some(old) = self.images[1].take() {
-                    ctx.remove_image(old);
+                    self.gone.push(old);
                 }
                 self.images[1] = self.images[0].replace(ctx.add_image(p.width, p.height, p.rgba));
                 self.tops = [self.source.as_ref().filter(|s| s.song).map(|s| s.window), self.tops[0]];
@@ -299,19 +301,22 @@ impl Backdrop {
         }
         if self.images[0].is_some() && self.seen.go(ctx, 1.) >= 1. {
             if let Some(old) = self.images[1].take() {
-                ctx.remove_image(old);
+                self.gone.push(old);
             }
         }
     }
 
-    pub fn clear(&mut self, ctx: &mut Context) {
+    pub fn clear(&mut self) {
         if self.source.is_none() {
             return;
         }
-        for image in self.images.iter_mut().filter_map(Option::take) {
-            ctx.remove_image(image);
-        }
-        *self = Self::default();
+        let mut gone = std::mem::take(&mut self.gone);
+        gone.extend(self.images.iter_mut().filter_map(Option::take));
+        *self = Self { gone, ..Self::default() };
+    }
+
+    pub fn let_go(&mut self, ctx: &mut Context) {
+        self.gone.drain(..).for_each(|image| ctx.remove_image(image));
     }
 
     /// The window went to the tray, and the graphics card has been emptied.

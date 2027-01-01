@@ -238,6 +238,8 @@ pub(crate) struct Paint {
     /// The layers and masks of the frame before this one. See [`Context::last_still`](crate::Context::last_still).
     pub last: (Vec<LayerList>, Vec<MaskInst>),
     pub data: DrawData,
+    /// Only this part of all layers but one is drawn, in pixels. See [`Context::show_within`](crate::Context::show_within).
+    pub within: Option<([f32; 4], usize)>,
     /// Global material adjustments, from the theme.
     pub glass_tint: f32,
     pub reduce_transparency: bool,
@@ -267,7 +269,12 @@ impl Paint {
         self.marks.clear();
         std::mem::swap(&mut self.layers, &mut self.last.0);
         std::mem::swap(&mut self.data.masks, &mut self.last.1);
+        self.within = None;
         for l in &mut self.layers {
+            // Two frames without it: what is gone keeps no memory.
+            if l.order.is_empty() {
+                *l = LayerList::default();
+            }
             l.shapes.clear();
             l.glasses.clear();
             l.order.clear();
@@ -292,6 +299,7 @@ impl Paint {
         let d = &mut self.data;
         for &li in order {
             let l = &self.layers[li];
+            let within = self.within.filter(|w| w.1 != li).map(|w| w.0);
             for &(is_glass, idx, image) in &l.order {
                 if is_glass {
                     let (g, key) = l.glasses[idx as usize];
@@ -316,7 +324,15 @@ impl Paint {
                     d.cmds.push(Cmd::Glass { index, probe });
                 } else {
                     let at = d.shapes.len() as u32;
-                    d.shapes.push(l.shapes[idx as usize]);
+                    let mut shape = l.shapes[idx as usize];
+                    if let Some([a, b, c, e]) = within {
+                        let [x, y, z, w] = shape.clip;
+                        shape.clip = [x.max(a), y.max(b), z.min(c), w.min(e)];
+                        if shape.clip[0] >= shape.clip[2] || shape.clip[1] >= shape.clip[3] {
+                            continue;
+                        }
+                    }
+                    d.shapes.push(shape);
                     if let Some(Cmd::Shapes { end, image: im, .. }) = d.cmds.last_mut()
                         && *end == at
                         && (*im == image || image.0 == u32::MAX || im.0 == u32::MAX)

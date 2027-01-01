@@ -1188,6 +1188,7 @@ Automatic	Automatikus
 Low	Alacsony
 High	Magas
 Very high	Nagyon magas
+Lossless	Veszteségmentes
 Auto-adjust quality	Minőség automatikus igazítása
 Recommended setting: On	Ajánlott beállítás: be
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Lassú internet esetén igazítjuk a hangminőséget. Ha kikapcsolod, a lejátszás megszakadhat.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Átmenet
 Filters	Szűrők
 Rounder and calmer, with the player in line with the panels.	Kerekebb és nyugodtabb, a lejátszó egy vonalban a panelekkel.
+Remove {0} songs from this playlist?	Eltávolítasz {0} dalt a listából?
+Remove {0} songs from your Liked Songs?	Eltávolítasz {0} dalt a kedvelt dalokból?
+Quit gravify	Kilépés a gravify programból
+Estimated key: {0}	Becsült hangnem: {0}
+An estimate, may be wrong	Becslés, tévedhet

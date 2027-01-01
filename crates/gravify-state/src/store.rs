@@ -1934,7 +1934,7 @@ impl Audio {
     pub fn ranks(&self, by: crate::music::Sort) -> HashMap<Uri, u64> {
         let rank = |info: &TrackAudioInfo| match by {
             crate::music::Sort::Key => {
-                let key = gravify_model::key_tempo::PitchKey::from_musical(info.key.as_ref()?)?;
+                let key = gravify_model::key_tempo::PitchKey::from_musical(info.shown_key()?.0)?;
                 let place: u64 = key.camelot().trim_end_matches(['A', 'B']).parse().ok()?;
                 Some(place * 2 + u64::from(!key.minor))
             }
@@ -2106,8 +2106,8 @@ impl Audio {
             if info.bpm.is_some() {
                 merged.set_bpm(info.bpm);
             }
-            if info.key.is_some() {
-                merged.key = info.key;
+            if info.key.is_some() || info.key_guess.is_some() {
+                (merged.key, merged.key_guess) = (info.key, info.key_guess);
             }
             if let Some(wave) = info.waveform {
                 merged.set_waveform(wave);

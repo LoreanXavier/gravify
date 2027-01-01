@@ -1,5 +1,5 @@
 use super::*;
-use crate::words::put;
+use crate::words::{count_short, put, thousands};
 use gravify_state::Change;
 
 /// Stands before and after the bold words of a text.
@@ -15,8 +15,11 @@ pub(super) struct Content {
 
 pub(super) fn content(v: &View, dialog: &Dialog) -> Option<Content> {
     let name = |u: &Uri| v.app.store.playlists.view(u).ready().map_or("", |l| &l.info.name);
+    // Those of this PC can be liked too.
+    let song = |u: &Uri| matches!(u.kind(), UriKind::Track | UriKind::Local);
     let mut no = Some("Cancel");
     let (title, body, yes, destructive) = match dialog {
+        Dialog::Cut { change, .. } => return content(v, &Dialog::Confirm(change.clone())),
         Dialog::Confirm(Change::DeletePlaylist(p)) => (
             t("Delete from Your Library?").into(),
             put("This will delete \u{2}{0}\u{2} from \u{2}Your Library.\u{2}", name(p)),
@@ -39,6 +42,18 @@ pub(super) fn content(v: &View, dialog: &Dialog) -> Option<Content> {
             t("Do you really want to delete this folder and all playlists inside?").into(),
             String::new(),
             "Delete",
+            true,
+        ),
+        Dialog::Confirm(Change::RemoveFromPlaylist { uids, .. }) => (
+            count_short("Remove {0} songs from this playlist?", uids.len() as u64, &thousands(uids.len() as u64)),
+            t("You can't undo this.").into(),
+            "Remove",
+            true,
+        ),
+        Dialog::Confirm(Change::Save { uris, .. }) if uris.len() > 1 && uris.iter().any(song) => (
+            count_short("Remove {0} songs from your Liked Songs?", uris.len() as u64, &thousands(uris.len() as u64)),
+            t("You can't undo this.").into(),
+            "Remove",
             true,
         ),
         Dialog::Confirm(Change::Save { uris, .. }) => {

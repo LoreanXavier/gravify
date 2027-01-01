@@ -647,8 +647,10 @@ fn track_rows_music_pages_and_menus_walk() {
     key(&mut l, "Down");
     key(&mut l, "shift+Down");
     key(&mut l, "ctrl+x");
+    click(&mut l, "Remove");
     assert!(l.effects().iter().any(|e| matches!(e, Effect::Copy(_))));
     assert!(l.effects().iter().any(|e| matches!(e, Effect::Change(Change::RemoveFromPlaylist { .. }))));
+    l.wait(400);
     // T41: column header sorts ascending then descending, the rest of the cycle is in music_walks.rs
     click(&mut l, "columnheader#1");
     assert_eq!(l.app().music.by, gravify_state::music::Sort::Title);

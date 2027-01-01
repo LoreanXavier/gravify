@@ -829,11 +829,10 @@ fn audio(song: &Uri) -> TrackAudioInfo {
     ];
     let n = song.as_str().bytes().fold(0usize, |n, b| (n * 31 + usize::from(b)) % 9973);
     let (key, minor, camelot, color) = KEYS[n % KEYS.len()];
-    TrackAudioInfo {
-        bpm: Some(100.0 + (n % 40) as f64),
-        key: Some(MusicalKey { standard_key: key.into(), minor, camelot: camelot.into(), color: color.into() }),
-        ..Default::default()
-    }
+    let key = MusicalKey { standard_key: key.into(), minor, camelot: camelot.into(), color: color.into() };
+    // Songs of this PC are listened to, and few of their keys are clear.
+    let (key, key_guess) = if song.kind() == UriKind::Local { (None, Some(key)) } else { (Some(key), None) };
+    TrackAudioInfo { bpm: Some(100.0 + (n % 40) as f64), key, key_guess, ..Default::default() }
 }
 
 /// Made up from the address, so that each song keeps its 3-band waveform (`237`) with cached maxima.
@@ -1301,6 +1300,7 @@ pub(crate) fn answer_with_library(query: &Query, count: usize) -> Answer {
             new_playlists_public: Some(true),
             private_session_seconds: Some(21600),
             jam: gravify_model::jam::Tier::Premium,
+            lossless: false,
         }),
         Query::ProfileActions(_) => Answer::ProfileActions(gravify_state::store::ProfileActions {
             blocked: Some(false),

@@ -485,6 +485,8 @@ pub struct Info {
     pub private_session_seconds: Option<u64>,
     /// The account has said who may see the listening activity.
     pub activity_known: bool,
+    /// The account may hear songs without loss, so the list of qualities has it.
+    pub lossless: bool,
     pub video_locked: bool,
     pub notification_permission_needed: bool,
     pub custom_icon: gravify_model::ImageSet,
@@ -783,6 +785,7 @@ impl App {
         info.explicit_locked |= self.settings_info.explicit_locked;
         info.private_session_seconds = self.settings_info.private_session_seconds;
         info.activity_known = self.settings_info.activity_known;
+        info.lossless = self.settings_info.lossless;
         // The window finds these out, not whoever sends the rest.
         info.capabilities = self.settings_info.capabilities;
         self.settings_info = info;
@@ -791,6 +794,7 @@ impl App {
     pub(crate) fn take_account_settings(&mut self, found: &AccountSettings, out: &mut Vec<Effect>) {
         self.settings_info.explicit_locked = found.explicit_locked;
         self.settings_info.private_session_seconds = found.private_session_seconds;
+        self.settings_info.lossless = found.lossless;
         let values = [
             (AccountSetting::Explicit, Some(found.allow_explicit)),
             (AccountSetting::Autoplay, Some(found.autoplay)),

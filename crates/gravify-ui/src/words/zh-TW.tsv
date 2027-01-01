@@ -1188,6 +1188,7 @@ Automatic	自動
 Low	低
 High	高
 Very high	極高
+Lossless	無損
 Auto-adjust quality	自動調整音質
 Recommended setting: On	建議設定：開啟
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	網路速度較慢時，我們會調整音質。關閉後，播放可能會中斷。
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	轉場
 Filters	濾波
 Rounder and calmer, with the player in line with the panels.	更圓潤、更沉穩，播放器與面板對齊。
+Remove {0} songs from this playlist?	要從這份播放清單中移除 {0} 首歌嗎？
+Remove {0} songs from your Liked Songs?	要從已按讚的歌曲中移除 {0} 首嗎？
+Quit gravify	結束 gravify
+Estimated key: {0}	估計調性：{0}
+An estimate, may be wrong	估計值，可能有誤

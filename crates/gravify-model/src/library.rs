@@ -99,7 +99,7 @@ impl LibrarySortOrder {
             Self::RecentlyAdded => "Recently Added",
             Self::Alphabetical => "Alphabetical",
             Self::Creator => "Creator",
-            Self::Custom => "Custom",
+            Self::Custom => "Custom Order",
         }
     }
 }

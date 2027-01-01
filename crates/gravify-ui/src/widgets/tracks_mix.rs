@@ -5,7 +5,8 @@ use super::{Song, TrackList};
 use crate::icons::Icon;
 use crate::theme::{radius, Text, DARK, DISABLED, ELEVATED, GREEN, LIGHT, TINTED};
 use crate::view::View;
-use crate::words::{clock, note, t};
+use crate::words::{clock, note, put, t};
+use gravify_model::key_tempo::PitchKey;
 use gravify_model::{NotMixableReason, ThreeBandWaveform, TransitionKind, TransitionPreset, TransitionRecipe};
 use gravify_state::music::Setting;
 use gravify_state::player::StartAt;
@@ -137,8 +138,9 @@ pub(crate) fn draw_key_cell(
     middle: f32,
     quiet: Color,
     dim: f32,
+    r: &Response,
 ) {
-    let Some(key) = v.app.store.audio.get(song.uri).and_then(|a| a.key.as_ref()) else {
+    let Some((key, estimated)) = v.app.store.audio.get(song.uri).and_then(|a| a.shown_key()) else {
         return;
     };
     let notation = v.app.music.key_notation;
@@ -154,13 +156,19 @@ pub(crate) fn draw_key_cell(
     let clip = ui.clip;
     ui.clip = clip.intersect(rect(x, middle - 14., width, 28.));
 
-    let badge_text = v.text(ui, pill_text, Text::TinyBold);
+    let badge_text = v.text(ui, &crate::key_tempo::estimate(pill_text, estimated), Text::TinyBold);
     let badge_w = (badge_text.size.x + 12.).max(26.).round();
     let badge = rect(x, (middle - 10.).round(), badge_w, 20.);
     let bg = parse_hex_color(&key.color).alpha(dim);
     ui.painter().fill(badge, Corner::Circular(4.), bg);
     ui.painter().text_centered(badge, &badge_text, Color::hex(0x121212).alpha(dim), 1.0);
     v.mark(ui, "tracklist-row-key", badge);
+    let full = PitchKey::from_musical(key).filter(|_| estimated && ui.pointer_in(badge));
+    if let Some(full) = full {
+        // The row keeps the pointer: a click here still selects it.
+        let over = Response { id: ui.make_id(("key", song.uri)), rect: badge, ..*r };
+        v.tip(ui, &over, &put("Estimated key: {0}", &crate::key_tempo::key_name(full)));
+    }
 
     if notation.camelot && notation.standard && !standard.is_empty() && !key.camelot.is_empty() {
         let extra = format!("• {standard}");

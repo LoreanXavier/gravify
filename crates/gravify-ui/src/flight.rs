@@ -211,6 +211,8 @@ impl Flight {
             // Turning around on the way: the page below is the one it came from.
             let around = self.run.as_ref().filter(|r| !r.back && r.before == position);
             run.still = ctx.last_still(if around.is_some() { &shown.page } else { &shown.all }, solid);
+            // The page may be scrolled so that only a part of its cover can be seen. All of it arrives.
+            run.still.uncut();
             run.cover = solid.map(|s| ctx.last_still(s, None));
             if let Some(r) = around {
                 run.part.velocity = (-r.part.velocity / r.part.value.max(0.05)).clamp(-20., 20.);
@@ -341,11 +343,14 @@ fn ahead(
     ui.ctx.place_painted(page, place, ramp(part, 0.3), cover);
     let (_, cover) = head?;
     let (to, now) = way.unwrap_or((run.last_head?, place.rect(run.last_head?)));
+    ui.ctx.uncut_painted(&cover);
     ui.ctx.place_painted(&cover, Place::onto(to, now), 1., None);
-    if way.is_some() && !panel.expand(1.).contains(now.min) {
-        // It comes from another panel and lies above both until it has arrived.
+    let scrolled = to.min.y < panel.min.y - 1.;
+    if way.is_some() && (scrolled || !panel.expand(1.).contains(now.min)) {
+        // It comes from another panel and lies above both until it has arrived. On a scrolled page it goes under the bar
+        // at the end.
         let still = ui.ctx.still(&cover, None);
-        above(ui.ctx, &still, Place::HERE, 1.);
+        above(ui.ctx, panel, &still, Place::HERE, if scrolled { 1. - ramp(part - 0.7, 0.3) } else { 1. });
     }
     Some((now, cover))
 }
@@ -396,13 +401,15 @@ fn back(ui: &mut Ui, v: &View, panel: Rect, run: &mut Run, part: f32, page: &Spa
     let window = p.add_mask(outline.0, outline.1, false, Default::default());
     ui.ctx.paint_still(&run.still, layer, window, place, alpha, None, None);
     if let (Some(still), Some(_)) = (&run.cover, cover.filter(|c| !panel.contains(c.2.center()))) {
-        above(ui.ctx, still, place, 1.);
+        above(ui.ctx, panel, still, place, 1.);
     }
     (outline.0, cover.map(|c| c.1))
 }
 
-fn above(ctx: &mut Context, cover: &Still, place: Place, alpha: f32) {
-    let screen = ctx.screen;
+/// A cover on its way across the panels, but not over what is above all of them.
+fn above(ctx: &mut Context, panel: Rect, cover: &Still, place: Place, alpha: f32) {
+    let mut clip = ctx.screen;
+    clip.min.y = panel.min.y;
     let layer = ctx.layer(Id::new("flight above"), Order::Window);
-    ctx.paint_still(cover, layer, 0, place, alpha, Some(screen), None);
+    ctx.paint_still(cover, layer, 0, place, alpha, Some(clip), None);
 }

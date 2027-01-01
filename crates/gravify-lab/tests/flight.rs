@@ -116,6 +116,89 @@ fn from_a_scrolled_page_the_card_has_its_cover_all_the_way() {
     assert!(way.iter().rev().take(3).all(|d| *d < 60), "an empty card: {way:?}");
 }
 
+/// Only the lower part of the cover can be seen. All of it flies, and none of it covers the bar above the page.
+#[test]
+fn from_a_page_that_is_half_scrolled_away_the_whole_cover_flies() {
+    let mut l = lab("/", 1.);
+    let card = area(&l, "card-image").unwrap();
+    let look = |l: &mut Lab, [x, y, w, h]: Area| {
+        let all = l.pixels();
+        let at = |x: f32, y: f32| all[(y as usize * 1440 + x as usize) * 4..][..3].to_vec();
+        [(0.3, 0.12), (0.7, 0.12), (0.5, 0.3), (0.3, 0.6), (0.7, 0.8)].map(|(a, b)| at(x + w * a, y + h * b)).concat()
+    };
+    let off = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(a, b)| u32::from(a.abs_diff(*b))).sum::<u32>();
+    let rests = look(&mut l, card);
+    l.step(&Step::Tap(name("card-image"))).unwrap();
+    l.wait(900);
+    l.step(&Step::Point(Target::At(700., 500.))).unwrap();
+    for _ in 0..40 {
+        l.step(&Step::Wheel(0.25)).unwrap();
+        l.wait(300);
+        if head(&l).unwrap()[1] < -20. {
+            break;
+        }
+    }
+    let half = head(&l).unwrap();
+    assert!(half[1] < 0. && half[1] + half[3] > 120., "a part of it is to be seen: {half:?}");
+    l.step(&Step::Point(Target::At(700., 700.))).unwrap();
+    l.wait(600);
+    l.act(gravify_state::Action::Travel(-1));
+    let mut way = Vec::new();
+    for _ in 0..60 {
+        l.frame(&[]);
+        let Some(at) = area(&l, "flying-cover") else { continue };
+        // As soon as the page around it is wholly below the bar.
+        if at[1] > 72. {
+            way.push(off(&look(&mut l, at), &rests));
+        }
+    }
+    // It comes out from under the edge of its page at first.
+    assert!(way.len() > 15 && way[4..].iter().all(|d| *d < 15), "a part is missing or lies under something: {way:?}");
+    // The same way forward again.
+    l.wait(900);
+    l.act(gravify_state::Action::Travel(1));
+    let mut way = Vec::new();
+    for _ in 0..60 {
+        l.frame(&[]);
+        let Some(at) = area(&l, "flying-cover").filter(|at| at[1] > 72.) else { continue };
+        way.push(off(&look(&mut l, at), &rests));
+    }
+    assert!(way.len() > 3 && way.iter().all(|d| *d < 60), "a part is missing on the way there: {way:?}");
+}
+
+/// A cover that flies into the library lies above both panels, but not above the bar over them.
+#[test]
+fn a_cover_that_was_half_scrolled_away_does_not_cross_the_top_bar() {
+    let mut l = lab("/", 1.);
+    l.step(&Step::Tap(name("library-item#1"))).unwrap();
+    l.wait(900);
+    l.step(&Step::Point(Target::At(700., 500.))).unwrap();
+    for _ in 0..40 {
+        l.step(&Step::Wheel(0.25)).unwrap();
+        l.wait(300);
+        if head(&l).unwrap()[1] < -20. {
+            break;
+        }
+    }
+    l.step(&Step::Point(Target::At(700., 700.))).unwrap();
+    l.wait(600);
+    let [x, _, w, _] = head(&l).unwrap();
+    // Below the buttons of the bar, above the panels.
+    let line = |l: &mut Lab| {
+        let all = l.pixels();
+        (x as usize - 200..(x + w) as usize).map(|x| all[(61 * 1440 + x) * 4..][..3].to_vec()).collect::<Vec<_>>()
+    };
+    let rests = line(&mut l);
+    l.act(gravify_state::Action::Travel(-1));
+    let mut seen = 0;
+    for frame in 0..40 {
+        l.frame(&[]);
+        seen += usize::from(area(&l, "flying-cover").is_some_and(|a| a[1] < 60.));
+        assert_eq!(line(&mut l), rests, "frame {frame}");
+    }
+    assert!(seen > 0, "the cover began below the bar");
+}
+
 #[test]
 fn going_back_on_the_way_turns_around_without_a_jump() {
     let mut l = lab("/", 1.);

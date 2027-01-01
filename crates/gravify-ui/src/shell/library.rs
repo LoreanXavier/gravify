@@ -260,16 +260,20 @@ pub fn draw(ui: &mut Ui, v: &mut View) {
         && key.filters.is_empty()
         && key.text.is_empty()
         && key.folder.is_none();
+    // Measured before a click on "Back", like the list that is drawn below.
+    let rail_top = 115. + sidebar.rail_back();
     sidebar.header(ui, v, area, rail, full, empty_root);
     if rail {
         sidebar.picker = None;
-        if sidebar.linger(ui, id, area) {
+        // What is held over the arrow is meant for the arrow.
+        let arrow = !sidebar.folders.is_empty() && ui.pointer_in(controls::rail_arrow(area));
+        if !arrow && sidebar.linger(ui, id, area) {
             v.act(Action::SetLeft(LeftState::Default));
         }
     }
     let mut body = area;
     body.min.y += if rail {
-        115.
+        rail_top
     } else if empty_root {
         60.
     } else if full {

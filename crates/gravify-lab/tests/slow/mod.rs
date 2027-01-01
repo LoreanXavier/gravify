@@ -326,6 +326,11 @@ impl Slow {
         let held = Modifiers { ctrl: command, command, ..Default::default() };
         self.frame(&[Event::Modifiers(held), Event::Key(key)]);
         self.frame(&[Event::Modifiers(Modifiers::default())]);
+        // Whether more than one song may really go is asked first, see remove_many.rs.
+        if matches!(self.app().dialog, Some(gravify_state::Dialog::Confirm(_) | gravify_state::Dialog::Cut { .. })) {
+            self.act(Action::Confirmed);
+            self.frame(&[]);
+        }
     }
 
     /// Starts the row that is `nth` on screen. Returns the songs that play from then on, and the place of the first one.

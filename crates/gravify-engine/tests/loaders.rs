@@ -552,8 +552,14 @@ async fn what_fails_before_the_file_for_a_reason_that_passes_gets_a_second_try()
             assert_eq!(play(kind, 9, || Answer::status(404)).await.1, 1, "{kind}: it says that there is none");
         }
     }
-    // The other tests expect that there is a client token.
-    assert!(Stage::new(Way::Ours, OGG, |w| w.song("a", plain_song(&[2]))).play("a").await.whole());
+    // The other tests expect that there is a client token, and the same one in both loaders.
+    for way in ways() {
+        let stage = Stage::new(*way, OGG, |w| {
+            w.song("a", plain_song(&[2]));
+            w.rule("license", |n| (n < if TLS { 2 } else { 1 }).then(|| Answer::status(401)));
+        });
+        assert!(stage.play("a").await.whole());
+    }
 }
 
 /// 403 for one format, then for all of them, and other releases after that.

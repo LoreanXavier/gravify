@@ -476,6 +476,82 @@ mod tests {
         }
     }
 
+    /// Of a large shape only the part in its clip is handed to the graphics card. That part looks like it does without one,
+    /// and nothing of the shape is beside it.
+    #[test]
+    #[ignore = "requires a graphics adapter"]
+    fn a_large_shape_that_is_cut_loses_only_what_is_cut_off() {
+        const KINDS: usize = 13;
+        const SIDE: f32 = 300.;
+        struct Page(crate::ImageId, usize, Rect);
+        impl App for Page {
+            fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
+                let (image, all) = (self.0, Rect::from_min_size(Vec2::ZERO, vec2(1., 1.)));
+                let area = Rect::from_min_size(vec2(20.3, 15.6), vec2(255., 262.4));
+                let (white, blue) = (Color::white(0.8), Color::hex(0x2040ff));
+                let text = ctx.text.layout("Wide", &TextStyle::new(130.));
+                let mut p = ctx.background();
+                p.clip = self.2;
+                match self.1 {
+                    0 => p.fill(area, 40., white),
+                    1 => p.fill(area, Corner::Radii([60., 0., 20., 90.]), white),
+                    2 => p.stroke(area, 40., 7., white),
+                    3 => p.shadow(area, 20., 30., white),
+                    4 => p.gradient(area, 20., white, blue, vec2(0.3, 0.7)),
+                    5 => p.image(area, 40., image, all, white),
+                    6 => p.image(area, 0., image, Rect::from_min_size(vec2(0.2, 0.3), vec2(0.5, 0.4)), white),
+                    7 => p.cover(area, 0., image, vec2(8., 8.), 16.),
+                    8 => p.arc(area.center(), 110., 12., 0.4, 4., white, blue),
+                    9 => p.line(area.min, area.max, 9., white),
+                    10 => p.waves(area, 0.5, [0.; 4]),
+                    11 => p.text(vec2(10., 60.), &text, white),
+                    _ => {
+                        let mask = p.add_mask(area.shrink(30.), 50., false, Default::default());
+                        p.with_mask(mask, |p| p.fill(area, 10., white));
+                    }
+                }
+            }
+        }
+        for ppp in [1., 1.25, 2.] {
+            let side = (SIDE * ppp) as usize;
+            for kind in 0..KINDS {
+                let mut host = Headless::new(side as u32, side as u32, ppp).unwrap();
+                host.ctx.clear_color = Color::black(1.);
+                let bytes = (0..64u32).flat_map(|i| [(i * 4) as u8, (255 - i * 3) as u8, (i % 8 * 30) as u8, 255]).collect();
+                let image = host.ctx.add_image(8, 8, bytes);
+                let mut draw = |clip| {
+                    host.step(&mut Page(image, kind, clip), 0.016, &[]);
+                    host.pixels()
+                };
+                let whole = draw(Rect::from_min_size(Vec2::ZERO, vec2(SIDE, SIDE)));
+                assert!(whole.chunks(4).any(|p| p[0] > 60), "kind {kind} shows nothing");
+                // A strip at each edge, one across the middle, a corner, a spot in it, and one that lies beside it.
+                for (x, y, w, h) in [
+                    (0., 0., 34.4, 300.),
+                    (250.2, 0., 50., 300.),
+                    (0., 0., 300., 33.3),
+                    (0., 260.7, 300., 40.),
+                    (0., 140.5, 300., 3.),
+                    (200., 200., 100., 100.),
+                    (130.5, 120.5, 41., 47.),
+                    (290., 0., 10., 300.),
+                ] {
+                    let clip = Rect::from_min_size(vec2(x, y), vec2(w, h));
+                    let cut = draw(clip);
+                    for (i, (a, b)) in cut.chunks(4).zip(whole.chunks(4)).enumerate() {
+                        let at = vec2((i % side) as f32 + 0.5, (i / side) as f32 + 0.5) * (1. / ppp);
+                        // A pixel whose middle lies on an edge belongs to what ends there.
+                        let inside = at.x > clip.min.x && at.y > clip.min.y && at.x <= clip.max.x && at.y <= clip.max.y;
+                        let wanted = if inside { b } else { &[0, 0, 0, 255] };
+                        let off = a.iter().zip(wanted).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+                        // The waves are sharp and have a noise over them, which rounds the other way here and there.
+                        assert!(off <= if kind == 10 { 3 } else { 1 }, "kind {kind} at {at:?} in {clip:?}, {ppp}: {a:?} instead of {wanted:?}");
+                    }
+                }
+            }
+        }
+    }
+
     /// A page that scrolls below glass, over layers as large as the window that seldom change.
     #[test]
     #[ignore = "requires a graphics adapter"]

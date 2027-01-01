@@ -1354,6 +1354,14 @@ async fn operations_playlist_paging_liked_songs_and_library_v3() {
     assert_eq!(folder.items[0].name.as_ref(), "Night Drive");
 }
 
+/// The names are those that the server lists in `availableSortOrders`. With another one it sends an error and no items.
+#[test]
+fn the_orders_of_the_library_have_the_names_of_the_server() {
+    use LibrarySortOrder::*;
+    let names = [Recents, RecentlyAdded, Alphabetical, Creator, Custom].map(LibrarySortOrder::as_api_str);
+    assert_eq!(names, ["Recents", "Recently Added", "Alphabetical", "Creator", "Custom Order"]);
+}
+
 #[tokio::test]
 async fn operations_profile_protobuf_paged_lists_and_top_content() {
     let mut sb = SnapshotBuilder::new();

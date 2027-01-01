@@ -7,7 +7,7 @@ const HELP: &str = r#"gravify-lab [--page /playlist/x] [--size 1440x900] [--scal
 
 Use --page /miniplayer or append /empty, /remote, /ad, /episode, /video, /lyrics, /queue or /rtl.
 Use --frames [nord/Polar] for the 2560x1440 scrolling, menu and navigation benchmark, --look-frames for the theme gravify
-while a song plays, --lyrics-frames [case] for the lyrics.
+while a song plays, --theme-frames while one theme takes the place of another, --lyrics-frames [case] for the lyrics.
 For frozen comparisons use --parity <page/state|all> [--size 1440x900] [--offline] or --parity-summary.
 Use --update-window out.png [scale] for the small window of an update.
 --showcase has the songs and drawn covers of the README, see tools/readme-media.ps1. The step {"film":2} writes every
@@ -47,6 +47,9 @@ fn run() -> Result<(), String> {
     }
     if std::env::args().nth(1).as_deref() == Some("--look-frames") {
         return gravify_lab::frames::look();
+    }
+    if std::env::args().nth(1).as_deref() == Some("--theme-frames") {
+        return gravify_lab::frames::themes();
     }
     if std::env::args().nth(1).as_deref() == Some("--update-window") {
         let path = std::env::args().nth(2).ok_or(HELP)?;

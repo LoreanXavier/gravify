@@ -135,7 +135,7 @@ import and names schemes that were left out.
 - `gravify-ui/src/theme.rs`: widgets write `DARK.text` or `*radius::CARD` as before. Behind each name is a slot of the
   present look, so reading one costs an index. `enter(Region::Side)` changes the colors for what is drawn while its
   result lives, because the library may stand on another color than the page.
-- `gravify-ui/src/theme/apply.rs`: goes over from one look to the next. `backdrop.rs`: makes one small blurred texture
+- `gravify-ui/src/theme/apply.rs`: goes over from one look to the next. `circle.rs`: opens another theme as a circle. `backdrop.rs`: makes one small blurred texture
   on a thread of its own. Nothing is blurred in a frame. The light of the song is such a texture too, of 160 x 100.
 - `gravify-ui/src/widgets/eye.rs`: the line of the song and the handle. How loud the parts of a song are is
   worked out in `ThreeBandWaveform::shape`, once per song.

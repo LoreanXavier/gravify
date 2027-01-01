@@ -1188,6 +1188,7 @@ Automatic	Автоматически
 Low	Низкое
 High	Высокое
 Very high	Очень высокое
+Lossless	Без потерь
 Auto-adjust quality	Автонастройка качества
 Recommended setting: On	Рекомендуем включить
 We adjust your audio quality when your internet bandwidth is slow. Turning this off may cause interruptions to your listening.	Мы меняем качество звука, когда интернет медленный. Если отключить, музыка может прерываться.
@@ -1878,3 +1879,8 @@ Alt	Alt
 Transition	Переход
 Filters	Фильтры
 Rounder and calmer, with the player in line with the panels.	Круглее и спокойнее, плеер на одной линии с панелями.
+Remove {0} songs from this playlist?	Удалить {0} трек из этого плейлиста?|Удалить {0} трека из этого плейлиста?|Удалить {0} треков из этого плейлиста?
+Remove {0} songs from your Liked Songs?	Убрать {0} трек из любимых треков?|Убрать {0} трека из любимых треков?|Убрать {0} треков из любимых треков?
+Quit gravify	Завершить gravify
+Estimated key: {0}	Предполагаемая тональность: {0}
+An estimate, may be wrong	Оценка, возможна ошибка

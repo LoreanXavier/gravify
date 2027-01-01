@@ -30,6 +30,7 @@ bytemuck = { version = "1.25", features = ["derive"] }
 pollster = "1"
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
 unicode-linebreak = "0.1.5"
+unicode-normalization = "0.1"
 unicode-script = "0.5"
 unicode-segmentation = "1"
 log = "0.4"

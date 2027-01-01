@@ -81,6 +81,8 @@ impl Growing for Source {
 fn files() -> Vec<(&'static str, Vec<u8>)> {
     let samples: Vec<i16> = (0..FRAMES * 2).map(|i| (i * 7 % 30_011) as i16).collect();
     let mut files = vec![("sweep.wav", wav(44_100, &samples))];
+    let loud: Vec<i32> = samples.iter().map(|s| i32::from(*s) << 8).collect();
+    files.push(("24 bits", common::flac(&loud, 24)));
     files.extend(["sweep.ogg", "sweep.flac", "sweep.mp3", "vbr.mp3"].map(|name| (name, data(name))));
     files
 }
