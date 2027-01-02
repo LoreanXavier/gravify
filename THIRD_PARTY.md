@@ -416,9 +416,9 @@ docs/independence.md.
 - rustc-hash 1.1.0: Apache-2.0/MIT
 - rustc-hash 2.1.5: Apache-2.0 OR MIT
 - rustfft 6.4.1: MIT OR Apache-2.0
-- rustify-audio 0.9.2: MIT
-- rustify-core 0.9.2: MIT
-- rustify-player 0.9.2: MIT
+- rustify-audio 0.9.3: MIT
+- rustify-core 0.9.3: MIT
+- rustify-player 0.9.3: MIT
 - rustix 0.38.44 (Linux): Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustix 1.1.7 (Linux, macOS): Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustls 0.23.49: Apache-2.0 OR ISC OR MIT
@@ -14309,7 +14309,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~~~
 
-## rustify-audio 0.9.2; rustify-core 0.9.2; rustify-player 0.9.2
+## rustify-audio 0.9.3; rustify-core 0.9.3; rustify-player 0.9.3
 
 ~~~~~~
 MIT License
@@ -14335,7 +14335,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~~~
 
-## rustify-core 0.9.2, src/playplay/data; PlayPlay module, data from SpotiRip-Lossless
+## rustify-core 0.9.3, src/playplay/data; PlayPlay module, data from SpotiRip-Lossless
 
 ~~~~~~
 # PlayPlay clean-room resources
