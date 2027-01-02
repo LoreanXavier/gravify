@@ -8,13 +8,15 @@ use gravify_audio::ring::{ring, Feeder, Knobs};
 #[cfg(not(any(test, feature = "lab")))]
 use gravify_audio::{device::Choice, wasapi};
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// What the ring is filled with. The output adapts it to the device.
 pub const RATE: u32 = 44_100;
 /// A bit less than a tenth of a second.
 const AHEAD: usize = 4096;
 const BLOCK: usize = 441;
+/// A PC that is too busy is written down once in this time.
+const AGAIN: Duration = Duration::from_secs(60);
 /// So long nothing but silence, and other programs may use the device.
 #[cfg(not(any(test, feature = "lab")))]
 const QUIET: Duration = Duration::from_secs(5);
@@ -25,8 +27,17 @@ pub fn play(choice: Choice, fill: impl FnMut(&mut [f32], Option<Duration>) + Sen
     let (output, _) = wasapi::start(feed, choice, |_| {});
     let playing = Arc::new(());
     let alive = Arc::downgrade(&playing);
-    std::thread::spawn(move || pump(feeder, &knobs, || output.wake(), QUIET, &alive, fill));
+    spawn(move || pump(feeder, &knobs, || output.wake(), QUIET, &alive, fill));
     playing
+}
+
+/// A thread that gets its turn in time, also while a game or a build takes all it can get. The usual output fills its
+/// buffer on such a thread too.
+fn spawn<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> std::thread::JoinHandle<T> {
+    std::thread::spawn(move || {
+        crate::playback::mmcss::boost_stream_worker();
+        work()
+    })
 }
 
 /// Keeps the ring full until nobody wants to hear it any more.
@@ -43,21 +54,28 @@ fn pump(
     let mut block = [0.; BLOCK * 2];
     // Begins at rest, so the device is opened with the first sound.
     let mut silent = longest;
+    let (mut written, mut told) = (0, None::<Instant>);
     while alive.strong_count() > 0 {
         let rests = silent >= longest;
         if !rests && feeder.room() < BLOCK {
             std::thread::sleep(time(BLOCK) / 2);
             continue;
         }
+        // The ring was full once since the device plays, and now there is nothing left in it.
+        if !rests && written > AHEAD && feeder.waiting() == 0 && told.is_none_or(|at| at.elapsed() > AGAIN) {
+            gravify_log::note!("output", "ran dry, the PC is very busy");
+            told = Some(Instant::now());
+        }
         fill(&mut block, Some(time(feeder.waiting())));
         silent = if block.iter().all(|x| *x == 0.) { silent.saturating_add(BLOCK) } else { 0 };
         if silent >= longest {
             // What is in the ring stays there for later. It is silence as well.
             knobs.play(false);
+            written = 0;
             std::thread::sleep(time(BLOCK));
             continue;
         }
-        feeder.write(&block);
+        written += feeder.write(&block);
         if rests {
             knobs.play(true);
             wake();
@@ -70,7 +88,6 @@ mod tests {
     use super::*;
     use gravify_audio::ring::Fed;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    use std::time::Instant;
 
     fn wait(what: &str, done: impl Fn() -> bool) {
         let start = Instant::now();
@@ -78,6 +95,19 @@ mod tests {
             assert!(start.elapsed() < Duration::from_secs(10), "{what}");
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+
+    /// It was an ordinary thread, and the sound broke off next to a game.
+    #[test]
+    fn the_ring_is_filled_by_a_thread_that_goes_first() {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetCurrentThread() -> *mut std::ffi::c_void;
+            fn GetThreadPriority(thread: *mut std::ffi::c_void) -> i32;
+        }
+        let priority = || unsafe { GetThreadPriority(GetCurrentThread()) };
+        let (usual, ours) = (std::thread::spawn(priority).join().unwrap(), spawn(priority).join().unwrap());
+        assert!(ours > usual, "{ours} {usual}");
     }
 
     /// No device: the test takes the frames that one would get.

@@ -111,7 +111,7 @@ fn output_taps(src: usize, dst: usize) -> Vec<Tap> {
 /// On Windows cpal starts the output thread at normal priority unless its `realtime` feature is
 /// on. Register it with MMCSS so heavy CPU or disk load cannot starve the callback.
 #[cfg(target_os = "windows")]
-mod mmcss {
+pub(crate) mod mmcss {
     use std::ffi::c_void;
 
     #[link(name = "avrt")]
@@ -121,7 +121,6 @@ mod mmcss {
         #[cfg(all(feature = "lab", not(test)))]
         fn AvRevertMmThreadCharacteristics(handle: *mut c_void) -> i32;
     }
-    #[cfg(not(test))]
     #[link(name = "kernel32")]
     extern "system" {
         fn GetCurrentThread() -> *mut c_void;
@@ -166,7 +165,6 @@ mod mmcss {
         }
     }
 
-    #[cfg(not(test))]
     pub fn boost_stream_worker() {
         let handle = register(&AUDIO);
         if handle.is_null() {
