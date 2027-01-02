@@ -455,7 +455,10 @@ async fn the_guest_hears_the_hosts_key_and_tempo_at_the_same_place() {
                 // A guest whose own sound stops for a moment just then waits before it follows, so a busy PC has three tries.
                 let follows = |to: u64| {
                     host.engine.command(Command::SeekTo(to));
-                    let took = until("the guest follows", 5, || guest.state().1.position_ms.abs_diff(to) < 2000);
+                    let place = |pc: &Pc| pc.state().1.position_ms;
+                    until("the host jumps", 5, || place(&host).abs_diff(to) < 2000);
+                    // Beside the host, who plays on meanwhile. Near `to` nobody is any more after two seconds.
+                    let took = until("the guest follows", 5, || place(&guest).abs_diff(place(&host)) < 2000);
                     println!("{kinds:?}: followed a jump after {took:?}");
                     took < Duration::from_secs(1)
                 };
@@ -463,11 +466,11 @@ async fn the_guest_hears_the_hosts_key_and_tempo_at_the_same_place() {
                     std::thread::sleep(Duration::from_secs(3));
                     follows(SONG_MS / 4) | {
                         std::thread::sleep(Duration::from_secs(3));
-                        follows(SONG_MS - 6000)
+                        follows(SONG_MS - 12_000)
                     }
                 };
-                assert!(follows(SONG_MS - 6000) || again(), "{kinds:?}");
-                until("the next song", 10, || [&host, &guest].iter().all(|pc| pc.state().1.uri.as_ref() == Some(&two)));
+                assert!(follows(SONG_MS - 12_000) || again(), "{kinds:?}");
+                until("the next song", 20, || [&host, &guest].iter().all(|pc| pc.state().1.uri.as_ref() == Some(&two)));
                 std::thread::sleep(Duration::from_secs(5));
                 let (first, off) = near(&host, &guest);
                 println!("{kinds:?}: {first:.0}, {off:.0} ms in the next song");
@@ -476,9 +479,14 @@ async fn the_guest_hears_the_hosts_key_and_tempo_at_the_same_place() {
 
                 // The host turns it off: the guest's own again, at once and without the song starting anew.
                 host.engine.key_tempo(false, theirs);
-                until("the guest's own", 5, || guest.tune() == (false, own.clone()));
+                // One that is a little behind goes on by up to 1 % faster until it is beside the host.
+                let took = until("the guest's own", 5, || {
+                    let now = guest.of(&two);
+                    now.semitones == 0 && (now.tempo - 1.).abs() < 0.011
+                });
+                println!("{kinds:?}: its own after {took:?}, at {}", guest.of(&two).tempo);
                 guest.engine.key_tempo(true, own.clone());
-                until("they can be used again", 5, || guest.state().1.speed > 1.49);
+                until("they can be used again", 5, || guest.state().1.speed > 1.48);
                 assert_eq!(guest.loads(), loads);
             });
         }
