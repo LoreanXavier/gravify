@@ -1237,6 +1237,8 @@ impl App {
                 (info.explicit_locked, info.private_session_seconds, info.activity_known) = (false, None, false);
                 info.lossless = false;
                 let listening = self.listening.at_rest();
+                // The songs on this PC are the same for everybody, and the runtime tells of them only once.
+                let local = std::mem::take(&mut self.store.local);
                 *self = Self {
                     listening,
                     show_canvas: settings.canvas,
@@ -1251,6 +1253,7 @@ impl App {
                     open_now_playing: self.open_now_playing,
                     ..Self::new(width, &saved)
                 };
+                self.store.local = local;
                 self.phase = Phase::SignedOut;
                 if ended {
                     self.sign_in = SignIn::Failed(SignInProblem::Ended);

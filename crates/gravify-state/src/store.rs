@@ -861,7 +861,8 @@ impl Store {
 
     /// Seeds cached startup data (Home or default Library) so the first frame paints with real content and covers
     /// while a background refresh updates it from the server.
-    pub fn seed(&mut self, query: &Query, answer: Answer, now: f64) {
+    pub fn seed(&mut self, query: &Query, mut answer: Answer, now: f64) {
+        self.local.answer(query, &mut answer);
         match (query, answer) {
             (Query::Home(facet), Answer::Home(page)) => self.home.seed(facet, page, now),
             (Query::Library(view, 0), Answer::Library(mut page)) => {
@@ -1405,9 +1406,9 @@ impl Store {
         self.liked.view(&()).ready().map(|list| list.rows.len() as u64)
     }
 
-    /// How many songs the page of Local Files has, once it was open.
+    /// How many songs the page of Local Files has, once the folders were looked through.
     pub fn local_songs(&self) -> Option<u64> {
-        self.collections.view(&crate::feeds::Collection::Local).ready().map(|list| list.rows.len() as u64)
+        self.local.count()
     }
 
     /// Whether one of the own playlists has it.

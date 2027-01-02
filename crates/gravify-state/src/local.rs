@@ -21,6 +21,10 @@ impl Local {
         self.wanted && !std::mem::replace(&mut self.asked, true)
     }
 
+    pub fn count(&self) -> Option<u64> {
+        self.songs.as_ref().map(|songs| songs.len() as u64)
+    }
+
     fn track(&mut self, track: &mut Track) -> bool {
         if track.uri.kind() != UriKind::Local {
             return false;
@@ -78,6 +82,8 @@ impl Local {
             Answer::Recents(history) => self.history(history),
             // These come from the files themselves.
             Answer::Collection(_) => self.wanted |= matches!(query, Query::Collection(Collection::Local, _)),
+            // Its row for them says how many there are.
+            Answer::Library(_) => self.wanted |= matches!(query, Query::Library(view, _) if view.local),
             _ => {}
         }
     }
@@ -309,6 +315,25 @@ mod tests {
         assert_eq!(app.act(want(), 31.), both);
         app.handle(saved(&song, false), 31.);
         assert!(!app.store.is_curated(&song));
+    }
+
+    /// The row of the library says how many there are, without anybody opening their page.
+    #[test]
+    fn the_songs_are_counted_as_soon_as_the_library_has_their_row() {
+        for local in [false, true] {
+            let mut app = app();
+            let query = Query::Library(crate::LibraryView { local, ..Default::default() }, 0);
+            app.act(crate::Action::Want(query.clone()), 1.);
+            let asks = app.handle(Event::Answer(query, Ok(Answer::Library(Default::default()))), 1.);
+            assert_eq!(asks.contains(&Effect::LookForLocalFiles), local);
+            assert_eq!(app.store.local_songs(), None);
+            app.handle(files(&[HERE, GONE]), 2.);
+            assert_eq!(app.store.local_songs(), Some(2));
+            app.handle(files(&[HERE]), 3.);
+            assert_eq!(app.store.local_songs(), Some(1));
+            app.handle(Event::SignedOut, 4.);
+            assert_eq!(app.store.local_songs(), Some(1), "nobody tells of them again");
+        }
     }
 
     #[test]

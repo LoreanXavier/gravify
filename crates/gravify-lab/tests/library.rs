@@ -409,6 +409,12 @@ fn the_songs_on_this_pc_are_a_row_of_the_library_while_the_setting_is_on() {
     assert!(!local_row(&lab));
     set(&mut lab, true);
     assert!(local_row(&lab));
+    let counted =
+        |m: &gravify_ui::rust_glass::paint::Mark| matches!(&m.what, Painted::Text(text) if text.ends_with("1 song"));
+    assert!(
+        lab.painted().iter().any(counted),
+        "nobody has opened the page, but the row knows how many songs there are"
+    );
     walk(&mut lab, &[click("library-item#2"), Step::Wait(600)]);
     assert_eq!(lab.app().page().route, Route::LocalFiles);
     assert!(found(&lab, "local-files-page"));
