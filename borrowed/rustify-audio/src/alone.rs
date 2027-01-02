@@ -35,7 +35,7 @@ pub fn play(choice: Choice, fill: impl FnMut(&mut [f32], Option<Duration>) + Sen
 /// buffer on such a thread too.
 fn spawn<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> std::thread::JoinHandle<T> {
     std::thread::spawn(move || {
-        crate::playback::mmcss::boost_stream_worker();
+        let _first = crate::playback::mmcss::First::enter();
         work()
     })
 }
@@ -61,11 +61,6 @@ fn pump(
             std::thread::sleep(time(BLOCK) / 2);
             continue;
         }
-        // The ring was full once since the device plays, and now there is nothing left in it.
-        if !rests && written > AHEAD && feeder.waiting() == 0 && told.is_none_or(|at| at.elapsed() > AGAIN) {
-            gravify_log::note!("output", "ran dry, the PC is very busy");
-            told = Some(Instant::now());
-        }
         fill(&mut block, Some(time(feeder.waiting())));
         silent = if block.iter().all(|x| *x == 0.) { silent.saturating_add(BLOCK) } else { 0 };
         if silent >= longest {
@@ -74,6 +69,11 @@ fn pump(
             written = 0;
             std::thread::sleep(time(BLOCK));
             continue;
+        }
+        // The ring was full once since the device plays, and now there is nothing left in it.
+        if !rests && written > AHEAD && feeder.waiting() == 0 && told.is_none_or(|at| at.elapsed() > AGAIN) {
+            gravify_log::note!("output", "ran dry, the PC is very busy");
+            told = Some(Instant::now());
         }
         written += feeder.write(&block);
         if rests {

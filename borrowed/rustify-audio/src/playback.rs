@@ -118,7 +118,6 @@ pub(crate) mod mmcss {
     extern "system" {
         fn AvSetMmThreadCharacteristicsW(task_name: *const u16, task_index: *mut u32) -> *mut c_void;
         fn AvSetMmThreadPriority(handle: *mut c_void, priority: i32) -> i32;
-        #[cfg(all(feature = "lab", not(test)))]
         fn AvRevertMmThreadCharacteristics(handle: *mut c_void) -> i32;
     }
     #[link(name = "kernel32")]
@@ -165,20 +164,10 @@ pub(crate) mod mmcss {
         }
     }
 
-    pub fn boost_stream_worker() {
-        let handle = register(&AUDIO);
-        if handle.is_null() {
-            unsafe { SetThreadPriority(GetCurrentThread(), 2); }
-        } else {
-            unsafe { AvSetMmThreadPriority(handle, 2); }
-        }
-    }
+    /// This thread goes before others until this is dropped, on the same thread.
+    pub struct First(*mut c_void);
 
-    #[cfg(all(feature = "lab", not(test)))]
-    pub struct SilentGuard(*mut c_void);
-
-    #[cfg(all(feature = "lab", not(test)))]
-    impl SilentGuard {
+    impl First {
         pub fn enter() -> Self {
             let handle = register(&AUDIO);
             if handle.is_null() {
@@ -190,8 +179,7 @@ pub(crate) mod mmcss {
         }
     }
 
-    #[cfg(all(feature = "lab", not(test)))]
-    impl Drop for SilentGuard {
+    impl Drop for First {
         fn drop(&mut self) {
             if !self.0.is_null() {
                 unsafe { AvRevertMmThreadCharacteristics(self.0); }
@@ -914,7 +902,7 @@ impl Source {
 
 fn run_stream_producer(reader: StreamDecoder, song: Arc<Song>, out_rate: u32, out_channels: u16) {
     #[cfg(all(target_os = "windows", not(test)))]
-    mmcss::boost_stream_worker();
+    let _first = mmcss::First::enter();
     let channels = out_channels as usize;
     let limit = (out_rate as usize * 2).max(1) * channels;
     let max_chunk = (out_rate as usize / 10).max(1) * channels;
@@ -1187,8 +1175,8 @@ mod silent_clock {
     }
 
     #[cfg(all(target_os = "windows", feature = "lab", not(test)))]
-    pub fn boost_silent_clock() -> super::mmcss::SilentGuard {
-        super::mmcss::SilentGuard::enter()
+    pub fn boost_silent_clock() -> super::mmcss::First {
+        super::mmcss::First::enter()
     }
 
     #[cfg(not(all(target_os = "windows", feature = "lab", not(test))))]
