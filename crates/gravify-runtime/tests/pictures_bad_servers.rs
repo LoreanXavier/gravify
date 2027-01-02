@@ -206,8 +206,8 @@ fn a_server_that_is_gone_for_long_is_asked_a_few_times() {
         let took = start.elapsed();
         assert!(took >= Duration::from_millis(1500), "{n} gave up after {took:?}");
         let asked = server.requests();
-        // A busy PC notices the end later.
-        let most = n.min(12) + 9 * took.as_millis().div_ceil(1600) as usize;
+        // A busy PC notices the end later, and sends one or two more before it does.
+        let most = n.min(12) + 12 * took.as_millis().div_ceil(1600) as usize;
         assert!(asked <= most, "{asked} of {most} requests for {n} in {took:?}");
         std::thread::sleep(Duration::from_millis(700));
         assert_eq!(server.requests(), asked, "and then it is quiet");

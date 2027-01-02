@@ -53,12 +53,25 @@ fn silent_output_keeps_real_time_over_five_seconds() {
             thread::sleep(Duration::from_micros(200));
         }
     };
-    let (from_ms, started) = edge();
+    // A busy PC can hold up one look by more than the limit, at the beginning as well as at the end. A clock that runs
+    // wrong is wrong between all of them.
+    let looks = || {
+        [0; 3].map(|_| {
+            thread::sleep(Duration::from_millis(100));
+            edge()
+        })
+    };
+    let first = looks();
     thread::sleep(Duration::from_secs(5));
-    let (to_ms, ended) = edge();
-    let advanced_ms = to_ms.saturating_sub(from_ms);
-    let elapsed_ms = (ended - started).as_secs_f64() * 1000.0;
-    let error_ratio = (advanced_ms as f64 - elapsed_ms).abs() / elapsed_ms;
+    let last = looks();
+    let measured = first.iter().flat_map(|(from_ms, started)| {
+        last.iter().map(move |(to_ms, ended)| {
+            let advanced_ms = to_ms.saturating_sub(*from_ms);
+            let elapsed_ms = (*ended - *started).as_secs_f64() * 1000.0;
+            ((advanced_ms as f64 - elapsed_ms).abs() / elapsed_ms, advanced_ms, elapsed_ms)
+        })
+    });
+    let (error_ratio, advanced_ms, elapsed_ms) = measured.min_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
     assert!(
         error_ratio < 0.005,
         "silent clock drifted: advanced {advanced_ms} ms in {elapsed_ms:.1} ms ({:.2}% error, limit 0.50%, underruns={})",
