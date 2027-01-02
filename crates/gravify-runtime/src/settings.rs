@@ -396,12 +396,21 @@ pub struct SettingsStore {
     handle: Handle,
 }
 
+/// What a new installation begins with. Whoever has settings keeps what stands in them.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Beginning {
+    /// What the system speaks. Without it that is English.
+    pub language: Option<Language>,
+    /// `spotify:` links open gravify. Not for a copy that leaves with its folder, they would lead nowhere then.
+    pub links: bool,
+}
+
 impl SettingsStore {
-    /// `language` is what a new installation speaks. Whoever has settings keeps what stands in them.
-    pub fn open(path: PathBuf, handle: Handle, debounce: Duration, language: Option<Language>) -> Self {
+    pub fn open(path: PathBuf, handle: Handle, debounce: Duration, new: Beginning) -> Self {
         let mut loaded = Settings::load(&path);
         if loaded.first {
-            loaded.settings.language = language.map(|l| l.code().to_owned());
+            loaded.settings.language = new.language.map(|l| l.code().to_owned());
+            loaded.settings.open_spotify_links = new.links;
         }
         let shared = Arc::new(SharedSettings {
             current: RwLock::new(loaded.settings),

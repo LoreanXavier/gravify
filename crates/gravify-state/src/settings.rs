@@ -203,7 +203,8 @@ pub struct Settings {
     pub autostart: Autostart,
     pub close_to_tray: bool,
     pub hardware_acceleration: bool,
-    /// `spotify:` links open gravify. Off by default, because they belong to the official client.
+    /// `spotify:` links open gravify. Only a new installation begins with it: an update does not take them from the
+    /// official client.
     pub open_spotify_links: bool,
     /// `gravify`, `spotify` or the path of an `.ico` or `.png` file.
     pub app_icon: String,

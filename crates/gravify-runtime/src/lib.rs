@@ -37,6 +37,6 @@ pub use runtime::{
 };
 pub use session::{SessionController, SignInUpdate};
 pub use settings::{
-    choose_proxy, default_settings_path, AudioQuality, Autostart, LoadedSettings, ProxyMode, ProxySettings, Settings,
-    SettingsFile, SettingsStore, VolumeLevel, WindowPlacement, DEFAULT_SAVE_DEBOUNCE, SETTINGS_VERSION,
+    choose_proxy, default_settings_path, AudioQuality, Autostart, Beginning, LoadedSettings, ProxyMode, ProxySettings,
+    Settings, SettingsFile, SettingsStore, VolumeLevel, WindowPlacement, DEFAULT_SAVE_DEBOUNCE, SETTINGS_VERSION,
 };

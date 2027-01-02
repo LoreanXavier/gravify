@@ -6,7 +6,7 @@ use crate::{cover, fonts, updates::Updates};
 use gravify_engine::{Engine, Saved, Session, Setup};
 #[cfg(windows)]
 use gravify_model::PlaylistItemContent;
-use gravify_runtime::{Runtime, RuntimeConfig, Settings, SignInUpdate};
+use gravify_runtime::{Beginning, Runtime, RuntimeConfig, Settings, SignInUpdate};
 use gravify_setup::{updater::Phase, Updater};
 #[cfg(windows)]
 use gravify_state::PlayingKind;
@@ -125,11 +125,13 @@ impl Host {
         let (songs, shell, extensions) = (places.songs(), places.shell(), places.extensions());
         let (translation, heard, crash) = (places.translation(), places.heard(), places.crash());
         let device = places.settings.parent().filter(|_| places.connects()).map(PathBuf::from);
+        // A portable copy may be gone with its stick tomorrow, and the lab is nobody's installation.
+        let links = places.cache.is_none();
         let mut config = RuntimeConfig::live(places.session);
         #[cfg(feature = "silent")]
         made_up_server(&mut config);
         config.settings_path = places.settings;
-        config.language = crate::platform::language();
+        config.new = Beginning { language: crate::platform::language(), links };
         config.translation_dir = translation;
         config.heard_dir = Some(heard);
         config.covers = Some(Arc::new(cover::take));

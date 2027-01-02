@@ -8,7 +8,7 @@ use gravify_api::transport::{Transport, TransportRequest, TransportResponse};
 use gravify_api::ApiError;
 use gravify_runtime::pictures::{decode_and_scale, DiskCache, PictureConfig};
 use gravify_runtime::settings::{AudioQuality, Settings, SettingsFile, SettingsStore};
-use gravify_runtime::{Runtime, RuntimeConfig};
+use gravify_runtime::{Beginning, Runtime, RuntimeConfig};
 use gravify_state::settings::Password;
 use gravify_state::{Effect, LeftState, PictureRequest, RightPanel, SavedPanels, SettingsTask};
 use image::{ImageBuffer, ImageFormat, Rgb, Rgba};
@@ -567,7 +567,7 @@ fn settings_unknown_fields_survive_broken_file_set_aside_and_debounced_writes_fl
 
     // 3. Debounced writes coalesce and flush on shutdown.
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
-    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), None);
+    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), Default::default());
     store.update(|s| s.volume = 0.75);
     store.save_panels(SavedPanels {
         library: Default::default(),
@@ -671,7 +671,7 @@ fn settings_that_somebody_else_holds_are_neither_lost_nor_overwritten() {
     // For longer: it starts with the usual ones, and what was there is kept beside them.
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
     let held = hold();
-    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_millis(50), None);
+    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_millis(50), Default::default());
     store.update(|s| s.volume = 0.75);
     assert!(rt.block_on(store.flush()).is_err());
     drop(held);
@@ -732,9 +732,12 @@ fn only_a_new_installation_starts_in_the_language_of_the_system() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("settings.json");
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
-    let open = |system| {
-        let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), system);
+    // Who opens links goes the same way: nobody who was here before loses them to an update.
+    let open = |system: Option<Language>| {
+        let new = Beginning { language: system, links: true };
+        let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), new);
         let language = store.snapshot().language();
+        assert_eq!(store.snapshot().open_spotify_links, system.is_none());
         rt.block_on(store.shutdown()).unwrap();
         language
     };
@@ -753,13 +756,17 @@ fn only_a_new_installation_starts_in_the_language_of_the_system() {
 
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("settings.json");
-    let store = SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), Some(Language::German));
+    let new = |language, links| Beginning { language: Some(language), links };
+    let store =
+        SettingsStore::open(path.clone(), rt.handle().clone(), Duration::from_secs(1), new(Language::German, true));
     assert_eq!(store.snapshot().language(), Language::German);
+    assert!(store.snapshot().open_spotify_links);
     // It stays German once anything is saved, whatever the system speaks then.
     store.update(|s| s.volume = 0.3);
     rt.block_on(store.shutdown()).unwrap();
-    let store = SettingsStore::open(path, rt.handle().clone(), Duration::from_secs(1), Some(Language::French));
+    let store = SettingsStore::open(path, rt.handle().clone(), Duration::from_secs(1), new(Language::French, false));
     assert_eq!(store.snapshot().language(), Language::German);
+    assert!(store.snapshot().open_spotify_links);
 }
 
 /// Spotify answers in the language of the app: names of days, of sections, of the made-up playlists.

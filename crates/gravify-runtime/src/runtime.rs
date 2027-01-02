@@ -68,8 +68,7 @@ pub struct RuntimeConfig {
     pub endpoints: EndpointConfig,
     pub settings_path: PathBuf,
     pub settings_debounce: Duration,
-    /// What the system speaks, for a new installation. Without it that is English.
-    pub language: Option<gravify_state::settings::Language>,
+    pub new: crate::settings::Beginning,
     /// Where translated lyrics, their settings and the languages for them are.
     pub translation_dir: PathBuf,
     /// Where the tempo, the key and the loudness of songs on this PC are kept. `None` finds them anew each time.
@@ -101,7 +100,7 @@ impl RuntimeConfig {
             endpoints: EndpointConfig::default(),
             settings_path: default_settings_path(),
             settings_debounce: DEFAULT_SAVE_DEBOUNCE,
-            language: None,
+            new: Default::default(),
             translation_dir: default_translation_dir(),
             heard_dir: Some(default_heard_dir()),
             pictures: PictureConfig::default(),
@@ -121,7 +120,7 @@ impl RuntimeConfig {
             endpoints: EndpointConfig::default(),
             settings_path: default_settings_path(),
             settings_debounce: DEFAULT_SAVE_DEBOUNCE,
-            language: None,
+            new: Default::default(),
             translation_dir: default_translation_dir(),
             heard_dir: None,
             pictures: PictureConfig::default(),
@@ -1067,7 +1066,7 @@ impl Runtime {
         let numbers = crate::numbers::NumbersFile::new(config.settings_path.with_file_name("listening.json"));
         let kt_path = crate::key_tempo::key_tempo_path_beside(&config.settings_path);
         let handle = tokio.handle().clone();
-        let settings = SettingsStore::open(config.settings_path, handle, config.settings_debounce, config.language);
+        let settings = SettingsStore::open(config.settings_path, handle, config.settings_debounce, config.new);
         let key_tempo =
             crate::key_tempo::KeyTempoFileStore::open(kt_path, tokio.handle().clone(), config.settings_debounce);
         let known = settings.snapshot();
