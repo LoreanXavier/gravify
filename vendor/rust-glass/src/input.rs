@@ -234,6 +234,17 @@ impl Input {
         self.capture_press = true;
     }
 
+    /// The next press is the first of its own, however soon it comes.
+    pub fn forget_press(&mut self) {
+        self.last_press = -10.0;
+    }
+
+    /// This press is on something else than the one before, so it is a first one.
+    pub(crate) fn press_anew(&mut self, time: f64) {
+        self.double_clicked = false;
+        self.last_press = time;
+    }
+
     /// Starts a frame: clears what lasted one frame and applies `events`.
     pub(crate) fn begin(&mut self, events: &[Event], time: f64) {
         self.delta = Vec2::ZERO;

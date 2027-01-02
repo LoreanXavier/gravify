@@ -374,6 +374,8 @@ pub struct Context {
     pub(crate) scroll_target: [Option<Id>; 2],
     pub(crate) pan: [Option<(Id, f32)>; 2],
     pub(crate) active: Option<Id>,
+    /// What the last press was on.
+    pressed_on: Option<Id>,
     pub(crate) focus: Option<Id>,
     focus_by_key: bool,
     focus_list: Vec<Id>,
@@ -484,6 +486,7 @@ impl Context {
             scroll_target: [None; 2],
             pan: [None; 2],
             active: None,
+            pressed_on: None,
             focus: None,
             focus_by_key: false,
             focus_list: Vec::new(),
@@ -619,6 +622,12 @@ impl Context {
                     let z = self.z_top;
                     self.layers[h.layer].z = z;
                 }
+            }
+        }
+        if self.input.pressed {
+            let before = std::mem::replace(&mut self.pressed_on, self.active);
+            if self.input.double_clicked && before != self.active {
+                self.input.press_anew(time);
             }
         }
         let input = &self.input;
@@ -1926,6 +1935,27 @@ mod tests {
         let (rect, texels) = drawn(16.6, 1.25);
         assert!(rect[2] - rect[0] > 16.6 * 1.25 && texels > 20.0, "the check that grows under the pointer stays round");
         assert_eq!(drawn(15.0, 1.0).0[2] - drawn(15.0, 1.0).0[0], 15.0 * 17.0 / 16.0, "as measured");
+    }
+
+    /// The first click opens a page, and the second one is on a song that is now under the pointer.
+    #[test]
+    fn clicks_on_two_widgets_are_no_double_click() {
+        for (second, want) in [("card", true), ("song", false)] {
+            let mut c = Context::new();
+            let mut double = false;
+            let click = [&[Event::PointerDown][..], &[Event::PointerUp]];
+            for (name, events) in [("card", &[Event::PointerMoved(vec2(5.0, 5.0))][..]), ("card", click[0]), ("card", click[1])]
+                .into_iter()
+                .chain([(second, &[][..]), (second, click[0]), (second, click[1])])
+            {
+                frame(&mut c, events, |c| {
+                    let layer = c.layer(Id::new("a"), Order::Content);
+                    let area = rect(0.0, 0.0, 50.0, 50.0);
+                    double |= c.interact(Id::new(name), area, c.screen, layer, Sense::Click).double_clicked;
+                });
+            }
+            assert_eq!(double, want, "{second}");
+        }
     }
 
     #[test]
