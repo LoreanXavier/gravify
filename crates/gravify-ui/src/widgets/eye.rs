@@ -169,6 +169,12 @@ fn heights(shape: &[u8], grown: f32, columns: usize, [thin, thick]: [f32; 2], st
     all
 }
 
+/// The column of the line that a piece from `left` begins with. Both are put on the pixels before they are compared, as
+/// `Pen::draw` does it, so the shape stays where it is while the handle moves.
+fn first_column(left: f32, line: f32, scale: f32) -> usize {
+    ((left * scale).floor() - (line * scale).floor()).max(0.) as usize
+}
+
 /// Where a line of `thick` points around `y` has its edges on the pixels, as its middle.
 fn sharp(y: f32, thick: f32, scale: f32) -> (f32, f32) {
     let pixels = (thick * scale).round().max(1.);
@@ -218,7 +224,7 @@ pub(crate) fn rail(ui: &mut Ui, v: &mut View, r: Rail) -> bool {
     };
     let columns = ((area.width() * scale).round() as usize).max(1);
     let heights = shape.map(|(shape, grown)| heights(&shape, grown, columns, [usual, thickest], slope / scale));
-    let from = |left: f32| ((left - area.min.x) * scale).floor().max(0.) as usize;
+    let from = |left: f32| first_column(left, area.min.x, scale);
     let thick = |column: usize| {
         let Some(heights) = &heights else { return usual };
         let at = if r.right_to_left { columns.saturating_sub(1 + column) } else { column };
@@ -269,6 +275,20 @@ mod tests {
         assert!(line.windows(2).all(|w| (w[0] - w[1]).abs() <= SLOPE + 0.001), "no steps");
         assert!(heights(&shape, 0., 800, [THIN, THICK], SLOPE).iter().all(|t| *t == EVEN));
         assert_eq!(heights(&[255], 1., 3, [THIN, THICK], SLOPE), [THICK; 3]);
+    }
+
+    #[test]
+    fn the_shape_stays_where_it_is_while_the_handle_moves() {
+        for scale in [1., 1.25, 1.5, 2.] {
+            for line in [832., 832.3, 832.5, 832.9] {
+                // The pixel that the first column of the line is drawn at, seen from each place of the handle.
+                let origin = |left: f32| (left * scale).floor() as i32 - first_column(left, line, scale) as i32;
+                for step in 0..400 {
+                    let left = line + step as f32 * 0.1;
+                    assert_eq!(origin(left), origin(line), "{scale} {line} {left}");
+                }
+            }
+        }
     }
 
     #[test]
