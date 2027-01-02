@@ -465,7 +465,7 @@ WM_GETOBJECT with OBJID_CLIENT returned a nonzero result. A UI Automation query 
 These are our own choices, not findings about the official client. The code is in `crates/gravify-app/src/windows`.
 
 - **Names.** Mutex, message window, AppUserModelID and registry names are ours, so both programs run side by side. A second start sends its address with `WM_COPYDATA` to our message window: at most 65,536 bytes, and only with our own message number. `--updated` waits up to 15 s for the old version to end.
-- **Links.** Only `spotify:` addresses with the characters such an address needs are taken from `--protocol-uri`. The command that opened them before is kept and put back when the setting is switched off or gravify is removed.
+- **Links.** Only `spotify:` addresses with the characters such an address needs are taken from `--protocol-uri`. The command that opened them before is kept and put back when the setting is switched off or gravify is removed. Linux and macOS do the same with the name of the program. A new installation begins with the setting on, a portable copy and whoever has settings do not.
 - **Media keys.** One press can arrive three ways: from the media controls, from the shell hook and in the focused window. The hook counts only without media controls. The same key on another way within 300 ms is dropped. Fast forward and rewind move by 10 s.
 - **Jump list.** At most ten entries, not in a private session, gone after signing out. Windows shows none while the user has recent items switched off (`Start_TrackDocs` = 0).
 - **Notifications.** The unknown number that the client compares with 100 (§5.3) is left out.

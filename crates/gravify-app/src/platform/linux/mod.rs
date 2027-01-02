@@ -187,8 +187,8 @@ impl Native {
         } else {
             let (tx, rx) = async_mpsc::unbounded_channel();
             // An AppImage runs from a folder that is gone when it ends.
-            let image = std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_file());
-            let exe = image.unwrap_or_else(|| std::env::current_exe().unwrap_or_default());
+            let exe = std::env::current_exe().unwrap_or_default();
+            let exe = common::own_image(&exe).unwrap_or(exe);
             let covers = runtime.picture_service().clone();
             let registers = !quiet && program.start.apart.is_none();
             let init_icon = Icon::from(settings.app_icon.as_str());

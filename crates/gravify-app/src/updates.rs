@@ -43,8 +43,7 @@ impl Updates {
     /// `None` for builds that nobody has published.
     pub fn find(exe: &Path, kind: &Kind, places: &Places) -> Option<Self> {
         let (source, key) = published(exe)?;
-        let image =
-            std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| cfg!(target_os = "linux") && p.is_file());
+        let image = crate::platform::common::own_image(exe);
         Some(Self {
             platform: package::platform(image.is_some()).filter(|_| *kind != Kind::Setup),
             exe: image.unwrap_or_else(|| exe.to_owned()),

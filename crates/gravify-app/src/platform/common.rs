@@ -462,6 +462,8 @@ pub fn desktop_entry_autostart(exe: &str, mode: Autostart) -> Option<String> {
 /// Builds the `.desktop` entry for registering `spotify:` links on Linux (`$XDG_DATA_HOME/applications/gravify.desktop`).
 pub fn desktop_entry_handler(exe: &str, icon: &str) -> String {
     let exec = desktop_exec_escape(exe);
+    // Without the file the entry does not count, and the links go to another program.
+    let try_exec = exe.replace('\\', "\\\\");
     let icon = if icon.is_empty() { "gravify" } else { icon };
     format!(
         "[Desktop Entry]\n\
@@ -469,6 +471,7 @@ pub fn desktop_entry_handler(exe: &str, icon: &str) -> String {
          Version=1.0\n\
          Name=gravify\n\
          Comment=Native Spotify desktop client\n\
+         TryExec={try_exec}\n\
          Exec={exec} --protocol-uri=%u\n\
          Icon={icon}\n\
          Terminal=false\n\
@@ -476,6 +479,40 @@ pub fn desktop_entry_handler(exe: &str, icon: &str) -> String {
          MimeType=x-scheme-handler/spotify;\n\
          StartupWMClass=gravify\n"
     )
+}
+
+/// The AppImage this program runs from, and not one that only started it: its variables are handed on to every program
+/// that it starts.
+pub fn own_image(exe: &Path) -> Option<PathBuf> {
+    let path = |name| std::env::var_os(name).map(PathBuf::from).filter(|_| cfg!(target_os = "linux"));
+    image_of(exe, path("APPIMAGE")?, &path("APPDIR")?)
+}
+
+fn image_of(exe: &Path, image: PathBuf, folder: &Path) -> Option<PathBuf> {
+    let inside = exe.canonicalize().ok()?.starts_with(folder.canonicalize().ok()?);
+    (inside && image.is_file()).then_some(image)
+}
+
+/// Who opens `spotify:` links when the setting is switched on or off.
+#[derive(Debug, PartialEq)]
+pub enum Handler {
+    /// gravify, and this one is written down before.
+    Ours {
+        before: Option<String>,
+    },
+    Theirs(String),
+    /// Nobody asked for another one, or it is another one already.
+    Stays,
+}
+
+/// `now` opens them at the moment, `before` did when gravify took them.
+pub fn handler(on: bool, ours: &str, now: Option<String>, before: Option<String>) -> Handler {
+    let is_ours = now.as_ref().is_some_and(|n| n.eq_ignore_ascii_case(ours));
+    match (on, before) {
+        (true, _) => Handler::Ours { before: now.filter(|_| !is_ours) },
+        (false, Some(before)) if is_ours => Handler::Theirs(before),
+        (false, _) => Handler::Stays,
+    }
 }
 
 /// Updates `x-scheme-handler/spotify` inside an XDG `mimeapps.list` file content.
@@ -655,6 +692,7 @@ mod tests {
         let handler = desktop_entry_handler("/usr/bin/gravify", "gravify");
         assert!(handler.contains("MimeType=x-scheme-handler/spotify;"));
         assert!(handler.contains("--protocol-uri=%u"));
+        assert!(handler.contains("\nTryExec=/usr/bin/gravify\n"));
 
         let added = update_mimeapps_list("[Default Applications]\ntext/plain=gedit.desktop\n", true);
         assert!(added.contains("x-scheme-handler/spotify=gravify.desktop"));
@@ -662,6 +700,35 @@ mod tests {
         let removed = update_mimeapps_list(&added, false);
         assert!(!removed.contains("gravify.desktop"));
         assert!(removed.contains("text/plain=gedit.desktop"));
+    }
+
+    #[test]
+    fn links_go_back_to_the_program_that_had_them() {
+        let some = |s: &str| Some(s.to_owned());
+        let set = |on, now: Option<&str>, before| handler(on, "gravify", now.map(str::to_owned), before);
+        assert_eq!(set(true, Some("spotify"), None), Handler::Ours { before: some("spotify") });
+        // gravify itself is nobody to give them back to. What was written down stays.
+        assert_eq!(set(true, Some("Gravify"), some("spotify")), Handler::Ours { before: None });
+        assert_eq!(set(true, None, None), Handler::Ours { before: None });
+        assert_eq!(set(false, Some("gravify"), some("spotify")), Handler::Theirs("spotify".into()));
+        assert_eq!(set(false, Some("another"), some("spotify")), Handler::Stays);
+        assert_eq!(set(false, Some("gravify"), None), Handler::Stays);
+    }
+
+    #[test]
+    fn an_image_that_only_started_gravify_is_not_ours() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |name: &str| {
+            let path = dir.path().join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, "").unwrap();
+            path
+        };
+        let (image, inside, installed) = (file("A.AppImage"), file("mount/usr/bin/gravify"), file("bin/gravify"));
+        let mount = dir.path().join("mount");
+        assert_eq!(image_of(&inside, image.clone(), &mount), Some(image.clone()));
+        assert_eq!(image_of(&installed, image, &mount), None);
+        assert_eq!(image_of(&inside, dir.path().join("gone.AppImage"), &mount), None);
     }
 
     #[test]

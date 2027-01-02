@@ -1,10 +1,13 @@
 //! Linux `.desktop` entries for autostart and `spotify:` URI scheme handling.
 
-use crate::platform::common;
+use crate::platform::common::{self, Handler};
 use gravify_runtime::Autostart;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+
+const OURS: &str = "gravify.desktop";
+const SCHEME: &str = "x-scheme-handler/spotify";
 
 fn config_home() -> Option<PathBuf> {
     std::env::var_os("XDG_CONFIG_HOME")
@@ -30,6 +33,20 @@ fn mimeapps_file() -> Option<PathBuf> {
     Some(config_home()?.join("mimeapps.list"))
 }
 
+/// Which program had the links before gravify.
+fn before_file() -> Option<PathBuf> {
+    Some(data_home()?.join("gravify/links-before"))
+}
+
+fn xdg_mime(args: &[&str]) -> Option<String> {
+    let out = Command::new("xdg-mime").args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+fn handler_now() -> Option<String> {
+    xdg_mime(&["query", "default", SCHEME]).filter(|name| !name.is_empty())
+}
+
 pub fn set_autostart(mode: Autostart, exe: &Path) -> std::io::Result<()> {
     let Some(path) = autostart_file() else { return Ok(()) };
     match common::desktop_entry_autostart(&exe.display().to_string(), mode) {
@@ -49,6 +66,12 @@ pub fn set_autostart(mode: Autostart, exe: &Path) -> std::io::Result<()> {
 
 pub fn set_spotify_links(enable: bool, exe: &Path, icon: Option<&Path>) -> std::io::Result<()> {
     if enable {
+        if let Handler::Ours { before: Some(before) } = common::handler(true, OURS, handler_now(), None) {
+            if let Some(file) = before_file() {
+                fs::create_dir_all(file.parent().unwrap_or(&file))?;
+                fs::write(file, before)?;
+            }
+        }
         if let Some(app_file) = application_file() {
             if let Some(parent) = app_file.parent() {
                 fs::create_dir_all(parent)?;
@@ -57,20 +80,25 @@ pub fn set_spotify_links(enable: bool, exe: &Path, icon: Option<&Path>) -> std::
             let entry = common::desktop_entry_handler(&exe.display().to_string(), &icon_str);
             fs::write(&app_file, entry)?;
         }
-        let ran = Command::new("xdg-mime")
-            .args(["default", "gravify.desktop", "x-scheme-handler/spotify"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success());
-        if !ran {
+        if xdg_mime(&["default", OURS, SCHEME]).is_none() {
             update_mimeapps(true)?;
         }
     } else {
-        update_mimeapps(false)?;
+        give_back()?;
     }
     Ok(())
+}
+
+fn give_back() -> std::io::Result<()> {
+    let file = before_file().filter(|f| f.is_file());
+    let before = file.as_ref().and_then(|f| fs::read_to_string(f).ok());
+    // Nearly every start comes here with nothing to give back, and asks nobody.
+    let now = before.as_ref().and_then(|_| handler_now());
+    update_mimeapps(false)?;
+    if let Handler::Theirs(before) = common::handler(false, OURS, now, before) {
+        xdg_mime(&["default", &before, SCHEME]);
+    }
+    file.map_or(Ok(()), fs::remove_file)
 }
 
 pub fn update_icon(exe: &Path, icon: &Path) {
@@ -85,7 +113,7 @@ pub fn unregister() {
     if let Some(path) = autostart_file() {
         let _ = fs::remove_file(path);
     }
-    let _ = update_mimeapps(false);
+    let _ = give_back();
     if let Some(path) = application_file() {
         let _ = fs::remove_file(path);
     }
