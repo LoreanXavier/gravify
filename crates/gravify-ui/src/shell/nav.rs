@@ -49,6 +49,8 @@ pub struct WindowState {
     pub release: super::Release,
     pub unread: bool,
     pub notifications: Arc<[Update]>,
+    /// The button went down on the bar and has not moved the window yet.
+    pub gripped: bool,
     /// Set by the host on SC_KEYMENU.
     pub open_menu: bool,
 }
@@ -478,6 +480,9 @@ pub(super) fn signed_out(ui: &mut Ui, v: &mut View, area: Rect) {
     window(ui, v, drag);
 }
 
+/// How far the mouse goes before the window does. Windows has 4 pixels.
+const STEP: f32 = 4.;
+
 /// What Windows does with a title bar. `drag` says that the pointer is where nothing else is.
 fn window(ui: &mut Ui, v: &mut View, drag: bool) {
     let input = &ui.ctx.input;
@@ -485,7 +490,20 @@ fn window(ui: &mut Ui, v: &mut View, drag: bool) {
         v.window.push(WindowRequest::SystemMenu(vec2(0.0, 64.0)));
     } else if drag && input.secondary_clicked {
         v.window.push(WindowRequest::SystemMenu(input.pointer.unwrap_or_default()));
+    } else if drag && input.pressed && input.double_clicked {
+        v.window.push(maximize(v));
     } else if drag && input.pressed {
-        v.window.push(if input.double_clicked { maximize(v) } else { WindowRequest::StartDrag });
+        v.local.shell.window.gripped = true;
+    }
+    // While Windows moves a window it takes what the mouse does, and the second click of two would not come here. So it
+    // begins with the first step. macOS wants to know of the press itself.
+    let input = &ui.ctx.input;
+    let way = input.pointer.map_or(0., |p| (p - input.press_origin).length());
+    let starts = v.local.shell.window.native_frame || input.down && way >= STEP;
+    if v.local.shell.window.gripped && (starts || !input.down) {
+        v.local.shell.window.gripped = false;
+        if starts {
+            v.window.push(WindowRequest::StartDrag);
+        }
     }
 }

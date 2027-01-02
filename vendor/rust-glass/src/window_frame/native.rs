@@ -39,6 +39,11 @@ pub(crate) fn show_no_activate(window: &Window) {
     }
 }
 
+/// In seconds, as the user has set it in Windows.
+pub(crate) fn double_click_time() -> f64 {
+    f64::from(unsafe { GetDoubleClickTime() }) / 1000.
+}
+
 fn contrast() -> bool {
     let size = size_of::<HIGHCONTRASTW>() as u32;
     let mut value = HIGHCONTRASTW { cbSize: size, ..unsafe { std::mem::zeroed() } };
@@ -294,6 +299,10 @@ impl Frame {
             _ => return false,
         };
         unsafe {
+            // Windows does none of these while a window holds the mouse, as after the second press of a double click.
+            if GetCapture() == self.hwnd {
+                ReleaseCapture();
+            }
             PostMessageW(self.hwnd, WM_SYSCOMMAND, action as usize, 0);
         }
         true

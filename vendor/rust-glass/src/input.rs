@@ -183,6 +183,8 @@ pub struct Input {
     /// Text an input method is composing. Persists across frames.
     pub preedit: Option<Preedit>,
     last_press: f64,
+    /// Two presses within so many seconds are a double click.
+    pub(crate) double_time: f64,
     /// The way that the fingers on a touchpad go.
     swipe: Swipe,
     /// Keys and text of this frame in the order they came.
@@ -224,7 +226,7 @@ impl Swipe {
 impl Input {
     /// Creates the state of a focused window without input.
     pub fn new() -> Self {
-        Self { focused: true, last_press: -10.0, ..Default::default() }
+        Self { focused: true, last_press: -10.0, double_time: 0.35, ..Default::default() }
     }
 
     /// Reserve the next frame's mouse press for a mode that needs a click to end.
@@ -276,7 +278,7 @@ impl Input {
                     self.down = true;
                     let p = self.pointer.unwrap_or(vec2(-1.0, -1.0));
                     self.double_clicked =
-                        time - self.last_press < 0.35 && (p - self.press_origin).length() < 5.0;
+                        time - self.last_press < self.double_time && (p - self.press_origin).length() < 5.0;
                     self.last_press = if self.double_clicked { -10.0 } else { time };
                     self.press_origin = p;
                 }
@@ -551,6 +553,13 @@ mod tests {
     fn double_click() {
         let mut i = Input::new();
         for (t, want) in [(0.0, false), (0.2, true), (0.3, false)] {
+            i.begin(&[Event::PointerMoved(vec2(1.0, 1.0)), Event::PointerDown], t);
+            assert_eq!(i.double_clicked, want);
+            i.begin(&[Event::PointerUp], t + 0.05);
+        }
+        // Somebody has set the PC to slower ones.
+        i.double_time = 0.9;
+        for (t, want) in [(5.0, false), (5.8, true), (6.0, false), (7.0, false)] {
             i.begin(&[Event::PointerMoved(vec2(1.0, 1.0)), Event::PointerDown], t);
             assert_eq!(i.double_clicked, want);
             i.begin(&[Event::PointerUp], t + 0.05);

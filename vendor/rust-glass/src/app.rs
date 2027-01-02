@@ -1917,7 +1917,14 @@ impl<A: App> Host<A> {
             }
             WindowEvent::CursorLeft { .. } => self.events.push(Event::PointerLeft),
             WindowEvent::MouseInput { state, button, .. } => match (state, button) {
-                (ElementState::Pressed, MouseButton::Left) => self.events.push(Event::PointerDown),
+                (ElementState::Pressed, MouseButton::Left) => {
+                    #[cfg(windows)]
+                    {
+                        // The user may change it at any time.
+                        self.ctx.input.double_time = crate::window_frame::native::double_click_time();
+                    }
+                    self.events.push(Event::PointerDown);
+                }
                 (ElementState::Released, MouseButton::Left) => self.events.push(Event::PointerUp),
                 (ElementState::Pressed, MouseButton::Right) => self.events.push(Event::SecondaryDown),
                 (ElementState::Pressed, MouseButton::Middle) => self.events.push(Event::MiddleDown),

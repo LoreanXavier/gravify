@@ -150,6 +150,17 @@ fn check_window(event_loop: &EventLoop<HostEvent>) {
         frame.presented();
         assert_ne!(IsWindowVisible(hwnd), 0);
         assert_eq!(GetFocus(), old_focus);
+        // The second press of a double click still holds the mouse, and Windows then ignores the command.
+        SetCapture(hwnd);
+        assert_eq!(GetCapture(), hwnd);
+        assert!(frame.command(&HostCommand::Maximize));
+        assert_eq!(GetCapture(), 0);
+        let mut msg = std::mem::zeroed();
+        while PeekMessageW(&mut msg, hwnd, WM_SYSCOMMAND, WM_SYSCOMMAND, PM_REMOVE) != 0 {
+            DispatchMessageW(&msg);
+        }
+        assert_ne!(IsZoomed(hwnd), 0);
+        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         frame.hide();
         frame.fullscreen(true);
         assert!(placement(&window).is_none());

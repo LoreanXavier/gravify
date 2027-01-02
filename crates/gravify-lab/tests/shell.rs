@@ -36,7 +36,7 @@ fn navigation_and_window_requests() {
         assert!(l.window_requests().contains(&command));
     }
     assert!(!l.window_requests().contains(&WindowRequest::StartDrag));
-    l.step(&Step::Click(Target::At(300.0, 32.0))).unwrap();
+    l.step(&Step::Drag(Target::At(300.0, 32.0), Target::At(340.0, 32.0))).unwrap();
     assert!(l.window_requests().contains(&WindowRequest::StartDrag));
     click(&mut l, "home-button");
     assert_eq!(l.app().page().route, Route::Home);
@@ -453,11 +453,30 @@ fn without_an_account_the_window_can_be_moved_and_closed() {
     let mut l = lab();
     l.event(gravify_state::Event::SignedOut);
     assert!(seen(&l, "login-page"));
-    l.step(&Step::Click(Target::At(600.0, 20.0))).unwrap();
+    l.step(&Step::Drag(Target::At(600.0, 20.0), Target::At(600.0, 60.0))).unwrap();
     assert!(l.window_requests().contains(&WindowRequest::StartDrag));
     click(&mut l, "Close");
     assert!(l.window_requests().contains(&WindowRequest::Close));
     assert!(!seen(&l, "global-nav-bar"));
+}
+
+/// Windows takes all that the mouse does while it moves a window, also the second of two clicks.
+#[test]
+fn a_click_on_the_title_bar_does_not_begin_to_move_the_window() {
+    for account in [true, false] {
+        let mut l = lab();
+        if !account {
+            l.event(gravify_state::Event::SignedOut);
+        }
+        l.step(&Step::Click(Target::At(300., 32.))).unwrap();
+        // A hand that is not quite still.
+        l.step(&Step::Drag(Target::At(300., 32.), Target::At(302., 33.))).unwrap();
+        assert!(!l.window_requests().contains(&WindowRequest::StartDrag));
+        l.wait(1000);
+        l.step(&Step::DoubleClick(Target::At(300., 32.))).unwrap();
+        let asked = l.window_requests();
+        assert!(asked.contains(&WindowRequest::Maximize) && !asked.contains(&WindowRequest::StartDrag));
+    }
 }
 
 #[test]
