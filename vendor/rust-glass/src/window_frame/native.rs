@@ -301,6 +301,8 @@ impl Frame {
         unsafe {
             // Windows does none of these while a window holds the mouse, as after the second press of a double click.
             if GetCapture() == self.hwnd {
+                // The button may go up outside of the window that gets smaller, and nobody would say so.
+                self.send(Event::PointerCanceled);
                 ReleaseCapture();
             }
             PostMessageW(self.hwnd, WM_SYSCOMMAND, action as usize, 0);

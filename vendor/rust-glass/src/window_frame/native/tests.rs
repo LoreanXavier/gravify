@@ -226,9 +226,37 @@ struct Smoke {
     restored: usize,
     started: Option<std::time::Instant>,
     menu_open: bool,
+    held: usize,
 }
 
 impl Smoke {
+    /// The button goes up outside of a window that became smaller, so the window has to forget it before. Returns
+    /// whether that was seen.
+    fn forgets_the_button(&mut self, ctx: &mut Context) -> bool {
+        self.held += 1;
+        ctx.request_repaint();
+        match self.held {
+            1 => unsafe {
+                let at = (300 << 16) | 300;
+                PostMessageW(self.hwnd, WM_MOUSEMOVE, 0, at);
+                PostMessageW(self.hwnd, WM_LBUTTONDOWN, 1, at);
+            },
+            2..50 if !ctx.input.down => self.held = 1,
+            2..50 => {
+                assert_eq!(unsafe { GetCapture() }, self.hwnd);
+                // It is as large as that already, so nothing else happens.
+                ctx.window_command(HostCommand::Restore);
+                self.held = 50;
+            }
+            50..60 => {}
+            _ => {
+                assert!(!ctx.input.down);
+                return true;
+            }
+        }
+        false
+    }
+
     fn assert_out_of_sight(&self) {
         if std::env::var_os("GLASS_TEST_MINIMIZE").is_some() {
             assert_ne!(unsafe { IsIconic(self.hwnd) }, 0);
@@ -413,6 +441,9 @@ impl crate::App for Smoke {
             _ => {
                 assert_ne!(unsafe { IsWindowVisible(self.hwnd) }, 0);
                 if self.player_closed {
+                    if self.held <= 60 && !self.forgets_the_button(ctx) {
+                        return;
+                    }
                     let id = ctx.add_image(1, 1, vec![255; 4]);
                     assert_ne!(id, self.mini_image.unwrap());
                     self.hiding = true;
