@@ -22,8 +22,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow, GetMessageW, IsIconic,
     IsWindowVisible, KillTimer, PostMessageW, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
     SetTimer, UnregisterClassW, DEVICE_NOTIFY_WINDOW_HANDLE, HSHELL_APPCOMMAND, MSG, PBT_APMRESUMEAUTOMATIC,
-    PBT_APMSUSPEND, SW_SHOWNORMAL, WM_APP, WM_CONTEXTMENU, WM_COPYDATA, WM_ENDSESSION, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_NULL, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW,
+    PBT_APMSUSPEND, SW_SHOWNORMAL, WM_APP, WM_CANCELMODE, WM_CONTEXTMENU, WM_COPYDATA, WM_ENDSESSION, WM_LBUTTONUP,
+    WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW,
     WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use gravify_runtime::{Autostart, DiskCache};
@@ -123,7 +123,12 @@ impl Teller {
     }
 
     pub fn tell(&self, news: Tell) {
+        let ends = matches!(news, Tell::Leave | Tell::Stop);
         if self.to.send(news).is_ok() {
+            if ends {
+                // Closes the menu of the icon. Nothing is heard while it is open, and the icon would stay behind.
+                let _ = unsafe { PostMessageW(Some(HWND(self.window as _)), WM_CANCELMODE, WPARAM(0), LPARAM(0)) };
+            }
             let _ = unsafe { PostMessageW(Some(HWND(self.window as _)), NEWS, WPARAM(0), LPARAM(0)) };
         }
     }

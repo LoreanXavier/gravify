@@ -198,19 +198,22 @@ mod tests {
         unsafe { DestroyMenu(menu).unwrap() };
     }
 
-    /// On a desktop that nobody sees. Each time the menu opens, the keyboard chooses in it.
+    /// On a desktop that nobody sees. Each time the menu opens, the keyboard chooses in it, and the end of the
+    /// program closes it.
     #[test]
     #[ignore = "opens menus on a separate desktop that is never shown"]
     fn the_menu_opens_as_often_as_it_is_asked_for() {
         use ::windows::core::w;
         use ::windows::Win32::System::StationsAndDesktops::{CloseDesktop, CreateDesktopW, SetThreadDesktop};
         use ::windows::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, KillTimer, SetTimer, WINDOW_EX_STYLE, WM_KEYDOWN, WS_POPUP,
+            CreateWindowExW, DestroyWindow, KillTimer, SetTimer, WINDOW_EX_STYLE, WM_CANCELMODE, WM_KEYDOWN, WS_POPUP,
         };
+        const END: usize = 1;
         unsafe extern "system" fn press(owner: HWND, _: u32, key: usize, _: u32) {
             unsafe {
                 let _ = KillTimer(Some(owner), key);
-                let _ = PostMessageW(Some(owner), WM_KEYDOWN, WPARAM(key), LPARAM(1));
+                let (m, key) = if key == END { (WM_CANCELMODE, 0) } else { (WM_KEYDOWN, key) };
+                let _ = PostMessageW(Some(owner), m, WPARAM(key), LPARAM(1));
             }
         }
         let chosen = std::thread::spawn(|| unsafe {
@@ -220,8 +223,8 @@ mod tests {
             let style = WINDOW_EX_STYLE(0);
             let owner = CreateWindowExW(style, w!("STATIC"), w!(""), WS_POPUP, 0, 0, 0, 0, None, None, None, None);
             let owner = owner.unwrap();
-            let chosen = [b'M', b'X', b'M', 0x1b].map(|key| {
-                SetTimer(Some(owner), key as usize, 100, Some(press));
+            let chosen = [b'M' as usize, b'X' as usize, END, b'M' as usize, 0x1b].map(|key| {
+                SetTimer(Some(owner), key, 100, Some(press));
                 ask(owner, &menu(true, false, true), true)
             });
             DestroyWindow(owner).unwrap();
@@ -229,6 +232,6 @@ mod tests {
             chosen
         });
         let chosen = chosen.join().unwrap();
-        assert_eq!(chosen, [Some(Choice::Hide), Some(Choice::Quit), Some(Choice::Hide), None]);
+        assert_eq!(chosen, [Some(Choice::Hide), Some(Choice::Quit), None, Some(Choice::Hide), None]);
     }
 }
