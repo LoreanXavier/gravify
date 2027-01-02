@@ -3,15 +3,15 @@
 use super::icon::{Face, Handle, Ico, Icon};
 use super::registry;
 use ::windows::core::{HSTRING, PCWSTR};
-use ::windows::Win32::Foundation::{HWND, POINT};
+use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
 use ::windows::Win32::UI::HiDpi::{GetDpiForSystem, GetSystemMetricsForDpi};
 use ::windows::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
     NOTIFYICONDATAW, NOTIFYICON_VERSION,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, SetForegroundWindow, TrackPopupMenu, HMENU, MF_POPUP,
-    MF_SEPARATOR, MF_STRING, SM_CXSMICON, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP,
+    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, PostMessageW, SetForegroundWindow, TrackPopupMenu, HMENU,
+    MF_POPUP, MF_SEPARATOR, MF_STRING, SM_CXSMICON, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP, WM_NULL,
 };
 use gravify_ui::words::t;
 
@@ -91,6 +91,8 @@ pub fn ask(owner: HWND, items: &[Item], may_take_focus: bool) -> Option<Choice> 
         }
         let flags = TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_RETURNCMD;
         let chosen = TrackPopupMenu(menu, flags, at.x, at.y, None, owner, None);
+        // Without a message after it, the next menu would close at once.
+        let _ = PostMessageW(Some(owner), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
         chosen.0 as usize
     };

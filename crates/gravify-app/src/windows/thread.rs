@@ -17,12 +17,12 @@ use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::System::Power::{
     RegisterSuspendResumeNotification, UnregisterSuspendResumeNotification, HPOWERNOTIFY,
 };
-use ::windows::Win32::UI::Shell::ShellExecuteW;
+use ::windows::Win32::UI::Shell::{ShellExecuteW, NINF_KEY, NIN_SELECT};
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow, GetMessageW, IsIconic,
     IsWindowVisible, KillTimer, PostMessageW, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
     SetTimer, UnregisterClassW, DEVICE_NOTIFY_WINDOW_HANDLE, HSHELL_APPCOMMAND, MSG, PBT_APMRESUMEAUTOMATIC,
-    PBT_APMSUSPEND, SW_SHOWNORMAL, WM_APP, WM_CONTEXTMENU, WM_COPYDATA, WM_ENDSESSION, WM_LBUTTONDBLCLK, WM_MOUSEMOVE,
+    PBT_APMSUSPEND, SW_SHOWNORMAL, WM_APP, WM_CONTEXTMENU, WM_COPYDATA, WM_ENDSESSION, WM_LBUTTONUP, WM_MOUSEMOVE,
     WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW,
     WS_POPUP,
 };
@@ -36,6 +36,8 @@ use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 const NEWS: u32 = WM_APP + 2;
+/// Enter or the space bar on the icon next to the clock.
+const NIN_KEYSELECT: u32 = NIN_SELECT | NINF_KEY;
 /// Tells the position of the song.
 const POSITION: usize = 1;
 /// The notification does not wait any longer for its picture.
@@ -243,6 +245,11 @@ fn answer(desk: &Desk, m: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
         tray::CLICKED => {
             let counts = match touched(l.0 as u32) {
                 Some(Touch::Near) => desk.hovered.get().is_none_or(|at| at.elapsed() >= HOVER),
+                // Windows may say it in two ways, and the menu comes once.
+                Some(Touch::Menu) => {
+                    let waits = |&(m, _, l): &_| m == tray::CLICKED && touched(l as u32) == Some(Touch::Menu);
+                    !desk.inbox.borrow().iter().any(waits)
+                }
                 touch => touch.is_some(),
             };
             if counts && !desk.menu_open.get() {
@@ -269,18 +276,19 @@ fn answer(desk: &Desk, m: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
     }
 }
 
-/// What the pointer does on the icon next to the clock. A single click is nothing.
+/// What is done to the icon next to the clock. Spotify wants two clicks for the window. Here one is enough, and the second
+/// of two finds it open.
 #[derive(Debug, PartialEq, Eq)]
 enum Touch {
     Near,
-    Twice,
+    Click,
     Menu,
 }
 
 fn touched(m: u32) -> Option<Touch> {
     match m {
         WM_MOUSEMOVE => Some(Touch::Near),
-        WM_LBUTTONDBLCLK => Some(Touch::Twice),
+        WM_LBUTTONUP | NIN_KEYSELECT => Some(Touch::Click),
         WM_RBUTTONUP | WM_CONTEXTMENU => Some(Touch::Menu),
         _ => None,
     }
@@ -365,7 +373,7 @@ impl Worker {
     fn heard(&mut self, m: u32, w: usize, l: isize) {
         match m {
             tray::CLICKED => match touched(l as u32) {
-                Some(Touch::Twice) => self.ask.ask(Ask::Show),
+                Some(Touch::Click) => self.ask.ask(Ask::Show),
                 Some(Touch::Near) => {
                     let unseen = |w: HWND| unsafe { !IsWindowVisible(w).as_bool() || IsIconic(w).as_bool() };
                     if self.window.is_some_and(unseen) {
@@ -698,15 +706,22 @@ mod tests {
     }
 
     #[test]
-    fn one_click_on_the_icon_is_nothing_two_show_the_window_and_the_right_button_opens_the_menu() {
-        use ::windows::Win32::UI::WindowsAndMessaging::{WM_LBUTTONDOWN, WM_LBUTTONUP, WM_RBUTTONDOWN};
+    fn one_click_on_the_icon_shows_the_window_and_the_right_button_opens_the_menu_once() {
+        use ::windows::Win32::UI::WindowsAndMessaging::{WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_RBUTTONDOWN};
         let (desk, _asks) = desk();
         let touch = |m: u32| {
             answer(&desk, tray::CLICKED, WPARAM(1), LPARAM(m as isize));
             desk.inbox.borrow_mut().pop_front().and_then(|(_, _, l)| touched(l as u32))
         };
-        assert_eq!([WM_LBUTTONDOWN, WM_LBUTTONUP, WM_RBUTTONDOWN].map(touch), [None, None, None]);
-        assert_eq!([WM_LBUTTONDBLCLK, WM_RBUTTONUP].map(touch), [Some(Touch::Twice), Some(Touch::Menu)]);
+        assert_eq!([WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN].map(touch), [None, None, None]);
+        assert_eq!(
+            [WM_LBUTTONUP, NIN_KEYSELECT, WM_RBUTTONUP].map(touch),
+            [Some(Touch::Click), Some(Touch::Click), Some(Touch::Menu)]
+        );
+        for m in [WM_RBUTTONUP, WM_CONTEXTMENU] {
+            answer(&desk, tray::CLICKED, WPARAM(1), LPARAM(m as isize));
+        }
+        assert_eq!(desk.inbox.borrow().len(), 1);
     }
 
     #[test]
@@ -742,7 +757,7 @@ mod tests {
             answer(&desk, tray::CLICKED, WPARAM(1), LPARAM(m as isize));
             std::mem::take(&mut *desk.inbox.borrow_mut()).len()
         };
-        assert_eq!([tray(WM_MOUSEMOVE), tray(WM_MOUSEMOVE), tray(WM_RBUTTONUP), tray(WM_LBUTTONDBLCLK)], [1, 0, 1, 1]);
+        assert_eq!([tray(WM_MOUSEMOVE), tray(WM_MOUSEMOVE), tray(WM_RBUTTONUP), tray(WM_LBUTTONUP)], [1, 0, 1, 1]);
         desk.hovered.set(Instant::now().checked_sub(HOVER));
         assert_eq!(tray(WM_MOUSEMOVE), 1, "it came back later");
         desk.hovered.set(None);

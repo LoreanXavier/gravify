@@ -62,9 +62,9 @@ Three facts apply to many rows and are not repeated in each:
 | Messages and tooltips | 6 | 0 | 0 | 0 | 0 |
 | Keyboard shortcuts | 21 | 0 | 0 | 0 | 0 |
 | Middle button scrolling | 6 | 0 | 0 | 0 | 2 |
-| Window, tray and taskbar | 10 | 1 | 1 | 0 | 1 |
+| Window, tray and taskbar | 9 | 1 | 2 | 0 | 1 |
 | Sign-in | 0 | 0 | 2 | 0 | 0 |
-| **All 629 rows** | 555 | 25 | 30 | 3 | 16 |
+| **All 629 rows** | 554 | 25 | 31 | 3 | 16 |
 
 ## Navigation bar
 
@@ -835,7 +835,7 @@ Shortcuts of a single surface are listed there.
 | WN3 Window border | any | drag | `Spotify.dll` ✓ | Resizes, at least 800 x 600 | Same smallest size. The drag itself needs a real desktop | matches (walk: `the_window_never_gets_smaller_than_800_by_600_points`, `physical_edges_take_precedence_and_layout_scales_with_zoom`) |
 | WN4 System menu | any | Alt+Space, right click on the bar | `Spotify.dll` ✓ | Opens, with "Hardware Acceleration" | Same (`windows/window.rs` adds "Hardware Acceleration" to system menu). Alt+Space and the open menu need a real desktop | matches (walk: `the_menu_of_the_window_has_hardware_acceleration_above_close`) |
 | WN5 Close | "minimize on close" on | click | `Spotify.dll` ✓ | Window hides, keeps playing | Same (`windows/mod.rs` hides to tray) | matches (walk: to write) |
-| WN6 Tray icon | any | click, double click, right click | `Spotify.dll` | Nothing, shows the window, menu | Same (`windows/tray.rs`). The icon and its open menu need a real desktop | matches (walk: `one_click_on_the_icon_is_nothing_two_show_the_window_and_the_right_button_opens_the_menu`, `every_item_of_the_native_menu_has_its_choice`) |
+| WN6 Tray icon | any | click, double click, right click | `Spotify.dll` | Nothing, shows the window, menu | One click shows the window already, as on Linux (`windows/tray.rs`; tests `one_click_on_the_icon_shows_the_window_and_the_right_button_opens_the_menu_once`, `every_item_of_the_native_menu_has_its_choice`). The icon and its open menu need a real desktop | differs: one click is enough |
 | WN7 Taskbar preview | any | click on a button | `Spotify.dll` | Like, previous, play, next | Same (`windows/taskbar.rs`). That the taskbar shows them needs a real desktop | matches (walk: `keys_and_taskbar_buttons_become_a_press_each`, `four_buttons_follow_the_player`, `a_press_does_what_the_player_allows`) |
 | WN8 Media keys, system player | any | press | `18163`, `Spotify.dll` | Control playback, not while a window is open | They control playback (`windows/media.rs`, `windows/now.rs`; tests `seven_buttons_are_handled`, `a_media_key_counts_once`, `a_media_key_for_everybody_is_heard_without_the_focus`, `a_press_does_what_the_player_allows`), with a window open too. The player of Windows needs a real desktop | differs: they also work while a window is open |
 | WN9 Browser keys | any | press | `Spotify.dll` | Back, forward | Same (`windows/now.rs`) | matches (walk: `the_browser_keys_go_back_and_forward_through_the_pages`, `keys_and_taskbar_buttons_become_a_press_each`) |

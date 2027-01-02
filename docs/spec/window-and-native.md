@@ -475,6 +475,7 @@ These are our own choices, not findings about the official client. The code is i
 - **Notification permission.** Blocked when Windows says so for our AppUserModelID, or, while Windows does not know it yet, when notifications are switched off for everybody (`ToastEnabled` = 0). Looked at again whenever the window gets the focus. Which states the client counts as `UNAUTHORIZED` is `unconfirmed`.
 - **Hardware acceleration.** The menus name what the program was started with and offer the opposite, also when the switch in the settings was changed since and waits for a restart.
 - **Tray faces.** Our own icon next to the clock has open eyes while a song plays, closed eyes while it is paused or there is none, and closed eyes, broken lines and grey without a connection. Each comes for a dark and a light taskbar. It changes only when that changes. An icon the user chose in the settings stays as it is. On Linux and macOS the icon has no faces yet.
+- **Tray click.** One click on the icon shows the window, as on Linux and in most programs. Spotify wants two.
 - **Tray hover.** When the pointer comes to the icon of a hidden or minimized window, the graphics card gets ready, at most once a second. Nothing is shown.
 - **Reset App Data** removes the login, the settings, songs, pictures and icons, then starts again.
 
