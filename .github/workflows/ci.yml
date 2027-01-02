@@ -201,6 +201,7 @@ jobs:
       - name: Clippy
         run: cargo clippy -p gravify-engine --features silent --all-targets --no-deps --locked -- -D warnings
 
+      # They measure time, and a runner that is busy with many of them at once is late.
       - name: Run tests
         if: success() || failure()
-        run: cargo test -p gravify-engine --features silent --tests --locked --no-fail-fast
+        run: cargo test -p gravify-engine --features silent --tests --locked --no-fail-fast -- --test-threads=2
