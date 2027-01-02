@@ -23,8 +23,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     IsWindowVisible, KillTimer, PostMessageW, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
     SetTimer, UnregisterClassW, DEVICE_NOTIFY_WINDOW_HANDLE, HSHELL_APPCOMMAND, MSG, PBT_APMRESUMEAUTOMATIC,
     PBT_APMSUSPEND, SW_SHOWNORMAL, WM_APP, WM_CONTEXTMENU, WM_COPYDATA, WM_ENDSESSION, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW,
-    WS_POPUP,
+    WM_NULL, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW,
+    WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use gravify_runtime::{Autostart, DiskCache};
 use gravify_state::settings::Language;
@@ -210,7 +210,18 @@ fn make_window(class: &str, ask: Asker, ended: mpsc::Receiver<()>) -> ::windows:
 }
 
 unsafe extern "system" fn message(window: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let answer = DESK.try_with(|desk| answer(desk.get()?, m, w, l)).ok().flatten();
+    let answer = DESK.try_with(|desk| {
+        let desk = desk.get()?;
+        let waiting = || desk.inbox.borrow().len();
+        let before = waiting();
+        let answer = answer(desk, m, w, l);
+        if waiting() > before {
+            // Explorer sends most of its messages without posting them, and `GetMessageW` returns only for a posted one.
+            let _ = unsafe { PostMessageW(Some(window), WM_NULL, WPARAM(0), LPARAM(0)) };
+        }
+        answer
+    });
+    let answer = answer.ok().flatten();
     answer.map_or_else(|| unsafe { DefWindowProcW(window, m, w, l) }, LRESULT)
 }
 
@@ -358,14 +369,18 @@ impl Worker {
         let mut m = MSG::default();
         while unsafe { GetMessageW(&mut m, None, 0, 0) }.0 > 0 {
             unsafe { DispatchMessageW(&m) };
-            while let Some((m, w, l)) = DESK.with(|d| d.get()?.inbox.borrow_mut().pop_front()) {
-                self.heard(m, w, l);
-            }
-            while let Ok(news) = self.news.try_recv() {
-                if matches!(news, Tell::Stop) {
-                    return self.stop();
+            // Something may come in while the last is still being done, so both are looked at until nothing is left.
+            loop {
+                if let Some((m, w, l)) = DESK.with(|d| d.get()?.inbox.borrow_mut().pop_front()) {
+                    self.heard(m, w, l);
+                } else if let Ok(news) = self.news.try_recv() {
+                    if matches!(news, Tell::Stop) {
+                        return self.stop();
+                    }
+                    self.told(news);
+                } else {
+                    break;
                 }
-                self.told(news);
             }
         }
     }
@@ -722,6 +737,34 @@ mod tests {
             answer(&desk, tray::CLICKED, WPARAM(1), LPARAM(m as isize));
         }
         assert_eq!(desk.inbox.borrow().len(), 1);
+    }
+
+    /// Explorer does not post its messages. Such a one is answered inside of `GetMessageW`, which goes on waiting.
+    #[test]
+    fn a_click_that_explorer_sends_is_heard_at_once() {
+        use ::windows::Win32::UI::WindowsAndMessaging::SendNotifyMessageW;
+        let (to, asks) = mpsc::channel();
+        let setup = Setup {
+            app: "Gravify.Test.Click".into(),
+            exe: String::new(),
+            class: "GravifyTestClick".into(),
+            dir: PathBuf::new(),
+            shortcuts: Vec::new(),
+            quiet: true,
+            hardware: true,
+            registers: false,
+            covers: Box::new(|_| None),
+        };
+        let thread = Thread::start(setup, Asker { to, wake: Arc::new(|| {}) }, Arc::default()).unwrap();
+        let helper = HWND(thread.teller.window as _);
+        for _ in 0..3 {
+            // Long enough for the thread to wait for messages again.
+            std::thread::sleep(Duration::from_millis(100));
+            unsafe { SendNotifyMessageW(helper, tray::CLICKED, WPARAM(1), LPARAM(WM_LBUTTONUP as isize)) }.unwrap();
+            assert_eq!(asks.recv_timeout(Duration::from_secs(2)), Ok(Ask::Show));
+        }
+        thread.finish();
+        assert!(asks.try_iter().all(|ask| ask != Ask::Show), "heard twice");
     }
 
     #[test]

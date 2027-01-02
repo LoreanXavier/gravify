@@ -274,8 +274,8 @@ fn on_the_desktop() {
             NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: helper, uID: 1, ..Default::default() };
         assert!(Shell_NotifyIconW(NIM_DELETE, &data).as_bool());
         assert!(!tray_icon_is_there(helper));
-        // Only to our own window. Everybody would get it from Explorer.
-        PostMessageW(Some(helper), RegisterWindowMessageW(w!("TaskbarCreated")), WPARAM(0), LPARAM(0)).unwrap();
+        // Only to our own window, and sent as Explorer does. Everybody would get it from there.
+        SendNotifyMessageW(helper, RegisterWindowMessageW(w!("TaskbarCreated")), WPARAM(0), LPARAM(0)).unwrap();
     }
     assert!(until(|| tray_icon_is_there(helper)), "the icon has not come back");
 
