@@ -26,7 +26,7 @@ use gravify_ui::rust_glass::Context;
 use instance::{Instance, Paths};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, Weak};
 use std::time::Duration;
 use tokio::sync::mpsc as async_mpsc;
 
@@ -155,7 +155,8 @@ pub struct Native {
     ask: Asker,
     asks: mpsc::Receiver<Ask>,
     tell: Option<async_mpsc::UnboundedSender<Tell>>,
-    window: Option<Arc<Window>>,
+    /// Wayland hides a window by destroying it, and one that somebody else still holds stays open.
+    window: Weak<Window>,
     title: String,
     quiet: bool,
     quitting: bool,
@@ -201,7 +202,7 @@ impl Native {
             ask,
             asks,
             tell,
-            window: None,
+            window: Weak::new(),
             title: PRODUCT.into(),
             quiet,
             quitting: false,
@@ -285,7 +286,7 @@ impl Native {
     }
 
     fn apply_window_icon(&self, icon: &Icon) {
-        let Some(window) = &self.window else { return };
+        let Some(window) = self.window.upgrade() else { return };
         if let Ok(rgba) = icon.load_rgba() {
             let (w, h) = rgba.dimensions();
             if let Ok(win_icon) = gravify_ui::rust_glass::winit::window::Icon::from_rgba(rgba.into_raw(), w, h) {
@@ -296,7 +297,7 @@ impl Native {
 
     pub fn host_window(&mut self, window: &Arc<Window>) {
         window.set_title(&self.title);
-        self.window = Some(window.clone());
+        self.window = Arc::downgrade(window);
         if let Some(w) = &self.wishes {
             self.apply_window_icon(&w.icon);
         }
@@ -308,12 +309,10 @@ impl Native {
         while let Ok(ask) = self.asks.try_recv() {
             self.answer(ask, ctx, app, &mut effects);
         }
-        if let Some(window) = &self.window {
-            let focused = window.has_focus();
-            if self.last_focused != Some(focused) {
-                self.last_focused = Some(focused);
-                self.send(Tell::Focused(focused));
-            }
+        let focused = self.window.upgrade().is_some_and(|window| window.has_focus());
+        if self.last_focused != Some(focused) {
+            self.last_focused = Some(focused);
+            self.send(Tell::Focused(focused));
         }
         if app.phase == Phase::Ready {
             let account = app.store.account.view(&()).ready().is_some();
@@ -376,7 +375,7 @@ impl Native {
             self.send(Tell::Now(Box::new(now), seeked));
             let title = self.now.window_title();
             if title != self.title {
-                if let Some(window) = &self.window {
+                if let Some(window) = self.window.upgrade() {
                     window.set_title(&title);
                 }
                 self.title = title;
