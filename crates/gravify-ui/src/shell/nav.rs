@@ -503,6 +503,10 @@ fn window(ui: &mut Ui, v: &mut View, drag: bool) {
     if v.local.shell.window.gripped && (starts || !input.down) {
         v.local.shell.window.gripped = false;
         if starts {
+            if !v.local.shell.window.native_frame {
+                // The window goes along, so the next press is at the same place in it.
+                ui.ctx.input.forget_press();
+            }
             v.window.push(WindowRequest::StartDrag);
         }
     }

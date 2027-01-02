@@ -1,4 +1,4 @@
-use gravify_lab::{fake, Lab, Setup, Step, Target};
+use gravify_lab::{fake, Hand, Lab, Setup, Step, Target};
 use gravify_model::{Episode, PlaylistItemContent, Uri};
 use gravify_state::{
     dialogs::{SleepTimer, TimerOptions},
@@ -477,6 +477,22 @@ fn a_click_on_the_title_bar_does_not_begin_to_move_the_window() {
         let asked = l.window_requests();
         assert!(asked.contains(&WindowRequest::Maximize) && !asked.contains(&WindowRequest::StartDrag));
     }
+}
+
+/// The window goes along with the pointer, so the next press is at the same place in it.
+#[test]
+fn a_press_right_after_moving_the_window_a_little_is_no_double_click() {
+    let mut l = lab();
+    let hand = |x, down, up| Step::Input(Hand { at: Some((x, 32.)), down, up, wheel: 0. });
+    for step in [hand(300., true, false), hand(304.5, false, false), hand(304.5, false, true), hand(304.5, true, false)]
+    {
+        l.step(&step).unwrap();
+    }
+    assert!(l.window_requests().contains(&WindowRequest::StartDrag));
+    assert!(!l.window_requests().contains(&WindowRequest::Maximize));
+    l.step(&hand(304.5, false, true)).unwrap();
+    l.step(&hand(304.5, true, true)).unwrap();
+    assert!(l.window_requests().contains(&WindowRequest::Maximize), "two clicks without a movement still are one");
 }
 
 #[test]
